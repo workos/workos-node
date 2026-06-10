@@ -9,6 +9,7 @@ export interface CreatedApiKey {
   obfuscatedValue: string;
   value: string;
   lastUsedAt: string | null;
+  expiresAt?: string | null;
   permissions: string[];
   createdAt: string;
   updatedAt: string;
@@ -25,6 +26,7 @@ export interface SerializedCreatedApiKey {
   obfuscated_value: string;
   value: string;
   last_used_at: string | null;
+  expires_at?: string | null;
   permissions: string[];
   created_at: string;
   updated_at: string;
