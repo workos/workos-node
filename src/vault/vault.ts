@@ -121,7 +121,7 @@ export class Vault {
    * @param options - Object containing context.
    * @param options.context - Map of values used to determine the encryption key.
    * @example {"organization_id":"org_01K8ZYT4AWJ6XP0E0S8CTBHE3P"}
-   * @returns {Promise<DataKeyPair>}
+   * @returns {Promise<CreateDataKeyResponse>}
    * @throws {BadRequestException} 400
    * @throws {UnprocessableEntityException} 422
    */
@@ -146,7 +146,7 @@ export class Vault {
    * @param options - Object containing keys.
    * @param options.keys - Base64-encoded encrypted data key to decrypt.
    * @example "V09TLkVLTS52MQBiZjUxY2NlYy03OGI0LTUyMDAtYjM4My0zNTczMGU3MWVmNjEBATEBJGJmNjVlMzI2LTQzYTAtNGIyMC04OGM0LTA3ZmYzZGU1NDM0YwF0YmY2NWUzMjYtNDNhMC00YjIwLTg4YzQtMDdmZjNkZTU0MzRj"
-   * @returns {Promise<DataKey>}
+   * @returns {Promise<DecryptResponse>}
    * @throws {BadRequestException} 400
    */
   async decryptDataKey(options: DecryptDataKeyOptions): Promise<DataKey> {
@@ -194,7 +194,6 @@ export class Vault {
   async listObjects(
     options?: ListObjectsOptions,
   ): Promise<AutoPaginatable<ObjectSummary, PaginationOptions>> {
-    const paginationOptions = options;
     return new AutoPaginatable(
       await fetchAndDeserialize<ObjectSummaryResponse, ObjectSummary>(
         this.workos,
@@ -209,7 +208,7 @@ export class Vault {
           deserializeObjectSummary,
           params,
         ),
-      paginationOptions,
+      options ? serializeListObjectsOptions(options) : undefined,
     );
   }
 
@@ -272,7 +271,7 @@ export class Vault {
    * @example "upd4t3d-v4lu3"
    * @param options.versionCheck - ID of the expected current version for optimistic locking.
    * @example "c3d4e5f6-7890-abcd-ef12-34567890abcd"
-   * @returns {Promise<VaultObject>}
+   * @returns {Promise<ObjectWithoutValue>}
    * @throws {BadRequestException} 400
    * @throws {ConflictException} 409
    */
@@ -320,7 +319,7 @@ export class Vault {
    * @param options - The request options.
    * @param options.id - Unique identifier of the object.
    * @example "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-   * @returns {Promise<VaultObject>}
+   * @returns {Promise<ObjectWithoutValue>}
    * @throws {BadRequestException} 400
    * @throws {NotFoundException} 404
    */
@@ -340,7 +339,7 @@ export class Vault {
    * @param options - The request options.
    * @param options.id - Unique identifier of the object.
    * @example "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-   * @returns {Promise<ObjectVersion[]>}
+   * @returns {Promise<VersionListResponse>}
    * @throws {BadRequestException} 400
    * @throws {NotFoundException} 404
    */

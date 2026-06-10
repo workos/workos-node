@@ -9,6 +9,8 @@ export interface UserObject {
   firstName?: string;
   /** The user's last name. */
   lastName?: string;
+  /** The user's full name. */
+  name?: string;
   /** A set of key-value pairs to attach to the user. */
   metadata?: Record<string, string>;
 }
@@ -18,5 +20,6 @@ export interface UserObjectResponse {
   email: string;
   first_name?: string;
   last_name?: string;
+  name?: string;
   metadata?: Record<string, string>;
 }

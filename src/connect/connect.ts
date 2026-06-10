@@ -101,7 +101,7 @@ export class Connect {
    *
    * List all Connect Applications in the current environment with optional filtering.
    * @param options - Pagination and filter options.
-   * @returns {Promise<AutoPaginatable<ConnectApplication, ListApplicationsOptions>>}
+   * @returns {Promise<AutoPaginatable<ConnectApplication, PaginationOptions>>}
    * @throws {UnprocessableEntityException} 422
    */
   async listApplications(

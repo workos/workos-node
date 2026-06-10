@@ -63,7 +63,7 @@ describe('Connect', () => {
 
       const { data, listMetadata } = await workos.connect.listApplications({
         order: 'desc',
-        organizationId: 'organization_id_01234',
+        organizationId: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
       });
 
       expect(fetchMethod()).toBe('GET');

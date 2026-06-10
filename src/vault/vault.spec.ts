@@ -96,8 +96,8 @@ describe('Vault', () => {
 
       const { data, listMetadata } = await workos.vault.listObjects({
         order: 'desc',
-        search: 'test_search',
-        updatedAfter: new Date('2023-01-01T00:00:00.000Z'),
+        search: 'my-secret',
+        updatedAfter: new Date('2024-01-01T00:00:00Z'),
       });
 
       expect(fetchMethod()).toBe('GET');
@@ -196,7 +196,7 @@ describe('Vault', () => {
 
       await workos.vault.deleteObject({
         id: 'test_id',
-        versionCheck: 'test_version_check',
+        versionCheck: 'c3d4e5f6-7890-abcd-ef12-34567890abcd',
       });
 
       expect(fetchMethod()).toBe('DELETE');
