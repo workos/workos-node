@@ -1,3 +1,5 @@
+// @oagen-ignore-file — hand-maintained: preserves the published ApiKey shape (string timestamps).
+
 /** The API Key object if the value is valid, or `null` if invalid. */
 export interface ApiKey {
   /** Distinguishes the API Key object. */
@@ -15,6 +17,8 @@ export interface ApiKey {
   obfuscatedValue: string;
   /** Timestamp of when the API Key was last used. */
   lastUsedAt: string | null;
+  /** Timestamp when the API Key expires. Null means the key does not expire. */
+  expiresAt?: string | null;
   /** The permission slugs assigned to the API Key. */
   permissions: string[];
   /** An ISO 8601 timestamp. */
@@ -33,6 +37,7 @@ export interface SerializedApiKey {
   name: string;
   obfuscated_value: string;
   last_used_at: string | null;
+  expires_at?: string | null;
   permissions: string[];
   created_at: string;
   updated_at: string;

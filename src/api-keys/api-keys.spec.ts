@@ -1,15 +1,18 @@
+// @oagen-ignore-file — hand-maintained: exercises the published ApiKeys public API (createOrganizationApiKey(options, requestOptions) idempotency-key handling, deleteApiKey(id) positional param, createValidation(payload) shape, string timestamps).
 import fetch from 'jest-fetch-mock';
 import {
   fetchOnce,
   fetchURL,
+  fetchMethod,
   fetchSearchParams,
   fetchHeaders,
   fetchBody,
 } from '../common/utils/test-utils';
 import { WorkOS } from '../workos';
-import validateApiKeyFixture from './fixtures/validate-api-key.json';
+import apiKeyFixture from './fixtures/api-key.json';
+import apiKeyValidationResponseFixture from './fixtures/api-key-validation-response.json';
 import listOrganizationApiKeysFixture from './fixtures/list-organization-api-keys.json';
-import createOrganizationApiKeyFixture from './fixtures/create-organization-api-key.json';
+import organizationApiKeyWithValueFixture from './fixtures/organization-api-key-with-value.json';
 
 describe('ApiKeys', () => {
   let workos: WorkOS;
@@ -25,7 +28,7 @@ describe('ApiKeys', () => {
 
   describe('createValidation', () => {
     it('sends a validate API key request', async () => {
-      fetchOnce(validateApiKeyFixture);
+      fetchOnce(apiKeyValidationResponseFixture);
       const response = await workos.apiKeys.createValidation({
         value: 'sk_123',
       });
@@ -34,17 +37,18 @@ describe('ApiKeys', () => {
       expect(response).toEqual({
         apiKey: {
           object: 'api_key',
-          id: 'api_key_01H5JQDV7R7ATEYZDEG0W5PRYS',
+          id: 'api_key_01EHZNVPK3SFK441A1RGBFSHRT',
           owner: {
             type: 'organization',
-            id: 'org_01H5JQDV7R7ATEYZDEG0W5PRYS',
+            id: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
           },
-          name: 'Test Api Key',
-          obfuscatedValue: 'sk_…PRYS',
+          name: 'Production API Key',
+          obfuscatedValue: 'sk_...3456',
           lastUsedAt: null,
-          permissions: ['read', 'write'],
-          createdAt: '2023-07-18T02:07:19.911Z',
-          updatedAt: '2023-07-18T02:07:19.911Z',
+          expiresAt: null,
+          permissions: ['posts:read', 'posts:write'],
+          createdAt: '2026-01-15T12:00:00.000Z',
+          updatedAt: '2026-01-15T12:00:00.000Z',
         },
       });
     });
@@ -69,6 +73,40 @@ describe('ApiKeys', () => {
       expect(fetchURL()).toContain(
         '/api_keys/api_key_01H5JQDV7R7ATEYZDEG0W5PRYS',
       );
+    });
+  });
+
+  describe('createApiKeyExpire', () => {
+    it('sends an expire request and returns the API key', async () => {
+      fetchOnce(apiKeyFixture);
+
+      const apiKey = await workos.apiKeys.createApiKeyExpire({
+        id: 'api_key_01EHZNVPK3SFK441A1RGBFSHRT',
+        expiresAt: new Date('2030-01-01T00:00:00.000Z'),
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(fetchURL()).toContain(
+        '/api_keys/api_key_01EHZNVPK3SFK441A1RGBFSHRT/expire',
+      );
+      expect(fetchBody()).toEqual({
+        expires_at: '2030-01-01T00:00:00.000Z',
+      });
+      expect(apiKey).toEqual({
+        object: 'api_key',
+        id: 'api_key_01EHZNVPK3SFK441A1RGBFSHRT',
+        owner: {
+          type: 'organization',
+          id: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+        },
+        name: 'Production API Key',
+        obfuscatedValue: 'sk_...3456',
+        lastUsedAt: null,
+        expiresAt: null,
+        permissions: ['posts:read', 'posts:write'],
+        createdAt: '2026-01-15T12:00:00.000Z',
+        updatedAt: '2026-01-15T12:00:00.000Z',
+      });
     });
   });
 
@@ -99,8 +137,9 @@ describe('ApiKeys', () => {
           id: 'org_01EHT88Z8J8795GZNQ4ZP1J81T',
         },
         name: 'Production Key',
-        obfuscatedValue: 'sk_\u2026PRYS',
+        obfuscatedValue: 'sk_…PRYS',
         lastUsedAt: '2023-07-20T10:30:00.000Z',
+        expiresAt: null,
         permissions: ['read', 'write'],
         createdAt: '2023-07-18T02:07:19.911Z',
         updatedAt: '2023-07-18T02:07:19.911Z',
@@ -176,7 +215,7 @@ describe('ApiKeys', () => {
 
   describe('createOrganizationApiKey', () => {
     it('creates an API key for the organization', async () => {
-      fetchOnce(createOrganizationApiKeyFixture, { status: 201 });
+      fetchOnce(organizationApiKeyWithValueFixture, { status: 201 });
 
       const apiKey = await workos.apiKeys.createOrganizationApiKey({
         organizationId: 'org_01EHT88Z8J8795GZNQ4ZP1J81T',
@@ -193,24 +232,25 @@ describe('ApiKeys', () => {
       });
       expect(apiKey).toEqual({
         object: 'api_key',
-        id: 'api_key_01H5JQDV7R7ATEYZDEG0W5PRYV',
+        id: 'api_key_01EHZNVPK3SFK441A1RGBFSHRT',
         owner: {
           type: 'organization',
-          id: 'org_01EHT88Z8J8795GZNQ4ZP1J81T',
+          id: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
         },
-        name: 'New API Key',
-        obfuscatedValue: 'sk_\u20269789',
-        value: 'sk_live_abc123xyz789',
+        name: 'Production API Key',
+        obfuscatedValue: 'sk_...3456',
+        value: 'sk_abcdefghijklmnop123456',
         lastUsedAt: null,
-        permissions: ['read', 'write'],
-        createdAt: '2023-07-20T02:07:19.911Z',
-        updatedAt: '2023-07-20T02:07:19.911Z',
+        expiresAt: '2030-01-01T00:00:00.000Z',
+        permissions: ['posts:read', 'posts:write'],
+        createdAt: '2026-01-15T12:00:00.000Z',
+        updatedAt: '2026-01-15T12:00:00.000Z',
       });
     });
 
     describe('with an idempotency key', () => {
       it('includes an idempotency key with request', async () => {
-        fetchOnce(createOrganizationApiKeyFixture, { status: 201 });
+        fetchOnce(organizationApiKeyWithValueFixture, { status: 201 });
 
         await workos.apiKeys.createOrganizationApiKey(
           {

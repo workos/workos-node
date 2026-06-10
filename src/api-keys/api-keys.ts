@@ -1,3 +1,4 @@
+// @oagen-ignore-file — hand-maintained: preserves the published ApiKeys public API (createOrganizationApiKey(options, requestOptions) idempotency-key handling, deleteApiKey(id) positional param, createValidation(payload) shape, string timestamps).
 import { AutoPaginatable } from '../common/utils/pagination';
 import { WorkOS } from '../workos';
 import {
@@ -9,17 +10,15 @@ import {
   CreatedApiKey,
   SerializedCreatedApiKey,
 } from './interfaces';
-import {
-  deserializeApiKey,
-  serializeCreateOrganizationApiKeyOptions,
-  deserializeCreatedApiKey,
-} from './serializers';
+import { deserializeApiKey } from './serializers/api-key.serializer';
+import { serializeCreateOrganizationApiKeyOptions } from './serializers/create-organization-api-key-options.serializer';
+import { deserializeCreatedApiKey } from './serializers/created-api-key.serializer';
 import {
   SerializedValidateApiKeyResponse,
   ValidateApiKeyOptions,
   ValidateApiKeyResponse,
 } from './interfaces/validate-api-key.interface';
-import { deserializeValidateApiKeyResponse } from './serializers/validate-api-key.serializer';
+import { deserializeApiKeyValidationResponse } from './serializers/api-key-validation-response.serializer';
 import { CreateApiKeyExpireOptions } from './interfaces/create-api-key-expire-options.interface';
 import { ExpireApiKeyResponse } from './interfaces/expire-api-key.interface';
 import { serializeExpireApiKey } from './serializers/expire-api-key.serializer';
@@ -45,7 +44,7 @@ export class ApiKeys {
       payload,
     );
 
-    return deserializeValidateApiKeyResponse(data);
+    return deserializeApiKeyValidationResponse(data);
   }
 
   /**
