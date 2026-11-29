@@ -65,19 +65,6 @@ describe('FeatureFlagsRuntimeClient', () => {
 
       client.close();
     });
-
-    it('schedules subsequent polls', async () => {
-      const client = createClientAndWait();
-      await jest.advanceTimersByTimeAsync(0);
-
-      // Queue up second poll response
-      fetchOnce(pollResponse);
-      await jest.advanceTimersByTimeAsync(35_000);
-
-      expect(fetch.mock.calls.length).toBe(2);
-
-      client.close();
-    });
   });
 
   describe('waitUntilReady', () => {
@@ -269,6 +256,30 @@ describe('FeatureFlagsRuntimeClient', () => {
   });
 
   describe('options', () => {
+    it.each([NaN, Infinity, -Infinity])(
+      'rejects pollingIntervalMs %s before scheduling a poll',
+      (pollingIntervalMs) => {
+        expect(() =>
+          workos.featureFlags.createRuntimeClient({ pollingIntervalMs }),
+        ).toThrow('pollingIntervalMs must be a finite number');
+        expect(jest.getTimerCount()).toBe(0);
+        expect(fetch).not.toHaveBeenCalled();
+      },
+    );
+
+    it('defaults to a 30-second polling interval with 10% jitter', async () => {
+      const client = createClientAndWait();
+      await jest.advanceTimersByTimeAsync(0);
+
+      fetchOnce(pollResponse);
+      await jest.advanceTimersByTimeAsync(26_999);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(6_001);
+      expect(fetch).toHaveBeenCalledTimes(2);
+
+      client.close();
+    });
+
     it('clamps pollingIntervalMs to minimum of 5000', async () => {
       const client = createClientAndWait({ pollingIntervalMs: 1000 });
       await jest.advanceTimersByTimeAsync(0);
