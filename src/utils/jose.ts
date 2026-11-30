@@ -13,7 +13,12 @@ let _josePromise: Promise<typeof import('jose')> | undefined;
  *
  * @returns Promise that resolves to the jose module
  */
+export function getJose() {
+  return (_josePromise ??= import('jose'));
+}
+
 // Restrict JWS algorithms explicitly so non-allowlisted variants (none, HS*, PS*, RS384/512) are rejected even if a JWK omits alg.
+// ML-DSA-* is omitted until sealed session cookies can exceed 4 KiB and Node 22 WebCrypto supports it.
 export const ALLOWED_JWT_ALGORITHMS = [
   'RS256',
   'ES256',
@@ -21,9 +26,6 @@ export const ALLOWED_JWT_ALGORITHMS = [
   'ES512',
   'EdDSA',
   'Ed25519',
-  'ML-DSA-44',
-  'ML-DSA-65',
-  'ML-DSA-87',
 ];
 
 /**
@@ -50,8 +52,4 @@ export function isJwtValidationError(e: unknown): boolean {
     e.code === 'ERR_JOSE_NOT_SUPPORTED' ||
     e.code === 'ERR_JOSE_ALG_NOT_ALLOWED'
   );
-}
-
-export function getJose() {
-  return (_josePromise ??= import('jose'));
 }

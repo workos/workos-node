@@ -306,9 +306,6 @@ describe('Agents', () => {
               'ES512',
               'EdDSA',
               'Ed25519',
-              'ML-DSA-44',
-              'ML-DSA-65',
-              'ML-DSA-87',
             ],
             audience: 'proj_123',
           },
@@ -343,9 +340,6 @@ describe('Agents', () => {
               'ES512',
               'EdDSA',
               'Ed25519',
-              'ML-DSA-44',
-              'ML-DSA-65',
-              'ML-DSA-87',
             ],
             audience: 'https://api.example.com',
           },
@@ -436,18 +430,21 @@ describe('Agents', () => {
         });
       });
 
-      it('reports an invalid token when the JWT algorithm is not allowed', async () => {
+      it.each([
+        ['disallowed algorithm', 'ERR_JOSE_ALG_NOT_ALLOWED'],
+        ['unsupported algorithm', 'ERR_JOSE_NOT_SUPPORTED'],
+        ['unknown signing key kid', 'ERR_JWKS_NO_MATCHING_KEY'],
+        ['ambiguous signing keys', 'ERR_JWKS_MULTIPLE_MATCHING_KEYS'],
+      ])('reports an invalid token for %s (%s)', async (_label, code) => {
         jest.mocked(jose.jwtVerify).mockImplementation(() => {
-          const error = new Error('algorithm not allowed') as Error & {
-            code: string;
-          };
-          error.code = 'ERR_JOSE_ALG_NOT_ALLOWED';
+          const error = new Error(code) as Error & { code: string };
+          error.code = code;
           throw error;
         });
 
         const validation = await workos.agents.validateCredential({
           type: 'access_token',
-          credential: 'eyJ.disallowed.alg',
+          credential: 'eyJ.invalid.token',
         });
 
         expect(fetch).not.toHaveBeenCalled();
@@ -510,6 +507,9 @@ describe('Agents', () => {
               const disallowedToken = await new jose.SignJWT(payload)
                 .setProtectedHeader({ alg: 'PS256', kid: 'agent-rsa-no-alg' })
                 .sign(psPair.privateKey);
+              const unknownKidToken = await new jose.SignJWT(payload)
+                .setProtectedHeader({ alg, kid: 'kid-not-in-jwks' })
+                .sign(allowedPair.privateKey);
 
               const ok = await client.agents.validateCredential({
                 type: 'access_token',
@@ -519,12 +519,22 @@ describe('Agents', () => {
                 type: 'access_token',
                 credential: disallowedToken,
               });
+              const unknownKid = await client.agents.validateCredential({
+                type: 'access_token',
+                credential: unknownKidToken,
+              });
 
               expect(ok.valid).toBe(true);
               expect(ok.registrationId).toBe(
                 'agent_reg_01EHZNVPK3SFK441A1RGBFSHRT',
               );
               expect(rejected).toEqual({
+                valid: false,
+                registrationId: null,
+                expiresAt: null,
+                claims: null,
+              });
+              expect(unknownKid).toEqual({
                 valid: false,
                 registrationId: null,
                 expiresAt: null,
