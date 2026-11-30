@@ -298,7 +298,20 @@ describe('Agents', () => {
         expect(jose.jwtVerify).toHaveBeenCalledWith(
           'eyJ.token.value',
           expect.anything(),
-          { audience: 'proj_123' },
+          {
+            algorithms: [
+              'RS256',
+              'ES256',
+              'ES384',
+              'ES512',
+              'EdDSA',
+              'Ed25519',
+              'ML-DSA-44',
+              'ML-DSA-65',
+              'ML-DSA-87',
+            ],
+            audience: 'proj_123',
+          },
         );
         expect(validation).toEqual({
           valid: true,
@@ -322,7 +335,20 @@ describe('Agents', () => {
         expect(jose.jwtVerify).toHaveBeenCalledWith(
           'eyJ.token.value',
           expect.anything(),
-          { audience: 'https://api.example.com' },
+          {
+            algorithms: [
+              'RS256',
+              'ES256',
+              'ES384',
+              'ES512',
+              'EdDSA',
+              'Ed25519',
+              'ML-DSA-44',
+              'ML-DSA-65',
+              'ML-DSA-87',
+            ],
+            audience: 'https://api.example.com',
+          },
         );
       });
 
@@ -408,6 +434,105 @@ describe('Agents', () => {
           expiresAt: null,
           claims: null,
         });
+      });
+
+      it('reports an invalid token when the JWT algorithm is not allowed', async () => {
+        jest.mocked(jose.jwtVerify).mockImplementation(() => {
+          const error = new Error('algorithm not allowed') as Error & {
+            code: string;
+          };
+          error.code = 'ERR_JOSE_ALG_NOT_ALLOWED';
+          throw error;
+        });
+
+        const validation = await workos.agents.validateCredential({
+          type: 'access_token',
+          credential: 'eyJ.disallowed.alg',
+        });
+
+        expect(fetch).not.toHaveBeenCalled();
+        expect(validation).toEqual({
+          valid: false,
+          registrationId: null,
+          expiresAt: null,
+          claims: null,
+        });
+      });
+
+      describe('with real signed tokens against a mixed JWKS', () => {
+        const { jwtVerify: realJwtVerify } =
+          jest.requireActual<typeof jose>('jose');
+
+        it.each(['RS256', 'ES256', 'EdDSA'])(
+          'verifies %s agent tokens and rejects PS256 against a mixed JWKS',
+          async (alg) => {
+            const [allowedPair, psPair] = await Promise.all([
+              jose.generateKeyPair(alg),
+              jose.generateKeyPair('PS256'),
+            ]);
+            fetchOnce({
+              keys: [
+                {
+                  ...(await jose.exportJWK(allowedPair.publicKey)),
+                  kid: `agent-${alg}`,
+                  alg,
+                  use: 'sig',
+                },
+                {
+                  ...(await jose.exportJWK(psPair.publicKey)),
+                  kid: 'agent-rsa-no-alg',
+                  use: 'sig',
+                },
+                {
+                  kty: 'AKP',
+                  alg: 'ML-DSA-87',
+                  kid: 'agent-future-pq',
+                  use: 'sig',
+                  pub: 'AAAA',
+                },
+              ],
+            });
+            jest.mocked(jose.jwtVerify).mockImplementation(realJwtVerify);
+
+            {
+              const client = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU', {
+                clientId: 'proj_123',
+              });
+              const now = Math.floor(Date.now() / 1000);
+              const payload = {
+                ...ACCESS_TOKEN_PAYLOAD,
+                iat: now,
+                exp: now + 3600,
+              };
+              const validToken = await new jose.SignJWT(payload)
+                .setProtectedHeader({ alg, kid: `agent-${alg}` })
+                .sign(allowedPair.privateKey);
+              const disallowedToken = await new jose.SignJWT(payload)
+                .setProtectedHeader({ alg: 'PS256', kid: 'agent-rsa-no-alg' })
+                .sign(psPair.privateKey);
+
+              const ok = await client.agents.validateCredential({
+                type: 'access_token',
+                credential: validToken,
+              });
+              const rejected = await client.agents.validateCredential({
+                type: 'access_token',
+                credential: disallowedToken,
+              });
+
+              expect(ok.valid).toBe(true);
+              expect(ok.registrationId).toBe(
+                'agent_reg_01EHZNVPK3SFK441A1RGBFSHRT',
+              );
+              expect(rejected).toEqual({
+                valid: false,
+                registrationId: null,
+                expiresAt: null,
+                claims: null,
+              });
+            }
+          },
+        );
       });
 
       it('checks the server for revocation when checkForRevoked is set', async () => {

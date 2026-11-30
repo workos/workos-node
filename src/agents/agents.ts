@@ -1,4 +1,8 @@
-import { getJose } from '../utils/jose';
+import {
+  ALLOWED_JWT_ALGORITHMS,
+  getJose,
+  isJwtValidationError,
+} from '../utils/jose';
 import { AutoPaginatable } from '../common/utils/pagination';
 import { fetchAndDeserialize } from '../common/utils/fetch-and-deserialize';
 import { WorkOS } from '../workos';
@@ -522,6 +526,7 @@ export class Agents {
 
     try {
       const { payload } = await jwtVerify(credential, jwks, {
+        algorithms: ALLOWED_JWT_ALGORITHMS,
         audience: audience ?? this.workos.clientId,
       });
 
@@ -537,12 +542,7 @@ export class Agents {
 
       return deserializeAgentAccessTokenClaims(payload);
     } catch (e) {
-      if (
-        e instanceof Error &&
-        'code' in e &&
-        typeof e.code === 'string' &&
-        (e.code.startsWith('ERR_JWT_') || e.code.startsWith('ERR_JWS_'))
-      ) {
+      if (isJwtValidationError(e)) {
         return null;
       }
       throw e;
