@@ -1,5 +1,12 @@
 # Changelog
 
+## [12.4.1](https://github.com/workos/workos-node/compare/v12.4.0...v12.4.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* enforce explicit JWT algorithm allowlist in token verification ([#1775](https://github.com/workos/workos-node/issues/1775)) ([0689c06](https://github.com/workos/workos-node/commit/0689c0627c9bdae88eed925c4db6e899b5013235))
+
 ## [12.4.0](https://github.com/workos/workos-node/compare/v12.3.0...v12.4.0) (2026-11-19)
 
 
