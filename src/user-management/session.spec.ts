@@ -278,16 +278,7 @@ describe('Session', () => {
         expect(jose.jwtVerify).toHaveBeenCalledWith(
           accessToken,
           expect.any(Function),
-          {
-            algorithms: [
-              'RS256',
-              'ES256',
-              'ES384',
-              'ES512',
-              'EdDSA',
-              'Ed25519',
-            ],
-          },
+          undefined,
         );
       });
 
@@ -310,17 +301,7 @@ describe('Session', () => {
         expect(jose.jwtVerify).toHaveBeenCalledWith(
           accessToken,
           expect.any(Function),
-          {
-            algorithms: [
-              'RS256',
-              'ES256',
-              'ES384',
-              'ES512',
-              'EdDSA',
-              'Ed25519',
-            ],
-            issuer: 'https://auth.example.com',
-          },
+          { issuer: 'https://auth.example.com' },
         );
       });
 
@@ -343,17 +324,7 @@ describe('Session', () => {
         expect(jose.jwtVerify).toHaveBeenCalledWith(
           accessToken,
           expect.any(Function),
-          {
-            algorithms: [
-              'RS256',
-              'ES256',
-              'ES384',
-              'ES512',
-              'EdDSA',
-              'Ed25519',
-            ],
-            issuer: ['https://auth.example.com', 'https://api.workos.com'],
-          },
+          { issuer: ['https://auth.example.com', 'https://api.workos.com'] },
         );
       });
 

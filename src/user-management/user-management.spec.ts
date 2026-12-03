@@ -1820,19 +1820,11 @@ describe('UserManagement', () => {
           cookiePassword,
         });
 
-        const expectedAlgorithms = [
-          'RS256',
-          'ES256',
-          'ES384',
-          'ES512',
-          'EdDSA',
-          'Ed25519',
-        ];
         expect(jose.jwtVerify).toHaveBeenCalledTimes(1);
         expect(jose.jwtVerify).toHaveBeenCalledWith(
           accessToken,
           expect.anything(),
-          { algorithms: expectedAlgorithms },
+          undefined,
         );
       });
 
@@ -1854,17 +1846,7 @@ describe('UserManagement', () => {
         expect(jose.jwtVerify).toHaveBeenCalledWith(
           accessToken,
           expect.anything(),
-          {
-            algorithms: [
-              'RS256',
-              'ES256',
-              'ES384',
-              'ES512',
-              'EdDSA',
-              'Ed25519',
-            ],
-            issuer: 'https://auth.example.com',
-          },
+          { issuer: 'https://auth.example.com' },
         );
       });
 
@@ -1886,17 +1868,7 @@ describe('UserManagement', () => {
         expect(jose.jwtVerify).toHaveBeenCalledWith(
           accessToken,
           expect.anything(),
-          {
-            algorithms: [
-              'RS256',
-              'ES256',
-              'ES384',
-              'ES512',
-              'EdDSA',
-              'Ed25519',
-            ],
-            issuer: ['https://auth.example.com', 'https://api.workos.com'],
-          },
+          { issuer: ['https://auth.example.com', 'https://api.workos.com'] },
         );
       });
 
@@ -1923,17 +1895,7 @@ describe('UserManagement', () => {
           expect(jose.jwtVerify).toHaveBeenCalledWith(
             accessToken,
             expect.anything(),
-            {
-              algorithms: [
-                'RS256',
-                'ES256',
-                'ES384',
-                'ES512',
-                'EdDSA',
-                'Ed25519',
-              ],
-              issuer: 'https://auth.example.com',
-            },
+            { issuer: 'https://auth.example.com' },
           );
         } finally {
           process.env = OLD_ENV;
@@ -2001,9 +1963,7 @@ describe('UserManagement', () => {
       expect(jose.jwtVerify).toHaveBeenCalledWith(
         accessToken,
         expect.anything(),
-        {
-          algorithms: ['RS256', 'ES256', 'ES384', 'ES512', 'EdDSA', 'Ed25519'],
-        },
+        undefined,
       );
     });
 
@@ -2022,10 +1982,7 @@ describe('UserManagement', () => {
       expect(jose.jwtVerify).toHaveBeenCalledWith(
         accessToken,
         expect.anything(),
-        {
-          algorithms: ['RS256', 'ES256', 'ES384', 'ES512', 'EdDSA', 'Ed25519'],
-          issuer: 'https://auth.example.com',
-        },
+        { issuer: 'https://auth.example.com' },
       );
     });
 
@@ -2363,23 +2320,7 @@ describe('UserManagement', () => {
           },
         );
 
-        it('returns null for disallowed ML-DSA tokens instead of throwing', async () => {
-          const encode = (value: object) =>
-            jose.base64url.encode(JSON.stringify(value));
-          const token = `${encode({ alg: 'ML-DSA-87', kid: 'mixed-future-pq' })}.${encode(
-            {
-              ...claims,
-              iss: issuer,
-              exp: Math.floor(Date.now() / 1000) + 3600,
-            },
-          )}.AAAA`;
-
-          await expect(
-            workosWithKeys.userManagement.verifyAccessToken(token),
-          ).resolves.toBeNull();
-        });
-
-        it('rejects PS256 even when the matching RSA JWK omits alg', async () => {
+        it('verifies PS256 tokens signed by an RSA JWK without alg', async () => {
           const token = await sign(rsaNoAlgPrivateKey, {
             alg: 'PS256',
             kid: 'mixed-rsa-no-alg',
@@ -2387,7 +2328,7 @@ describe('UserManagement', () => {
 
           await expect(
             workosWithKeys.userManagement.verifyAccessToken(token),
-          ).resolves.toBeNull();
+          ).resolves.toMatchObject({ ...claims, iss: issuer });
         });
       });
 
