@@ -2245,7 +2245,11 @@ describe('UserManagement', () => {
           { alg: string; kid: string; privateKey: PrivateKey; jwk: jose.JWK }
         >();
         let rsaNoAlgPrivateKey: PrivateKey;
+        let mlDsaPrivateKey: PrivateKey | undefined;
         let mixedJwks: ReturnType<typeof jose.createLocalJWKSet>;
+        // WebCrypto has ML-DSA from Node 24.
+        const runtimeHasMlDsa =
+          Number(process.versions.node.split('.')[0]) >= 24;
 
         beforeAll(async () => {
           const specs = [
@@ -2279,10 +2283,25 @@ describe('UserManagement', () => {
             use: 'sig',
           };
 
+          let mlDsaJwk: jose.JWK | undefined;
+          if (runtimeHasMlDsa) {
+            const mlDsa = await jose.generateKeyPair('ML-DSA-65');
+            mlDsaPrivateKey = mlDsa.privateKey;
+            mlDsaJwk = {
+              ...(await jose.exportJWK(mlDsa.publicKey)),
+              kid: 'mixed-ml-dsa-65',
+              alg: 'ML-DSA-65',
+              use: 'sig',
+            };
+          }
+
           mixedJwks = jose.createLocalJWKSet({
             keys: [
               ...Array.from(keyEntries.values(), (entry) => entry.jwk),
               rsaNoAlgJwk,
+              // The same RSA key pinned to RS256 by its JWK `alg`.
+              { ...rsaNoAlgJwk, kid: 'mixed-rsa-pinned-rs256', alg: 'RS256' },
+              ...(mlDsaJwk ? [mlDsaJwk] : []),
               // Include a future post-quantum key to ensure mixed JWKS parsing does not fail.
               {
                 kty: 'AKP',
@@ -2330,6 +2349,57 @@ describe('UserManagement', () => {
             workosWithKeys.userManagement.verifyAccessToken(token),
           ).resolves.toMatchObject({ ...claims, iss: issuer });
         });
+
+        it('returns null for a PS256 token when the matching RSA JWK pins alg to RS256', async () => {
+          // A JWK's `alg` pins the key to one algorithm (ERR_JWKS_NO_MATCHING_KEY),
+          // which lets WorkOS restrict algorithms per key without an SDK allowlist.
+          const token = await sign(rsaNoAlgPrivateKey, {
+            alg: 'PS256',
+            kid: 'mixed-rsa-pinned-rs256',
+          });
+
+          await expect(
+            workosWithKeys.userManagement.verifyAccessToken(token),
+          ).resolves.toBeNull();
+        });
+
+        (runtimeHasMlDsa ? describe : describe.skip)(
+          'on runtimes with ML-DSA',
+          () => {
+            it('verifies ML-DSA-65 tokens', async () => {
+              const token = await sign(mlDsaPrivateKey!, {
+                alg: 'ML-DSA-65',
+                kid: 'mixed-ml-dsa-65',
+              });
+
+              await expect(
+                workosWithKeys.userManagement.verifyAccessToken(token),
+              ).resolves.toMatchObject({ ...claims, iss: issuer });
+            });
+          },
+        );
+
+        (runtimeHasMlDsa ? describe.skip : describe)(
+          'on runtimes without ML-DSA',
+          () => {
+            it('propagates the WebCrypto error for ML-DSA tokens', async () => {
+              // Not a jose validation error, so it propagates instead of reading as an invalid token.
+              const encode = (value: object) =>
+                jose.base64url.encode(JSON.stringify(value));
+              const token = `${encode({ alg: 'ML-DSA-87', kid: 'mixed-future-pq' })}.${encode(
+                {
+                  ...claims,
+                  iss: issuer,
+                  exp: Math.floor(Date.now() / 1000) + 3600,
+                },
+              )}.AAAA`;
+
+              await expect(
+                workosWithKeys.userManagement.verifyAccessToken(token),
+              ).rejects.toMatchObject({ name: 'NotSupportedError' });
+            });
+          },
+        );
       });
 
       it('rethrows when the JWKS cannot be fetched', async () => {

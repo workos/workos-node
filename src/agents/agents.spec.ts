@@ -508,6 +508,9 @@ describe('Agents', () => {
                 'agent_reg_01EHZNVPK3SFK441A1RGBFSHRT',
               );
               expect(ps.valid).toBe(true);
+              expect(ps.registrationId).toBe(
+                'agent_reg_01EHZNVPK3SFK441A1RGBFSHRT',
+              );
               expect(unknownKid).toEqual({
                 valid: false,
                 registrationId: null,

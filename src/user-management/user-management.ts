@@ -826,6 +826,8 @@ export class UserManagement {
       // No `algorithms` allowlist: WorkOS decides which signing algorithms are
       // valid by publishing keys in the JWKS. jose only matches a token to a
       // JWKS key of the right type, so `none` and HS* tokens still fail.
+      // ML-DSA signatures put a sealed session cookie over 4 KiB. Support for
+      // larger cookies must land before WorkOS signs session tokens with ML-DSA.
       const { payload } = await jwtVerify(
         accessToken,
         jwks,
