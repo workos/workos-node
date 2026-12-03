@@ -62,9 +62,14 @@ export class FeatureFlagsRuntimeClient extends EventEmitter<RuntimeClientEvents>
   ) {
     super();
 
+    const pollingIntervalMs =
+      options.pollingIntervalMs ?? DEFAULT_POLLING_INTERVAL_MS;
+    if (!Number.isFinite(pollingIntervalMs)) {
+      throw new RangeError('pollingIntervalMs must be a finite number');
+    }
     this.pollingIntervalMs = Math.max(
       MIN_POLLING_INTERVAL_MS,
-      options.pollingIntervalMs ?? DEFAULT_POLLING_INTERVAL_MS,
+      pollingIntervalMs,
     );
     this.requestTimeoutMs =
       options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
