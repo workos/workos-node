@@ -1,7 +1,10 @@
 // @oagen-ignore-file
 // Request/response regressions that the generated smoke tests do not cover.
 import fetch from 'jest-fetch-mock';
-import type { DataIntegrationCredentialsResponse } from '../index';
+import type {
+  DataIntegrationCredentials,
+  DataIntegrationCredentialsResponse,
+} from '../index';
 import { WorkOS } from '../workos';
 import {
   fetchBody,
@@ -166,6 +169,9 @@ describe('Pipes request contracts', () => {
         clientSecretLastFour: '1a2b',
       },
     });
+    const credentials: DataIntegrationCredentials | undefined =
+      result.data[0].credentials;
+    expect(credentials?.credentialsType).toBe('organization');
   });
 
   it('updates a provider configuration with public OAuth credentials', async () => {
