@@ -15,6 +15,7 @@ export enum ConnectionType {
   GenericSAML = 'GenericSAML',
   GitHubOAuth = 'GitHubOAuth',
   GoogleOAuth = 'GoogleOAuth',
+  GoogleOIDC = 'GoogleOIDC',
   GoogleSAML = 'GoogleSAML',
   JumpCloudSAML = 'JumpCloudSAML',
   KeycloakSAML = 'KeycloakSAML',
