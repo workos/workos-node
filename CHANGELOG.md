@@ -1,5 +1,13 @@
 # Changelog
 
+## [12.4.2](https://github.com/workos/workos-node/compare/v12.4.1...v12.4.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* accept any JWT algorithm the JWKS can verify ([#1780](https://github.com/workos/workos-node/issues/1780)) ([71033fc](https://github.com/workos/workos-node/commit/71033fcb31e6ea796436793ca383026348da35f9))
+* add Google OIDC connection type ([#1782](https://github.com/workos/workos-node/issues/1782)) ([744a19d](https://github.com/workos/workos-node/commit/744a19db858f3aa706c393fae389a800667c500a))
+
 ## [12.4.1](https://github.com/workos/workos-node/compare/v12.4.0...v12.4.1) (2026-11-30)
 
 
