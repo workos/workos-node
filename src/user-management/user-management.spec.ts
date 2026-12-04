@@ -1820,19 +1820,11 @@ describe('UserManagement', () => {
           cookiePassword,
         });
 
-        const expectedAlgorithms = [
-          'RS256',
-          'ES256',
-          'ES384',
-          'ES512',
-          'EdDSA',
-          'Ed25519',
-        ];
         expect(jose.jwtVerify).toHaveBeenCalledTimes(1);
         expect(jose.jwtVerify).toHaveBeenCalledWith(
           accessToken,
           expect.anything(),
-          { algorithms: expectedAlgorithms },
+          undefined,
         );
       });
 
@@ -1854,17 +1846,7 @@ describe('UserManagement', () => {
         expect(jose.jwtVerify).toHaveBeenCalledWith(
           accessToken,
           expect.anything(),
-          {
-            algorithms: [
-              'RS256',
-              'ES256',
-              'ES384',
-              'ES512',
-              'EdDSA',
-              'Ed25519',
-            ],
-            issuer: 'https://auth.example.com',
-          },
+          { issuer: 'https://auth.example.com' },
         );
       });
 
@@ -1886,17 +1868,7 @@ describe('UserManagement', () => {
         expect(jose.jwtVerify).toHaveBeenCalledWith(
           accessToken,
           expect.anything(),
-          {
-            algorithms: [
-              'RS256',
-              'ES256',
-              'ES384',
-              'ES512',
-              'EdDSA',
-              'Ed25519',
-            ],
-            issuer: ['https://auth.example.com', 'https://api.workos.com'],
-          },
+          { issuer: ['https://auth.example.com', 'https://api.workos.com'] },
         );
       });
 
@@ -1923,17 +1895,7 @@ describe('UserManagement', () => {
           expect(jose.jwtVerify).toHaveBeenCalledWith(
             accessToken,
             expect.anything(),
-            {
-              algorithms: [
-                'RS256',
-                'ES256',
-                'ES384',
-                'ES512',
-                'EdDSA',
-                'Ed25519',
-              ],
-              issuer: 'https://auth.example.com',
-            },
+            { issuer: 'https://auth.example.com' },
           );
         } finally {
           process.env = OLD_ENV;
@@ -2001,9 +1963,7 @@ describe('UserManagement', () => {
       expect(jose.jwtVerify).toHaveBeenCalledWith(
         accessToken,
         expect.anything(),
-        {
-          algorithms: ['RS256', 'ES256', 'ES384', 'ES512', 'EdDSA', 'Ed25519'],
-        },
+        undefined,
       );
     });
 
@@ -2022,10 +1982,7 @@ describe('UserManagement', () => {
       expect(jose.jwtVerify).toHaveBeenCalledWith(
         accessToken,
         expect.anything(),
-        {
-          algorithms: ['RS256', 'ES256', 'ES384', 'ES512', 'EdDSA', 'Ed25519'],
-          issuer: 'https://auth.example.com',
-        },
+        { issuer: 'https://auth.example.com' },
       );
     });
 
@@ -2288,7 +2245,14 @@ describe('UserManagement', () => {
           { alg: string; kid: string; privateKey: PrivateKey; jwk: jose.JWK }
         >();
         let rsaNoAlgPrivateKey: PrivateKey;
+        let mlDsaPrivateKey: PrivateKey | undefined;
         let mixedJwks: ReturnType<typeof jose.createLocalJWKSet>;
+        // WebCrypto has ML-DSA from Node 24.7.0.
+        const [nodeMajor, nodeMinor] = process.versions.node
+          .split('.')
+          .map(Number);
+        const runtimeHasMlDsa =
+          nodeMajor > 24 || (nodeMajor === 24 && nodeMinor >= 7);
 
         beforeAll(async () => {
           const specs = [
@@ -2322,10 +2286,25 @@ describe('UserManagement', () => {
             use: 'sig',
           };
 
+          let mlDsaJwk: jose.JWK | undefined;
+          if (runtimeHasMlDsa) {
+            const mlDsa = await jose.generateKeyPair('ML-DSA-65');
+            mlDsaPrivateKey = mlDsa.privateKey;
+            mlDsaJwk = {
+              ...(await jose.exportJWK(mlDsa.publicKey)),
+              kid: 'mixed-ml-dsa-65',
+              alg: 'ML-DSA-65',
+              use: 'sig',
+            };
+          }
+
           mixedJwks = jose.createLocalJWKSet({
             keys: [
               ...Array.from(keyEntries.values(), (entry) => entry.jwk),
               rsaNoAlgJwk,
+              // The same RSA key pinned to RS256 by its JWK `alg`.
+              { ...rsaNoAlgJwk, kid: 'mixed-rsa-pinned-rs256', alg: 'RS256' },
+              ...(mlDsaJwk ? [mlDsaJwk] : []),
               // Include a future post-quantum key to ensure mixed JWKS parsing does not fail.
               {
                 kty: 'AKP',
@@ -2363,23 +2342,7 @@ describe('UserManagement', () => {
           },
         );
 
-        it('returns null for disallowed ML-DSA tokens instead of throwing', async () => {
-          const encode = (value: object) =>
-            jose.base64url.encode(JSON.stringify(value));
-          const token = `${encode({ alg: 'ML-DSA-87', kid: 'mixed-future-pq' })}.${encode(
-            {
-              ...claims,
-              iss: issuer,
-              exp: Math.floor(Date.now() / 1000) + 3600,
-            },
-          )}.AAAA`;
-
-          await expect(
-            workosWithKeys.userManagement.verifyAccessToken(token),
-          ).resolves.toBeNull();
-        });
-
-        it('rejects PS256 even when the matching RSA JWK omits alg', async () => {
+        it('verifies PS256 tokens signed by an RSA JWK without alg', async () => {
           const token = await sign(rsaNoAlgPrivateKey, {
             alg: 'PS256',
             kid: 'mixed-rsa-no-alg',
@@ -2387,8 +2350,59 @@ describe('UserManagement', () => {
 
           await expect(
             workosWithKeys.userManagement.verifyAccessToken(token),
+          ).resolves.toMatchObject({ ...claims, iss: issuer });
+        });
+
+        it('returns null for a PS256 token when the matching RSA JWK pins alg to RS256', async () => {
+          // A JWK's `alg` pins the key to one algorithm (ERR_JWKS_NO_MATCHING_KEY),
+          // which lets WorkOS restrict algorithms per key without an SDK allowlist.
+          const token = await sign(rsaNoAlgPrivateKey, {
+            alg: 'PS256',
+            kid: 'mixed-rsa-pinned-rs256',
+          });
+
+          await expect(
+            workosWithKeys.userManagement.verifyAccessToken(token),
           ).resolves.toBeNull();
         });
+
+        (runtimeHasMlDsa ? describe : describe.skip)(
+          'on runtimes with ML-DSA',
+          () => {
+            it('verifies ML-DSA-65 tokens', async () => {
+              const token = await sign(mlDsaPrivateKey!, {
+                alg: 'ML-DSA-65',
+                kid: 'mixed-ml-dsa-65',
+              });
+
+              await expect(
+                workosWithKeys.userManagement.verifyAccessToken(token),
+              ).resolves.toMatchObject({ ...claims, iss: issuer });
+            });
+          },
+        );
+
+        (runtimeHasMlDsa ? describe.skip : describe)(
+          'on runtimes without ML-DSA',
+          () => {
+            it('propagates the WebCrypto error for ML-DSA tokens', async () => {
+              // Not a jose validation error, so it propagates instead of reading as an invalid token.
+              const encode = (value: object) =>
+                jose.base64url.encode(JSON.stringify(value));
+              const token = `${encode({ alg: 'ML-DSA-87', kid: 'mixed-future-pq' })}.${encode(
+                {
+                  ...claims,
+                  iss: issuer,
+                  exp: Math.floor(Date.now() / 1000) + 3600,
+                },
+              )}.AAAA`;
+
+              await expect(
+                workosWithKeys.userManagement.verifyAccessToken(token),
+              ).rejects.toMatchObject({ name: 'NotSupportedError' });
+            });
+          },
+        );
       });
 
       it('rethrows when the JWKS cannot be fetched', async () => {

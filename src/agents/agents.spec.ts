@@ -298,17 +298,7 @@ describe('Agents', () => {
         expect(jose.jwtVerify).toHaveBeenCalledWith(
           'eyJ.token.value',
           expect.anything(),
-          {
-            algorithms: [
-              'RS256',
-              'ES256',
-              'ES384',
-              'ES512',
-              'EdDSA',
-              'Ed25519',
-            ],
-            audience: 'proj_123',
-          },
+          { audience: 'proj_123' },
         );
         expect(validation).toEqual({
           valid: true,
@@ -332,17 +322,7 @@ describe('Agents', () => {
         expect(jose.jwtVerify).toHaveBeenCalledWith(
           'eyJ.token.value',
           expect.anything(),
-          {
-            algorithms: [
-              'RS256',
-              'ES256',
-              'ES384',
-              'ES512',
-              'EdDSA',
-              'Ed25519',
-            ],
-            audience: 'https://api.example.com',
-          },
+          { audience: 'https://api.example.com' },
         );
       });
 
@@ -431,7 +411,6 @@ describe('Agents', () => {
       });
 
       it.each([
-        ['disallowed algorithm', 'ERR_JOSE_ALG_NOT_ALLOWED'],
         ['unsupported algorithm', 'ERR_JOSE_NOT_SUPPORTED'],
         ['unknown signing key kid', 'ERR_JWKS_NO_MATCHING_KEY'],
         ['ambiguous signing keys', 'ERR_JWKS_MULTIPLE_MATCHING_KEYS'],
@@ -461,7 +440,7 @@ describe('Agents', () => {
           jest.requireActual<typeof jose>('jose');
 
         it.each(['RS256', 'ES256', 'EdDSA'])(
-          'verifies %s agent tokens and rejects PS256 against a mixed JWKS',
+          'verifies %s and PS256 agent tokens against a mixed JWKS and rejects unknown kids',
           async (alg) => {
             const [allowedPair, psPair] = await Promise.all([
               jose.generateKeyPair(alg),
@@ -504,7 +483,7 @@ describe('Agents', () => {
               const validToken = await new jose.SignJWT(payload)
                 .setProtectedHeader({ alg, kid: `agent-${alg}` })
                 .sign(allowedPair.privateKey);
-              const disallowedToken = await new jose.SignJWT(payload)
+              const psToken = await new jose.SignJWT(payload)
                 .setProtectedHeader({ alg: 'PS256', kid: 'agent-rsa-no-alg' })
                 .sign(psPair.privateKey);
               const unknownKidToken = await new jose.SignJWT(payload)
@@ -515,9 +494,9 @@ describe('Agents', () => {
                 type: 'access_token',
                 credential: validToken,
               });
-              const rejected = await client.agents.validateCredential({
+              const ps = await client.agents.validateCredential({
                 type: 'access_token',
-                credential: disallowedToken,
+                credential: psToken,
               });
               const unknownKid = await client.agents.validateCredential({
                 type: 'access_token',
@@ -528,12 +507,10 @@ describe('Agents', () => {
               expect(ok.registrationId).toBe(
                 'agent_reg_01EHZNVPK3SFK441A1RGBFSHRT',
               );
-              expect(rejected).toEqual({
-                valid: false,
-                registrationId: null,
-                expiresAt: null,
-                claims: null,
-              });
+              expect(ps.valid).toBe(true);
+              expect(ps.registrationId).toBe(
+                'agent_reg_01EHZNVPK3SFK441A1RGBFSHRT',
+              );
               expect(unknownKid).toEqual({
                 valid: false,
                 registrationId: null,

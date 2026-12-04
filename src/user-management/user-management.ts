@@ -198,11 +198,7 @@ import { deserializeWaitlistEntry } from './serializers/waitlist-entry.serialize
 import { serializeCreateWaitlistEntryOptions } from './serializers/create-waitlist-entry-options.serializer';
 import { serializeListWaitlistEntriesOptions } from './serializers/list-waitlist-entries-options.serializer';
 import { CookieSession } from './session';
-import {
-  ALLOWED_JWT_ALGORITHMS,
-  getJose,
-  isJwtValidationError,
-} from '../utils/jose';
+import { getJose, isJwtValidationError } from '../utils/jose';
 import { AccessTokenClaims } from './interfaces/access-token-claims.interface';
 import { Group, GroupResponse } from '../groups/interfaces';
 import { deserializeGroup } from '../groups/serializers';
@@ -827,10 +823,16 @@ export class UserManagement {
     }
 
     try {
-      const { payload } = await jwtVerify(accessToken, jwks, {
-        algorithms: ALLOWED_JWT_ALGORITHMS,
-        ...(this.issuer ? { issuer: this.issuer } : {}),
-      });
+      // No `algorithms` allowlist: WorkOS decides which signing algorithms are
+      // valid by publishing keys in the JWKS. jose only matches a token to a
+      // JWKS key of the right type, so `none` and HS* tokens still fail.
+      // ML-DSA signatures put a sealed session cookie over 4 KiB. Support for
+      // larger cookies must land before WorkOS signs session tokens with ML-DSA.
+      const { payload } = await jwtVerify(
+        accessToken,
+        jwks,
+        this.issuer ? { issuer: this.issuer } : undefined,
+      );
       return payload;
     } catch (e) {
       if (isJwtValidationError(e)) {
