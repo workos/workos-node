@@ -410,6 +410,118 @@ describe('Agents', () => {
         });
       });
 
+      it.each([
+        ['unsupported algorithm', 'ERR_JOSE_NOT_SUPPORTED'],
+        ['unknown signing key kid', 'ERR_JWKS_NO_MATCHING_KEY'],
+        ['ambiguous signing keys', 'ERR_JWKS_MULTIPLE_MATCHING_KEYS'],
+      ])('reports an invalid token for %s (%s)', async (_label, code) => {
+        jest.mocked(jose.jwtVerify).mockImplementation(() => {
+          const error = new Error(code) as Error & { code: string };
+          error.code = code;
+          throw error;
+        });
+
+        const validation = await workos.agents.validateCredential({
+          type: 'access_token',
+          credential: 'eyJ.invalid.token',
+        });
+
+        expect(fetch).not.toHaveBeenCalled();
+        expect(validation).toEqual({
+          valid: false,
+          registrationId: null,
+          expiresAt: null,
+          claims: null,
+        });
+      });
+
+      describe('with real signed tokens against a mixed JWKS', () => {
+        const { jwtVerify: realJwtVerify } =
+          jest.requireActual<typeof jose>('jose');
+
+        it.each(['RS256', 'ES256', 'EdDSA'])(
+          'verifies %s and PS256 agent tokens against a mixed JWKS and rejects unknown kids',
+          async (alg) => {
+            const [allowedPair, psPair] = await Promise.all([
+              jose.generateKeyPair(alg),
+              jose.generateKeyPair('PS256'),
+            ]);
+            fetchOnce({
+              keys: [
+                {
+                  ...(await jose.exportJWK(allowedPair.publicKey)),
+                  kid: `agent-${alg}`,
+                  alg,
+                  use: 'sig',
+                },
+                {
+                  ...(await jose.exportJWK(psPair.publicKey)),
+                  kid: 'agent-rsa-no-alg',
+                  use: 'sig',
+                },
+                {
+                  kty: 'AKP',
+                  alg: 'ML-DSA-87',
+                  kid: 'agent-future-pq',
+                  use: 'sig',
+                  pub: 'AAAA',
+                },
+              ],
+            });
+            jest.mocked(jose.jwtVerify).mockImplementation(realJwtVerify);
+
+            {
+              const client = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU', {
+                clientId: 'proj_123',
+              });
+              const now = Math.floor(Date.now() / 1000);
+              const payload = {
+                ...ACCESS_TOKEN_PAYLOAD,
+                iat: now,
+                exp: now + 3600,
+              };
+              const validToken = await new jose.SignJWT(payload)
+                .setProtectedHeader({ alg, kid: `agent-${alg}` })
+                .sign(allowedPair.privateKey);
+              const psToken = await new jose.SignJWT(payload)
+                .setProtectedHeader({ alg: 'PS256', kid: 'agent-rsa-no-alg' })
+                .sign(psPair.privateKey);
+              const unknownKidToken = await new jose.SignJWT(payload)
+                .setProtectedHeader({ alg, kid: 'kid-not-in-jwks' })
+                .sign(allowedPair.privateKey);
+
+              const ok = await client.agents.validateCredential({
+                type: 'access_token',
+                credential: validToken,
+              });
+              const ps = await client.agents.validateCredential({
+                type: 'access_token',
+                credential: psToken,
+              });
+              const unknownKid = await client.agents.validateCredential({
+                type: 'access_token',
+                credential: unknownKidToken,
+              });
+
+              expect(ok.valid).toBe(true);
+              expect(ok.registrationId).toBe(
+                'agent_reg_01EHZNVPK3SFK441A1RGBFSHRT',
+              );
+              expect(ps.valid).toBe(true);
+              expect(ps.registrationId).toBe(
+                'agent_reg_01EHZNVPK3SFK441A1RGBFSHRT',
+              );
+              expect(unknownKid).toEqual({
+                valid: false,
+                registrationId: null,
+                expiresAt: null,
+                claims: null,
+              });
+            }
+          },
+        );
+      });
+
       it('checks the server for revocation when checkForRevoked is set', async () => {
         jest
           .mocked(jose.jwtVerify)

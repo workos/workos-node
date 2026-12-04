@@ -2239,6 +2239,172 @@ describe('UserManagement', () => {
         });
       });
 
+      describe('when the JWKS mixes RS256, EC, Ed25519, and post-quantum keys', () => {
+        const keyEntries = new Map<
+          string,
+          { alg: string; kid: string; privateKey: PrivateKey; jwk: jose.JWK }
+        >();
+        let rsaNoAlgPrivateKey: PrivateKey;
+        let mlDsaPrivateKey: PrivateKey | undefined;
+        let mixedJwks: ReturnType<typeof jose.createLocalJWKSet>;
+        // WebCrypto has ML-DSA from Node 24.7.0.
+        const [nodeMajor, nodeMinor] = process.versions.node
+          .split('.')
+          .map(Number);
+        const runtimeHasMlDsa =
+          nodeMajor > 24 || (nodeMajor === 24 && nodeMinor >= 7);
+
+        beforeAll(async () => {
+          const specs = [
+            { alg: 'RS256', kid: 'mixed-rs256' },
+            { alg: 'ES256', kid: 'mixed-es256' },
+            { alg: 'ES384', kid: 'mixed-es384' },
+            { alg: 'ES512', kid: 'mixed-es512' },
+            { alg: 'EdDSA', kid: 'mixed-eddsa' },
+            { alg: 'Ed25519', kid: 'mixed-ed25519' },
+          ];
+          for (const { alg, kid: entryKid } of specs) {
+            const pair = await jose.generateKeyPair(alg);
+            keyEntries.set(alg, {
+              alg,
+              kid: entryKid,
+              privateKey: pair.privateKey,
+              jwk: {
+                ...(await jose.exportJWK(pair.publicKey)),
+                kid: entryKid,
+                alg,
+                use: 'sig',
+              },
+            });
+          }
+
+          const rsaNoAlg = await jose.generateKeyPair('PS256');
+          rsaNoAlgPrivateKey = rsaNoAlg.privateKey;
+          const rsaNoAlgJwk: jose.JWK = {
+            ...(await jose.exportJWK(rsaNoAlg.publicKey)),
+            kid: 'mixed-rsa-no-alg',
+            use: 'sig',
+          };
+
+          let mlDsaJwk: jose.JWK | undefined;
+          if (runtimeHasMlDsa) {
+            const mlDsa = await jose.generateKeyPair('ML-DSA-65');
+            mlDsaPrivateKey = mlDsa.privateKey;
+            mlDsaJwk = {
+              ...(await jose.exportJWK(mlDsa.publicKey)),
+              kid: 'mixed-ml-dsa-65',
+              alg: 'ML-DSA-65',
+              use: 'sig',
+            };
+          }
+
+          mixedJwks = jose.createLocalJWKSet({
+            keys: [
+              ...Array.from(keyEntries.values(), (entry) => entry.jwk),
+              rsaNoAlgJwk,
+              // The same RSA key pinned to RS256 by its JWK `alg`.
+              { ...rsaNoAlgJwk, kid: 'mixed-rsa-pinned-rs256', alg: 'RS256' },
+              ...(mlDsaJwk ? [mlDsaJwk] : []),
+              // Include a future post-quantum key to ensure mixed JWKS parsing does not fail.
+              {
+                kty: 'AKP',
+                alg: 'ML-DSA-87',
+                kid: 'mixed-future-pq',
+                use: 'sig',
+                pub: 'AAAA',
+              } as jose.JWK,
+            ],
+          });
+        });
+
+        beforeEach(() => {
+          jest
+            .mocked(jose.createRemoteJWKSet)
+            .mockReturnValue(
+              mixedJwks as unknown as ReturnType<
+                typeof jose.createRemoteJWKSet
+              >,
+            );
+        });
+
+        it.each(['RS256', 'ES256', 'ES384', 'ES512', 'EdDSA', 'Ed25519'])(
+          'verifies %s tokens alongside non-RSA and PQ keys',
+          async (alg) => {
+            const entry = keyEntries.get(alg)!;
+            const token = await sign(entry.privateKey, {
+              alg: entry.alg,
+              kid: entry.kid,
+            });
+
+            await expect(
+              workosWithKeys.userManagement.verifyAccessToken(token),
+            ).resolves.toMatchObject({ ...claims, iss: issuer });
+          },
+        );
+
+        it('verifies PS256 tokens signed by an RSA JWK without alg', async () => {
+          const token = await sign(rsaNoAlgPrivateKey, {
+            alg: 'PS256',
+            kid: 'mixed-rsa-no-alg',
+          });
+
+          await expect(
+            workosWithKeys.userManagement.verifyAccessToken(token),
+          ).resolves.toMatchObject({ ...claims, iss: issuer });
+        });
+
+        it('returns null for a PS256 token when the matching RSA JWK pins alg to RS256', async () => {
+          // A JWK's `alg` pins the key to one algorithm (ERR_JWKS_NO_MATCHING_KEY),
+          // which lets WorkOS restrict algorithms per key without an SDK allowlist.
+          const token = await sign(rsaNoAlgPrivateKey, {
+            alg: 'PS256',
+            kid: 'mixed-rsa-pinned-rs256',
+          });
+
+          await expect(
+            workosWithKeys.userManagement.verifyAccessToken(token),
+          ).resolves.toBeNull();
+        });
+
+        (runtimeHasMlDsa ? describe : describe.skip)(
+          'on runtimes with ML-DSA',
+          () => {
+            it('verifies ML-DSA-65 tokens', async () => {
+              const token = await sign(mlDsaPrivateKey!, {
+                alg: 'ML-DSA-65',
+                kid: 'mixed-ml-dsa-65',
+              });
+
+              await expect(
+                workosWithKeys.userManagement.verifyAccessToken(token),
+              ).resolves.toMatchObject({ ...claims, iss: issuer });
+            });
+          },
+        );
+
+        (runtimeHasMlDsa ? describe.skip : describe)(
+          'on runtimes without ML-DSA',
+          () => {
+            it('propagates the WebCrypto error for ML-DSA tokens', async () => {
+              // Not a jose validation error, so it propagates instead of reading as an invalid token.
+              const encode = (value: object) =>
+                jose.base64url.encode(JSON.stringify(value));
+              const token = `${encode({ alg: 'ML-DSA-87', kid: 'mixed-future-pq' })}.${encode(
+                {
+                  ...claims,
+                  iss: issuer,
+                  exp: Math.floor(Date.now() / 1000) + 3600,
+                },
+              )}.AAAA`;
+
+              await expect(
+                workosWithKeys.userManagement.verifyAccessToken(token),
+              ).rejects.toMatchObject({ name: 'NotSupportedError' });
+            });
+          },
+        );
+      });
+
       it('rethrows when the JWKS cannot be fetched', async () => {
         jest.mocked(jose.createRemoteJWKSet).mockReturnValue((() => {
           throw new jose.errors.JWKSTimeout();

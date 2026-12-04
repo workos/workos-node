@@ -1,0 +1,9 @@
+name: Block Generated File Edits
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  block-generated-edits:
+    uses: workos/actions/.github/workflows/block-generated-edits.yml@bb465659a7609d254f29aac38b48070066659b04 # main
