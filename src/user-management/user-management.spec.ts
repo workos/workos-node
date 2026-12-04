@@ -2247,9 +2247,12 @@ describe('UserManagement', () => {
         let rsaNoAlgPrivateKey: PrivateKey;
         let mlDsaPrivateKey: PrivateKey | undefined;
         let mixedJwks: ReturnType<typeof jose.createLocalJWKSet>;
-        // WebCrypto has ML-DSA from Node 24.
+        // WebCrypto has ML-DSA from Node 24.7.0.
+        const [nodeMajor, nodeMinor] = process.versions.node
+          .split('.')
+          .map(Number);
         const runtimeHasMlDsa =
-          Number(process.versions.node.split('.')[0]) >= 24;
+          nodeMajor > 24 || (nodeMajor === 24 && nodeMinor >= 7);
 
         beforeAll(async () => {
           const specs = [
