@@ -7,12 +7,18 @@ export interface UpdateOrganizationConnectedAccountOptions {
   organizationId: string;
   /** The slug identifier of the provider (e.g., `github`, `slack`, `notion`). */
   slug: string;
-  /** Accepted for compatibility; does not change update targeting. Supply `connectedAccountId` to select a connection. */
+  /** Accepted for compatibility; does not change update targeting. Omit intent and selector to update the compatibility connection, or supply `connected_account_id` to update an exact connection. */
   supportsMultipleConnections?: boolean;
   /** A [connected account](https://workos.com/docs/reference/pipes/connected-account) identifier. Use this to select the connection to update. */
   connectedAccountId?: string;
-  /** Set to `reauthorize` with `connectedAccountId` to update an exact connection. Omit both for compatibility behavior. */
+  /** Set to `reauthorize` with `connected_account_id` to update one exact connection. The intent may be omitted when supplying an ID. Omit both for permanent compatibility behavior. */
   connectionIntent?: 'reauthorize';
+  /** A mutable, non-unique connection label; null clears it. Not an account identifier. */
+  accountDisplayName?: string | null;
+  /** A developer-attested account identifier; null clears it. */
+  accountIdentifier?: string | null;
+  /** Installation-scoped provider configuration for this connection, such as Salesforce salesforce_host. Imports apply supplied values over installation-scoped integration pins and inherit other config from the credential source. Credential-bearing imports must satisfy required configuration even when config is omitted or {}. On update, a supplied object replaces installation-scoped values; omitted config preserves the stored snapshot. Stored integration-scoped values remain bound to the OAuth client and cannot be overridden or replaced with current integration pins. Replacements must satisfy required configuration; {} and empty-string values clear installation-scoped values only when the result is valid. Provider defaults count toward completeness but are resolved at read time, not stored. Only tokenless needs_reauthorization placeholders may remain incomplete; attaching their first tokens validates configuration even when config is omitted. Unrelated updates do not revalidate unchanged configuration. Clearing salesforce_host falls back to login.salesforce.com, which may not work for sandbox or My Domain-only connections. */
+  config?: Record<string, string>;
   /** The OAuth access token for the connected account. */
   accessToken?: string;
   /** The OAuth refresh token for the connected account. */

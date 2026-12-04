@@ -14,6 +14,8 @@ import dataIntegrationFixture from './fixtures/data-integration.json';
 import installationFixture from './fixtures/data-integration-installation.json';
 import listDataIntegrationFixture from './fixtures/list-data-integration.json';
 import providersFixture from './fixtures/data-integrations-list-response.json';
+import configurationsFixture from '../pipes-provider/fixtures/data-integration-configuration-list-response.json';
+import configurationFixture from '../pipes-provider/fixtures/data-integration-configuration-response.json';
 
 const workos = new WorkOS('sk_test_example');
 const userId = 'user_123';
@@ -91,6 +93,103 @@ describe('Pipes request contracts', () => {
         client_id: 'client',
         client_secret: 'secret',
       },
+    });
+  });
+
+  it('creates and updates public OAuth providers without a client secret', async () => {
+    const response = {
+      ...dataIntegrationFixture,
+      credentials: {
+        type: 'custom',
+        client_id: 'public-client',
+        redacted_client_secret: null,
+      },
+      custom_provider: {
+        ...dataIntegrationFixture.custom_provider,
+        client_secret_required: false,
+        authenticate_via: 'none',
+      },
+    };
+    const options = {
+      credentials: { type: 'custom' as const, clientId: 'public-client' },
+      customProvider: {
+        name: 'Public OAuth App',
+        pkceEnabled: true,
+        clientSecretRequired: false,
+        authenticateVia: 'none' as const,
+      },
+    };
+    fetchOnce(response);
+    fetchOnce(response);
+
+    const created = await workos.pipes.createDataIntegration({
+      ...options,
+      provider: 'custom-oauth',
+    });
+    const updated = await workos.pipes.updateDataIntegration({
+      ...options,
+      slug: 'custom-oauth',
+    });
+
+    const payload = {
+      credentials: { type: 'custom', client_id: 'public-client' },
+      custom_provider: {
+        name: 'Public OAuth App',
+        pkce_enabled: true,
+        client_secret_required: false,
+        authenticate_via: 'none',
+      },
+    };
+    expect(
+      fetch.mock.calls.map(([, init]) => JSON.parse(String(init?.body))),
+    ).toEqual([{ ...payload, provider: 'custom-oauth' }, payload]);
+    for (const result of [created, updated]) {
+      expect(result.credentials?.redactedClientSecret).toBeNull();
+      expect(result.customProvider?.authenticateVia).toBe('none');
+    }
+  });
+
+  it('lists provider configurations for shared connections', async () => {
+    fetchOnce(configurationsFixture);
+
+    const result =
+      await workos.pipesProvider.listOrganizationDataIntegrationConfigurations({
+        organizationId,
+        ownership: 'organization',
+      });
+
+    expect(fetchSearchParams()).toEqual({ ownership: 'organization' });
+    expect(result.data[0]).toMatchObject({
+      organizationId: configurationsFixture.data[0].organization_id,
+      credentials: {
+        hasCredentials: true,
+        clientSecretLastFour: '1a2b',
+      },
+    });
+  });
+
+  it('updates a provider configuration with public OAuth credentials', async () => {
+    fetchOnce(configurationFixture);
+
+    await workos.pipesProvider.updateOrganizationDataIntegrationConfiguration({
+      organizationId,
+      slug: 'provider/slug',
+      ownership: 'organization',
+      enabled: false,
+      scopes: null,
+      clientId: 'public-client',
+      config: { account: 'example' },
+    });
+
+    expect(new URL(String(fetchURL())).pathname).toBe(
+      '/organizations/org_123/data_integration_configurations/provider%2Fslug',
+    );
+    expect(fetchSearchParams()).toEqual({ ownership: 'organization' });
+    expect(fetchBody()).toEqual({
+      enabled: false,
+      scopes: null,
+      client_id: 'public-client',
+      config: { account: 'example' },
     });
   });
 
@@ -318,6 +417,55 @@ describe('Pipes request contracts', () => {
         scopes: ['repo'],
         state: 'connected',
         ...(method.includes('Organization') && { user_id: userId }),
+      });
+    },
+  );
+
+  it.each([
+    'createUserConnectedAccount',
+    'createOrganizationConnectedAccount',
+  ] as const)('%s sends OAuth import config and metadata', async (method) => {
+    fetchOnce(connectedAccountFixture);
+    const config = { salesforce_host: 'login.salesforce.com' };
+    const metadata = { instance_url: 'https://example.test' };
+
+    await workos.pipes[method]({
+      userId,
+      organizationId,
+      slug: 'salesforce',
+      config,
+      metadata,
+    });
+
+    expect(fetchBody()).toEqual({
+      config,
+      metadata,
+      ...(method === 'createOrganizationConnectedAccount' && {
+        user_id: userId,
+      }),
+    });
+  });
+
+  it.each([
+    'updateUserConnectedAccount',
+    'updateOrganizationConnectedAccount',
+  ] as const)(
+    '%s preserves explicit empty config on update',
+    async (method) => {
+      fetchOnce(connectedAccountFixture);
+
+      await workos.pipes[method]({
+        userId,
+        organizationId,
+        slug: 'salesforce',
+        config: {},
+      });
+
+      expect(fetchBody()).toEqual({
+        config: {},
+        ...(method === 'updateOrganizationConnectedAccount' && {
+          user_id: userId,
+        }),
       });
     },
   );
