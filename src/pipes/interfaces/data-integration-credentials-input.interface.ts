@@ -7,7 +7,7 @@ export interface DataIntegrationCredentialsInput {
   type: DataIntegrationCredentialsInputType;
   /** OAuth client ID for the provider app. Required when `type` is `custom`; omit for `organization`. */
   clientId?: string;
-  /** OAuth client secret for the provider app. Required when `type` is `custom`; omit for `organization`. */
+  /** OAuth client secret for the provider app. Omit for eligible public OAuth clients or `organization` credentials. */
   clientSecret?: string;
 }
 
