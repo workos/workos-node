@@ -17,8 +17,8 @@ import dataIntegrationFixture from './fixtures/data-integration.json';
 import installationFixture from './fixtures/data-integration-installation.json';
 import listDataIntegrationFixture from './fixtures/list-data-integration.json';
 import providersFixture from './fixtures/data-integrations-list-response.json';
-import configurationsFixture from '../pipes-provider/fixtures/data-integration-configuration-list-response.json';
-import configurationFixture from '../pipes-provider/fixtures/data-integration-configuration-response.json';
+import configurationsFixture from './fixtures/data-integration-configuration-list-response.json';
+import configurationFixture from './fixtures/data-integration-configuration-response.json';
 
 const workos = new WorkOS('sk_test_example');
 const userId = 'user_123';
@@ -156,7 +156,7 @@ describe('Pipes request contracts', () => {
     fetchOnce(configurationsFixture);
 
     const result =
-      await workos.pipesProvider.listOrganizationDataIntegrationConfigurations({
+      await workos.pipes.listOrganizationDataIntegrationConfigurations({
         organizationId,
         ownership: 'organization',
       });
@@ -177,7 +177,7 @@ describe('Pipes request contracts', () => {
   it('updates a provider configuration with public OAuth credentials', async () => {
     fetchOnce(configurationFixture);
 
-    await workos.pipesProvider.updateOrganizationDataIntegrationConfiguration({
+    await workos.pipes.updateOrganizationDataIntegrationConfiguration({
       organizationId,
       slug: 'provider/slug',
       ownership: 'organization',

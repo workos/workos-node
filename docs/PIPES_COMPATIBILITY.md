@@ -122,8 +122,8 @@ token-response `metadata`. Updates accept `config` but not `metadata`. Omit
 `config` on update to preserve the stored values; an explicit empty map is sent
 as a replacement and is subject to the provider's validation.
 
-Use `workos.pipesProvider.listOrganizationDataIntegrationConfigurations` and
-`workos.pipesProvider.updateOrganizationDataIntegrationConfiguration` to manage
+Use `workos.pipes.listOrganizationDataIntegrationConfigurations` and
+`workos.pipes.updateOrganizationDataIntegrationConfiguration` to manage
 provider settings for an organization. Pass `ownership: 'organization'` to
 target shared connections rather than personal connections.
 
