@@ -3,7 +3,7 @@ import http from 'node:http';
 import { AddressInfo } from 'node:net';
 import { githubActions } from './index';
 
-const AUDIENCE = 'https://api.workos.com';
+const AUDIENCE = 'urn:workos:client:client_123';
 
 interface Received {
   method: string;
@@ -64,7 +64,7 @@ describe('githubActions', () => {
     expect(received).toHaveLength(1);
     expect(received[0].method).toBe('GET');
     expect(received[0].url).toBe(
-      '/token?api-version=2.0&audience=https%3A%2F%2Fapi.workos.com',
+      '/token?api-version=2.0&audience=urn%3Aworkos%3Aclient%3Aclient_123',
     );
     expect(received[0].headers.authorization).toBe('Bearer gha-request-token');
     expect(received[0].headers.accept).toBe('application/json');

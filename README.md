@@ -122,7 +122,7 @@ const workos = new WorkOS({
     clientId: 'client_...', // the M2M application that has the trust rule
     tokenUrl: 'https://<your token endpoint>/oauth2/token',
     environmentId: 'environment_...', // optional
-    identityTokenProvider: githubActions('https://api.workos.com'),
+    identityTokenProvider: githubActions('urn:workos:client:client_...'),
   }),
 });
 
@@ -133,20 +133,20 @@ const organizations = await workos.organizations.listOrganizations();
 
 Calls that send the API key as the client secret throw an `ApiKeyRequiredException` on a client built with `credentials`, before any request is sent, so make them with a client built with an API key: `sso.getProfileAndToken`, a sealed session's `refresh`, and in `userManagement` the methods `authenticateWithCode`, `authenticateWithPassword`, `authenticateWithMagicAuth`, `authenticateWithRefreshToken`, `authenticateWithTotp`, `authenticateWithEmailVerification`, `authenticateWithOrganizationSelection`, `authenticateWithRadarSmsChallenge` and `authenticateWithRadarEmailChallenge`.
 
-`tokenUrl` must be an absolute `https` URL. The request to it carries the workload's identity token and the response carries the access token, so any other URL is rejected when the credentials are constructed, with a `WorkloadIdentityError` whose code is `invalid_configuration`. That includes `http://localhost` and other loopback addresses.
+`tokenUrl` must be an absolute `https` URL. The request to it carries the workload's identity token and the response carries the access token, so any other URL is rejected when the credentials are constructed, with a `WorkloadIdentityError` whose code is `invalid_configuration`. That includes `http://localhost` and other loopback addresses. A URL that carries a user name or a password is rejected too.
 
 `environmentId` is optional and is set only in code: no environment variable fills it. WorkOS binds a workload identity client to exactly one environment, so the value selects nothing. Setting it is a safety check: the SDK sends it as the `x-url-environment-id` header on every API request, and a value that names a different environment gets `403 environment_mismatch`. When it is not set, the header is not sent.
 
 ### Platform providers
 
-Each platform has its own package. The argument is the audience the identity token is requested for, which must match the audience of the trust rule.
+Each platform has its own package. The argument is the audience the identity token is requested for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
 
 GitHub Actions. The job needs `permissions: id-token: write`:
 
 ```ts
 import { githubActions } from '@workos-inc/workload-identity-github-actions';
 
-const identityTokenProvider = githubActions('https://api.workos.com');
+const identityTokenProvider = githubActions('urn:workos:client:client_...');
 ```
 
 Google Cloud (Compute Engine, GKE, Cloud Run, Cloud Functions, App Engine):
@@ -154,7 +154,7 @@ Google Cloud (Compute Engine, GKE, Cloud Run, Cloud Functions, App Engine):
 ```ts
 import { gcpMetadata } from '@workos-inc/workload-identity-gcp';
 
-const identityTokenProvider = gcpMetadata('https://api.workos.com');
+const identityTokenProvider = gcpMetadata('urn:workos:client:client_...');
 ```
 
 AWS. The region is optional when the AWS SDK can resolve one:
@@ -162,7 +162,10 @@ AWS. The region is optional when the AWS SDK can resolve one:
 ```ts
 import { awsSts } from '@workos-inc/workload-identity-aws';
 
-const identityTokenProvider = awsSts('https://api.workos.com', 'us-east-1');
+const identityTokenProvider = awsSts(
+  'urn:workos:client:client_...',
+  'us-east-1',
+);
 ```
 
 ### Custom providers

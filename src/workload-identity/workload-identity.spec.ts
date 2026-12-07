@@ -38,6 +38,8 @@ interface RecordedRequest {
   method: string;
   headers: Headers;
   body: string;
+  /** Aborted when the SDK gives up on the request. */
+  signal?: AbortSignal;
 }
 
 interface Reply {
@@ -143,6 +145,7 @@ describe('workload identity', () => {
         method: request.method,
         headers: request.headers,
         body: await request.text(),
+        signal: request.signal,
       };
       const isExchange = request.url.endsWith('/oauth2/token');
       const received = isExchange ? exchanges : apiRequests;
@@ -721,6 +724,8 @@ describe('workload identity', () => {
         name: 'WorkloadIdentityError',
         code: 'temporarily_unavailable',
         description: 'busy',
+        // The server's 503 has a hint of its own, not the general one.
+        hint: 'The token endpoint could not reach a service it depends on. The request itself was not at fault, and each retry sent a new identity token. Try again later.',
       });
 
       // The SDK's default: one attempt and three retries.
@@ -1551,6 +1556,35 @@ describe('workload identity', () => {
       },
     );
 
+    it.each([
+      ['a user name', 'https://user@auth.workos.test/oauth2/token'],
+      [
+        'a user name and a password',
+        'https://user:pass@auth.workos.test/oauth2/token',
+      ],
+      [
+        'an empty user name and a password',
+        'https://:pass@auth.workos.test/oauth2/token',
+      ],
+    ])(
+      'WIF: a token URL that carries %s fails at construction',
+      (_name, tokenUrl) => {
+        let error: WorkloadIdentityError | undefined;
+        try {
+          setup({ tokenUrl });
+        } catch (e) {
+          error = e as WorkloadIdentityError;
+        }
+
+        expect(error).toBeInstanceOf(WorkloadIdentityError);
+        expect(error?.code).toBe('invalid_configuration');
+        expect(error?.description).toBe(
+          'tokenUrl must not contain a user name or password',
+        );
+        expect(fetch).not.toHaveBeenCalled();
+      },
+    );
+
     it('WIF: a token URL with the https scheme in upper case is accepted', async () => {
       const { workos } = setup({
         tokenUrl: 'HTTPS://auth.workos.test/oauth2/token',
@@ -1612,6 +1646,59 @@ describe('workload identity', () => {
       });
       expect(provider).toHaveBeenCalledTimes(2);
       expect(exchanges).toHaveLength(1);
+    });
+
+    it('WIF: the identity token is trimmed before it is sent, and the trimmed token is what an error redacts', async () => {
+      // The token endpoint repeats the token it was sent, trimmed.
+      tokenEndpoint = (_count, request) =>
+        oauthError('invalid_grant', `not ${form(request).assertion.trim()}`);
+      const { workos } = setup({
+        identityTokenProvider: async () => '  SECRET-ASSERTION\n',
+      });
+
+      const error = await workos.get('/organizations').catch((e) => e);
+
+      expect(form(exchanges[0]).assertion).toBe('SECRET-ASSERTION');
+      expect(error.description).toBe('not [redacted]');
+      expect(String(error)).not.toContain('SECRET-ASSERTION');
+    });
+
+    it('WIF: an attempt that stalls is given up after 10 seconds, so a retry runs inside the 30-second deadline', async () => {
+      // The first attempt answers only once the SDK gives up on it, which is
+      // how a stalled connection looks from the mock.
+      tokenEndpoint = (count, request) =>
+        count === 1
+          ? new Promise<Reply>((resolve) => {
+              request.signal?.addEventListener(
+                'abort',
+                () => resolve({ status: 200, json: {} }),
+                { once: true },
+              );
+            })
+          : issueToken();
+      const { credentials, provider } = setup();
+
+      jest.useFakeTimers({
+        doNotFake: ['nextTick', 'setImmediate', 'queueMicrotask'],
+      });
+
+      try {
+        const resolved = credentials.resolve();
+        await waitFor(() => exchanges.length === 1);
+
+        await jest.advanceTimersByTimeAsync(9_999);
+        expect(provider).toHaveBeenCalledTimes(1);
+        await jest.advanceTimersByTimeAsync(1);
+        await waitFor(() => exchanges.length === 2);
+
+        await expect(resolved).resolves.toMatchObject({
+          headers: { Authorization: 'Bearer access-1' },
+        });
+        expect(provider).toHaveBeenCalledTimes(2);
+        expect(jest.getTimerCount()).toBe(0);
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('WIF: a Retry-After longer than the time left is cut to the exchange deadline', async () => {

@@ -19,12 +19,12 @@ const workos = new WorkOS({
     clientId: 'client_...',
     tokenUrl: 'https://<your token endpoint>/oauth2/token',
     environmentId: 'environment_...',
-    identityTokenProvider: gcpMetadata('https://api.workos.com'),
+    identityTokenProvider: gcpMetadata('urn:workos:client:client_...'),
   }),
 });
 ```
 
-`gcpMetadata(audience)` returns a function that requests an identity token for the default service account from the metadata server on every call. The audience must match the audience of the trust rule on the WorkOS application.
+`gcpMetadata(audience)` returns a function that requests an identity token for the default service account from the metadata server on every call. The audience is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
 
 The request to the metadata server never goes through a proxy, even when Node is started with `NODE_USE_ENV_PROXY=1`. That server exists only inside the workload's own VM or container, so a proxy cannot reach it.
 

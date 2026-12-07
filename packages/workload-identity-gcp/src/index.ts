@@ -28,14 +28,15 @@ const agent = new http.Agent();
  * Cloud Run, Cloud Functions and App Engine. The request never goes through
  * a proxy.
  *
- * @param audience - The audience the token is requested for. It must match
- * the audience of the trust rule, conventionally `https://api.workos.com`.
+ * @param audience - The audience the token is requested for: the audience of
+ * the client, `urn:workos:client:<client_id>`, which WorkOS sets from the
+ * client ID.
  *
  * @example
  * new WorkloadIdentityCredentials({
  *   clientId: 'client_123',
  *   tokenUrl: 'https://auth.example.com/oauth2/token',
- *   identityTokenProvider: gcpMetadata('https://api.workos.com'),
+ *   identityTokenProvider: gcpMetadata('urn:workos:client:client_123'),
  * });
  */
 export function gcpMetadata(audience: string): () => Promise<string> {

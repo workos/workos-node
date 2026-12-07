@@ -4,7 +4,7 @@ import http from 'node:http';
 import { AddressInfo } from 'node:net';
 import { awsSts } from './index';
 
-const AUDIENCE = 'https://api.workos.com';
+const AUDIENCE = 'urn:workos:client:client_123';
 
 interface StsCall {
   client: STSClient;

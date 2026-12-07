@@ -19,12 +19,12 @@ const workos = new WorkOS({
     clientId: 'client_...',
     tokenUrl: 'https://<your token endpoint>/oauth2/token',
     environmentId: 'environment_...',
-    identityTokenProvider: awsSts('https://api.workos.com', 'us-east-1'),
+    identityTokenProvider: awsSts('urn:workos:client:client_...', 'us-east-1'),
   }),
 });
 ```
 
-`awsSts(audience, region)` returns a function that calls `sts:GetWebIdentityToken` (signed with RS256) on every call. The audience must match the audience of the trust rule on the WorkOS application.
+`awsSts(audience, region)` returns a function that calls `sts:GetWebIdentityToken` (signed with RS256) on every call. The audience is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
 
 - AWS credentials come from the AWS SDK's default chain.
 - `region` is optional when the AWS SDK can resolve one, for example from `AWS_REGION`. The call uses that region's STS endpoint, never the global endpoint.

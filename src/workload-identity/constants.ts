@@ -24,6 +24,12 @@ export const REFRESH_THRESHOLD_LIFETIME_FRACTION = 0.2;
 /** Bounds one whole exchange, including its retries and backoff. */
 export const EXCHANGE_DEADLINE_MS = 30_000;
 
+/**
+ * Bounds one exchange POST, so that an attempt that stalls leaves time for
+ * a retry inside the deadline. The same limit as the provider packages use.
+ */
+export const EXCHANGE_ATTEMPT_TIMEOUT_MS = 10_000;
+
 /** The server's `error_description` is cut to this many characters. */
 export const ERROR_DESCRIPTION_LIMIT = 500;
 

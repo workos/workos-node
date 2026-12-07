@@ -15,8 +15,9 @@ const REQUEST_TIMEOUT_MS = 10_000;
  * outbound identity federation enabled, and the role needs permission for
  * `sts:GetWebIdentityToken`.
  *
- * @param audience - The audience the token is requested for. It must match
- * the audience of the trust rule, conventionally `https://api.workos.com`.
+ * @param audience - The audience the token is requested for: the audience of
+ * the client, `urn:workos:client:<client_id>`, which WorkOS sets from the
+ * client ID.
  * @param region - The AWS region whose STS endpoint is called. Defaults to
  * the region the AWS SDK resolves (`AWS_REGION`, then the shared config
  * file). The call fails when there is none.
@@ -25,7 +26,7 @@ const REQUEST_TIMEOUT_MS = 10_000;
  * new WorkloadIdentityCredentials({
  *   clientId: 'client_123',
  *   tokenUrl: 'https://auth.example.com/oauth2/token',
- *   identityTokenProvider: awsSts('https://api.workos.com', 'us-east-1'),
+ *   identityTokenProvider: awsSts('urn:workos:client:client_123', 'us-east-1'),
  * });
  */
 export function awsSts(

@@ -26,11 +26,11 @@ const workos = new WorkOS({
     clientId: 'client_...',
     tokenUrl: 'https://<your token endpoint>/oauth2/token',
     environmentId: 'environment_...',
-    identityTokenProvider: githubActions('https://api.workos.com'),
+    identityTokenProvider: githubActions('urn:workos:client:client_...'),
   }),
 });
 ```
 
-`githubActions(audience)` returns a function that requests a token from the runner on every call. The audience must match the audience of the trust rule on the WorkOS application.
+`githubActions(audience)` returns a function that requests a token from the runner on every call. The audience is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
 
 The package has no dependencies and does not depend on `@workos-inc/node`.

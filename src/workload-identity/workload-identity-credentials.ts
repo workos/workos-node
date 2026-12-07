@@ -18,6 +18,7 @@ import {
   DEFAULT_RESOURCE,
   DEFAULT_TOKEN_LIFETIME_SECONDS,
   ENVIRONMENT_ID_HEADER,
+  EXCHANGE_ATTEMPT_TIMEOUT_MS,
   EXCHANGE_DEADLINE_MS,
   JWT_BEARER_GRANT_TYPE,
   REDACTED_ASSERTION,
@@ -133,6 +134,10 @@ export class WorkloadIdentityCredentials implements Credentials {
   private readonly resource: string;
   private readonly scope: string | undefined;
   private readonly identityTokenProvider: IdentityTokenProvider;
+  /**
+   * A monotonic clock, in milliseconds. A jump of the wall clock moves no
+   * expiry and no deadline.
+   */
   private readonly now: () => number;
   private readonly sleep: NonNullable<WorkloadIdentityInternals['sleep']>;
 
@@ -147,7 +152,7 @@ export class WorkloadIdentityCredentials implements Credentials {
    * @param internals - Test seams. Not part of the public API.
    * @throws {WorkloadIdentityError} `invalid_configuration` when a required
    * setting is missing after the environment is consulted, or when `tokenUrl`
-   * is not an absolute `https` URL.
+   * is not an absolute `https` URL, or carries a user name or a password.
    */
   constructor(
     options: WorkloadIdentityCredentialsOptions,
@@ -181,7 +186,7 @@ export class WorkloadIdentityCredentials implements Credentials {
     this.resource = options.resource || DEFAULT_RESOURCE;
     this.scope = options.scope || undefined;
     this.identityTokenProvider = options.identityTokenProvider;
-    this.now = internals.now ?? (() => Date.now());
+    this.now = internals.now ?? (() => performance.now());
     this.sleep =
       internals.sleep ??
       // The SDK's own backoff, so the exchange waits exactly as API requests do.
@@ -297,7 +302,7 @@ export class WorkloadIdentityCredentials implements Credentials {
     try {
       return await this.exchange(
         deadline.signal,
-        Date.now() + EXCHANGE_DEADLINE_MS,
+        this.now() + EXCHANGE_DEADLINE_MS,
       );
     } finally {
       clearTimeout(timer);
@@ -305,9 +310,10 @@ export class WorkloadIdentityCredentials implements Credentials {
   }
 
   /**
-   * The jwt-bearer exchange. Retries when the provider fails, when no
-   * response arrives, and on 429 and 5xx. The provider is called again and
-   * the form rebuilt on every attempt. Any other response is final.
+   * The jwt-bearer exchange. Retries when the provider fails, when an attempt
+   * gets no response within its own limit, and on 429 and 5xx. The provider
+   * is called again and the form rebuilt on every attempt. Any other response
+   * is final.
    */
   private async exchange(
     deadline: AbortSignal,
@@ -331,7 +337,7 @@ export class WorkloadIdentityCredentials implements Credentials {
             attempt + 1,
             retryAfterMs === null
               ? null
-              : Math.min(retryAfterMs, Math.max(0, deadlineAt - Date.now())),
+              : Math.min(retryAfterMs, Math.max(0, deadlineAt - this.now())),
           ),
           deadline,
           pastDeadline,
@@ -339,10 +345,10 @@ export class WorkloadIdentityCredentials implements Credentials {
         retryAfterMs = null;
       }
 
-      let assertion: string;
+      let provided: unknown;
 
       try {
-        assertion = await settleUnlessAborted(
+        provided = await settleUnlessAborted(
           Promise.resolve().then(() => this.identityTokenProvider()),
           deadline,
           pastDeadline,
@@ -360,7 +366,11 @@ export class WorkloadIdentityCredentials implements Credentials {
         continue;
       }
 
-      if (typeof assertion !== 'string' || assertion.trim() === '') {
+      // Trimmed once, here. The form carries the trimmed token, and the
+      // redaction below looks for the string the form carried.
+      const assertion = typeof provided === 'string' ? provided.trim() : '';
+
+      if (!assertion) {
         failure = new WorkloadIdentityError(
           'provider_failed',
           'The identity token provider returned an empty token.',
@@ -378,8 +388,16 @@ export class WorkloadIdentityCredentials implements Credentials {
         form.set('scope', this.scope);
       }
 
+      // One attempt gets at most its own limit, so an attempt that stalls
+      // leaves time for a retry inside the deadline.
       const result = await settleUnlessAborted(
-        this.post(form, Math.max(1, deadlineAt - Date.now())),
+        this.post(
+          form,
+          Math.max(
+            1,
+            Math.min(EXCHANGE_ATTEMPT_TIMEOUT_MS, deadlineAt - this.now()),
+          ),
+        ),
         deadline,
         pastDeadline,
       );
@@ -522,9 +540,10 @@ function missingSetting(field: string, variable: string) {
 }
 
 /**
- * Parses the token URL, which must be an absolute `https` URL with a host.
- * The exchange POST carries the workload's identity token and the response
- * carries the access token, so no other scheme is accepted, on any host.
+ * Parses the token URL, which must be an absolute `https` URL with a host
+ * and no user name or password. The exchange POST carries the workload's
+ * identity token and the response carries the access token, so no other
+ * scheme is accepted, on any host.
  */
 function httpsUrl(tokenUrl: string): URL {
   const invalid = () =>
@@ -550,6 +569,16 @@ function httpsUrl(tokenUrl: string): URL {
   // The parsed URL is the one the request is sent to.
   if (url.protocol !== 'https:' || !url.hostname) {
     throw invalid();
+  }
+
+  // `fetch` refuses a URL that carries credentials, so a user name or a
+  // password would fail late, inside the request, as a retried exchange
+  // failure. It fails here instead.
+  if (url.username || url.password) {
+    throw new WorkloadIdentityError(
+      'invalid_configuration',
+      'tokenUrl must not contain a user name or password',
+    );
   }
 
   return url;

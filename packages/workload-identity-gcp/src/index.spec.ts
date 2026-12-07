@@ -3,7 +3,7 @@ import http from 'node:http';
 import { AddressInfo } from 'node:net';
 import { gcpMetadata } from './index';
 
-const AUDIENCE = 'https://api.workos.com';
+const AUDIENCE = 'urn:workos:client:client_123';
 const METADATA_HOST = 'metadata.google.internal';
 
 interface Received {
@@ -86,12 +86,12 @@ describe('gcpMetadata', () => {
     await expect(gcpMetadata(AUDIENCE)()).resolves.toBe('gcp-jwt');
 
     expect(requested).toEqual([
-      'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=https%3A%2F%2Fapi.workos.com&format=full',
+      'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=urn%3Aworkos%3Aclient%3Aclient_123&format=full',
     ]);
     expect(received).toHaveLength(1);
     expect(received[0].method).toBe('GET');
     expect(received[0].url).toBe(
-      '/computeMetadata/v1/instance/service-accounts/default/identity?audience=https%3A%2F%2Fapi.workos.com&format=full',
+      '/computeMetadata/v1/instance/service-accounts/default/identity?audience=urn%3Aworkos%3Aclient%3Aclient_123&format=full',
     );
     expect(received[0].headers['metadata-flavor']).toBe('Google');
   });
