@@ -120,7 +120,6 @@ import { githubActions } from '@workos-inc/workload-identity-github-actions';
 const workos = new WorkOS({
   credentials: new WorkloadIdentityCredentials({
     clientId: 'client_...', // the M2M application that has the trust rule
-    tokenUrl: 'https://<your token endpoint>/oauth2/token',
     environmentId: 'environment_...', // optional
     identityTokenProvider: githubActions('urn:workos:client:client_...'),
   }),
@@ -129,11 +128,11 @@ const workos = new WorkOS({
 const organizations = await workos.organizations.listOrganizations();
 ```
 
-`clientId` defaults to the `WORKOS_CLIENT_ID` environment variable, which is the only variable the credentials read. `tokenUrl` is required and `scope` is optional, and both are set only in code. The variable only fills in a `clientId` you leave out: workload identity is used only when you pass `credentials`. A client built with `credentials` ignores `WORKOS_API_KEY`, and passing both `credentials` and an API key is an error.
+`clientId` defaults to the `WORKOS_CLIENT_ID` environment variable, which is the only variable the credentials read. `tokenUrl` defaults to `https://signin.workos.com/oauth2/token`, which serves every environment, and `scope` is optional. Both are set only in code. The variable only fills in a `clientId` you leave out: workload identity is used only when you pass `credentials`. A client built with `credentials` ignores `WORKOS_API_KEY`, and passing both `credentials` and an API key is an error.
 
 Calls that send the API key as the client secret throw an `ApiKeyRequiredException` on a client built with `credentials`, before any request is sent, so make them with a client built with an API key: `sso.getProfileAndToken`, a sealed session's `refresh`, and in `userManagement` the methods `authenticateWithCode`, `authenticateWithPassword`, `authenticateWithMagicAuth`, `authenticateWithRefreshToken`, `authenticateWithTotp`, `authenticateWithEmailVerification`, `authenticateWithOrganizationSelection`, `authenticateWithRadarSmsChallenge` and `authenticateWithRadarEmailChallenge`.
 
-`tokenUrl` must be an absolute `https` URL. The request to it carries the workload's identity token and the response carries the access token, so any other URL is rejected when the credentials are constructed, with a `WorkloadIdentityError` whose code is `invalid_configuration`. That includes `http://localhost` and other loopback addresses. A URL that carries a user name or a password is rejected too.
+A `tokenUrl` that you set must be an absolute `https` URL. The request to it carries the workload's identity token and the response carries the access token, so any other URL is rejected when the credentials are constructed, with a `WorkloadIdentityError` whose code is `invalid_configuration`. That includes `http://localhost` and other loopback addresses. A URL that carries a user name or a password is rejected too.
 
 `environmentId` is optional and is set only in code: no environment variable fills it. WorkOS binds a workload identity client to exactly one environment, so the value selects nothing. Setting it is a safety check: the SDK sends it as the `x-url-environment-id` header on every API request, and a value that names a different environment gets `403 environment_mismatch`. When it is not set, the header is not sent.
 
@@ -175,7 +174,6 @@ A provider is any function that returns the identity token. Use a callback for a
 ```ts
 const credentials = new WorkloadIdentityCredentials({
   clientId: 'client_...',
-  tokenUrl: 'https://<your token endpoint>/oauth2/token',
   identityTokenProvider: async () => {
     const response = await fetch('https://identity.internal.example/token');
     return response.text();

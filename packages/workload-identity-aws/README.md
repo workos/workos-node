@@ -17,7 +17,6 @@ import { awsSts } from '@workos-inc/workload-identity-aws';
 const workos = new WorkOS({
   credentials: new WorkloadIdentityCredentials({
     clientId: 'client_...',
-    tokenUrl: 'https://<your token endpoint>/oauth2/token',
     environmentId: 'environment_...',
     identityTokenProvider: awsSts('urn:workos:client:client_...', 'us-east-1'),
   }),

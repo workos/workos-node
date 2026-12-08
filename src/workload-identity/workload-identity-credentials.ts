@@ -17,6 +17,7 @@ import { getEnv } from '../common/utils/env';
 import {
   DEFAULT_RESOURCE,
   DEFAULT_TOKEN_LIFETIME_SECONDS,
+  DEFAULT_TOKEN_URL,
   ENVIRONMENT_ID_HEADER,
   EXCHANGE_ATTEMPT_TIMEOUT_MS,
   EXCHANGE_DEADLINE_MS,
@@ -38,15 +39,17 @@ export interface WorkloadIdentityCredentialsOptions {
   /** The M2M application's client ID. Defaults to `WORKOS_CLIENT_ID`. */
   clientId?: string;
   /**
-   * The token exchange endpoint. Required, and set only here: no environment
-   * variable fills it and there is no built-in default.
+   * The token exchange endpoint. Defaults to
+   * `https://signin.workos.com/oauth2/token`, which serves every environment.
+   * Set only here: no environment variable fills it. An empty string counts
+   * as not set.
    *
    * It must be an absolute `https` URL. The request to it carries the
    * workload's identity token and the response carries the access token, so
    * any other URL is rejected when the credentials are constructed. That
    * includes `http://localhost` and other loopback addresses.
    */
-  tokenUrl: string;
+  tokenUrl?: string;
   /**
    * Optional, and set only here: no environment variable fills it.
    *
@@ -121,7 +124,6 @@ type ExchangeAttempt =
  * const workos = new WorkOS({
  *   credentials: new WorkloadIdentityCredentials({
  *     clientId: 'client_123',
- *     tokenUrl: 'https://auth.example.com/oauth2/token',
  *     environmentId: 'environment_123',
  *     identityTokenProvider: async () => fetchMyPlatformJwt(),
  *   }),
@@ -160,16 +162,9 @@ export class WorkloadIdentityCredentials implements Credentials {
     internals: WorkloadIdentityInternals = {},
   ) {
     const clientId = options?.clientId || getEnv('WORKOS_CLIENT_ID');
-    const tokenUrl = options?.tokenUrl;
 
     if (!clientId) {
       throw missingSetting('clientId', 'WORKOS_CLIENT_ID');
-    }
-    if (!tokenUrl) {
-      throw new WorkloadIdentityError(
-        'invalid_configuration',
-        'tokenUrl is required',
-      );
     }
     if (typeof options?.identityTokenProvider !== 'function') {
       throw new WorkloadIdentityError(
@@ -178,7 +173,8 @@ export class WorkloadIdentityCredentials implements Credentials {
       );
     }
 
-    this.tokenUrl = httpsUrl(tokenUrl);
+    // A token URL that is not set, or is an empty string, is the default one.
+    this.tokenUrl = httpsUrl(options.tokenUrl || DEFAULT_TOKEN_URL);
     this.clientId = clientId;
     // `environmentId` and `scope` are optional and never read from the
     // environment. An empty string counts as not set.
