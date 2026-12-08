@@ -42,6 +42,8 @@ export class Radar {
    * @example "Password"
    * @param options.action - The action being performed.
    * @example "sign-in"
+   * @param options.signalsId - An optional Radar signals ID for the request.
+   * @example "01JBS0GN92GC2RJQS4X9DBPQ2A"
    * @returns {Promise<RadarStandaloneResponse>}
    * @throws {BadRequestException} 400
    */
