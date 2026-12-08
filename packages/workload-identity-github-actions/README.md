@@ -24,6 +24,7 @@ import { githubActions } from '@workos-inc/workload-identity-github-actions';
 const workos = new WorkOS({
   credentials: new WorkloadIdentityCredentials({
     clientId: 'client_...',
+    tokenUrl: 'https://<your token endpoint>/oauth2/token',
     environmentId: 'environment_...',
     identityTokenProvider: githubActions('urn:workos:client:client_...'),
   }),

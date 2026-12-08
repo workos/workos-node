@@ -35,6 +35,7 @@ const agent = new http.Agent();
  * @example
  * new WorkloadIdentityCredentials({
  *   clientId: 'client_123',
+ *   tokenUrl: 'https://auth.example.com/oauth2/token',
  *   identityTokenProvider: gcpMetadata('urn:workos:client:client_123'),
  * });
  */

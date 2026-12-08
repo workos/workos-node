@@ -17,6 +17,7 @@ import { gcpMetadata } from '@workos-inc/workload-identity-gcp';
 const workos = new WorkOS({
   credentials: new WorkloadIdentityCredentials({
     clientId: 'client_...',
+    tokenUrl: 'https://<your token endpoint>/oauth2/token',
     environmentId: 'environment_...',
     identityTokenProvider: gcpMetadata('urn:workos:client:client_...'),
   }),

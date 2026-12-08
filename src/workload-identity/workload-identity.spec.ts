@@ -31,8 +31,6 @@ import type { WorkloadIdentityInternals } from './workload-identity-credentials'
 const CLIENT_ID = 'client_wif_test';
 const ENVIRONMENT_ID = 'environment_wif_test';
 const TOKEN_URL = 'https://auth.workos.test/oauth2/token';
-// Written out here, not imported, so that a change of the default fails a test.
-const DEFAULT_TOKEN_URL = 'https://signin.workos.com/oauth2/token';
 const GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:jwt-bearer';
 
 interface RecordedRequest {
@@ -958,17 +956,16 @@ describe('workload identity', () => {
       expect(valid.workos.key).toBeUndefined();
       expect(bearer(apiRequests[0])).toBe('Bearer access-1');
 
-      // (b) A token URL that is not `https`.
+      // (b) No token URL.
       const construct = () =>
         new WorkloadIdentityCredentials({
           clientId: CLIENT_ID,
-          tokenUrl: 'http://auth.workos.test/oauth2/token',
           environmentId: ENVIRONMENT_ID,
           identityTokenProvider: async () => 'assertion-1',
-        });
+        } as WorkloadIdentityCredentialsOptions);
       expect(construct).toThrow(WorkloadIdentityError);
       expect(construct).toThrow(
-        /^invalid_configuration: Workload identity credentials are missing a required setting\. tokenUrl must be an absolute https URL$/,
+        /^invalid_configuration: Workload identity credentials are missing a required setting\. tokenUrl is required$/,
       );
 
       // (c) Valid credentials whose exchange fails.
@@ -1466,34 +1463,21 @@ describe('workload identity', () => {
       expect(exchanges[3].url).toBe(TOKEN_URL);
       expect(form(exchanges[3]).client_id).toBe(CLIENT_ID);
 
-      // (e) No token URL: the exchange goes to the default token URL. The
-      // variable does not fill it.
-      await new WorkOS({
-        credentials: new WorkloadIdentityCredentials({
+      // (e) No token URL: the variable does not fill it.
+      let error: WorkloadIdentityError | undefined;
+      try {
+        new WorkloadIdentityCredentials({
           identityTokenProvider: async () => 'assertion-1',
-        }),
-      }).get('/organizations');
+        } as WorkloadIdentityCredentialsOptions);
+      } catch (e) {
+        error = e as WorkloadIdentityError;
+      }
 
-      expect(exchanges).toHaveLength(5);
-      expect(exchanges[4].url).toBe(DEFAULT_TOKEN_URL);
+      expect(error).toBeInstanceOf(WorkloadIdentityError);
+      expect(error?.code).toBe('invalid_configuration');
+      expect(error?.description).toBe('tokenUrl is required');
+      expect(exchanges).toHaveLength(4);
     });
-
-    it.each([
-      ['not set', undefined],
-      ['an empty string', ''],
-    ])(
-      'WIF: a tokenUrl that is %s is the default token URL',
-      async (_name, tokenUrl) => {
-        const { workos } = setup({ tokenUrl });
-
-        await workos.get('/organizations');
-
-        expect(exchanges.map((exchange) => exchange.url)).toEqual([
-          DEFAULT_TOKEN_URL,
-        ]);
-        expect(bearer(apiRequests[0])).toBe('Bearer access-1');
-      },
-    );
 
     it.each([
       [
@@ -1501,6 +1485,7 @@ describe('workload identity', () => {
         { clientId: undefined },
         'clientId is required (or set WORKOS_CLIENT_ID)',
       ],
+      ['tokenUrl', { tokenUrl: '' }, 'tokenUrl is required'],
       [
         'identityTokenProvider',
         { identityTokenProvider: undefined },
