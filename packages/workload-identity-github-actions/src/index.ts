@@ -3,27 +3,32 @@ const REQUEST_TIMEOUT_MS = 10_000;
 
 /**
  * An identity token provider for GitHub Actions. Each call asks the runner's
- * OIDC endpoint for a token with the given audience.
+ * OIDC endpoint for a token.
+ *
+ * The provider takes no audience. `WorkloadIdentityCredentials` calls it with
+ * the audience of the client, `urn:workos:client:<client_id>`, which it makes
+ * from the client ID.
  *
  * The job needs `permissions: id-token: write`.
- *
- * @param audience - The audience the token is requested for: the audience of
- * the client, `urn:workos:client:<client_id>`, which WorkOS sets from the
- * client ID.
  *
  * @example
  * new WorkloadIdentityCredentials({
  *   clientId: 'client_123',
- *   tokenUrl: 'https://auth.example.com/oauth2/token',
- *   identityTokenProvider: githubActions('urn:workos:client:client_123'),
+ *   identityTokenProvider: githubActions(),
  * });
  */
-export function githubActions(audience: string): () => Promise<string> {
-  if (!audience) {
-    throw new TypeError('githubActions: an audience is required.');
-  }
+export function githubActions(): (context: {
+  audience: string;
+}) => Promise<string> {
+  return async (context) => {
+    const audience = context?.audience;
 
-  return async () => {
+    if (!audience) {
+      throw new Error(
+        'githubActions: the provider got no audience. `WorkloadIdentityCredentials` passes one. A direct call must pass `{ audience }`.',
+      );
+    }
+
     // Read on every call. Both are set only for a job that may request a token.
     const requestUrl = readEnv('ACTIONS_ID_TOKEN_REQUEST_URL');
     const requestToken = readEnv('ACTIONS_ID_TOKEN_REQUEST_TOKEN');

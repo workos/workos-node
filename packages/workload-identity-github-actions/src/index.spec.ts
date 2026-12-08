@@ -4,6 +4,8 @@ import { AddressInfo } from 'node:net';
 import { githubActions } from './index';
 
 const AUDIENCE = 'urn:workos:client:client_123';
+/** What `WorkloadIdentityCredentials` passes to the provider. */
+const CONTEXT = { audience: AUDIENCE };
 
 interface Received {
   method: string;
@@ -59,7 +61,7 @@ describe('githubActions', () => {
     const { baseUrl, received } = await listen(json(200, { value: 'gha-jwt' }));
     process.env.ACTIONS_ID_TOKEN_REQUEST_URL = `${baseUrl}/token?api-version=2.0`;
 
-    await expect(githubActions(AUDIENCE)()).resolves.toBe('gha-jwt');
+    await expect(githubActions()(CONTEXT)).resolves.toBe('gha-jwt');
 
     expect(received).toHaveLength(1);
     expect(received[0].method).toBe('GET');
@@ -73,15 +75,19 @@ describe('githubActions', () => {
   it('WIF-GHA-02: missing environment variables fail with the permission hint', async () => {
     const fetchSpy = jest.spyOn(globalThis, 'fetch');
     const { baseUrl, received } = await listen(json(200, { value: 'gha-jwt' }));
-    const provider = githubActions(AUDIENCE);
+    const provider = githubActions();
 
     // No request URL.
-    await expect(provider()).rejects.toThrow('permissions: id-token: write');
+    await expect(provider(CONTEXT)).rejects.toThrow(
+      'permissions: id-token: write',
+    );
 
     // No request token.
     process.env.ACTIONS_ID_TOKEN_REQUEST_URL = `${baseUrl}/token?api-version=2.0`;
     delete process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
-    await expect(provider()).rejects.toThrow('permissions: id-token: write');
+    await expect(provider(CONTEXT)).rejects.toThrow(
+      'permissions: id-token: write',
+    );
 
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(received).toHaveLength(0);
@@ -89,19 +95,21 @@ describe('githubActions', () => {
 
   it('reads the environment on every call', async () => {
     const { baseUrl } = await listen(json(200, { value: 'gha-jwt' }));
-    const provider = githubActions(AUDIENCE);
+    const provider = githubActions();
 
-    await expect(provider()).rejects.toThrow('permissions: id-token: write');
+    await expect(provider(CONTEXT)).rejects.toThrow(
+      'permissions: id-token: write',
+    );
 
     process.env.ACTIONS_ID_TOKEN_REQUEST_URL = `${baseUrl}/token`;
-    await expect(provider()).resolves.toBe('gha-jwt');
+    await expect(provider(CONTEXT)).resolves.toBe('gha-jwt');
   });
 
   it('adds a query string when the request URL has none', async () => {
     const { baseUrl, received } = await listen(json(200, { value: 'gha-jwt' }));
     process.env.ACTIONS_ID_TOKEN_REQUEST_URL = `${baseUrl}/token`;
 
-    await githubActions('api://workos/a b')();
+    await githubActions()({ audience: 'api://workos/a b' });
 
     expect(received[0].url).toBe('/token?audience=api%3A%2F%2Fworkos%2Fa%20b');
   });
@@ -110,7 +118,7 @@ describe('githubActions', () => {
     const { baseUrl } = await listen(json(404, { message: 'not found' }));
     process.env.ACTIONS_ID_TOKEN_REQUEST_URL = `${baseUrl}/token`;
 
-    await expect(githubActions(AUDIENCE)()).rejects.toThrow('status 404');
+    await expect(githubActions()(CONTEXT)).rejects.toThrow('status 404');
   });
 
   it.each([
@@ -126,7 +134,7 @@ describe('githubActions', () => {
       const { baseUrl } = await listen(respond);
       process.env.ACTIONS_ID_TOKEN_REQUEST_URL = `${baseUrl}/token`;
 
-      const error = await githubActions(AUDIENCE)().catch((e) => e);
+      const error = await githubActions()(CONTEXT).catch((e) => e);
 
       expect(error.message).toBe(
         'The GitHub Actions OIDC token response did not include a token.',
@@ -141,11 +149,26 @@ describe('githubActions', () => {
     );
     process.env.ACTIONS_ID_TOKEN_REQUEST_URL = `${baseUrl}/token`;
 
-    await expect(githubActions(AUDIENCE)()).rejects.toThrow('status 302');
+    await expect(githubActions()(CONTEXT)).rejects.toThrow('status 302');
     expect(target.received).toHaveLength(0);
   });
 
-  it('requires an audience', () => {
-    expect(() => githubActions('')).toThrow('an audience is required');
-  });
+  it.each([
+    ['no argument', undefined],
+    ['an empty audience', { audience: '' }],
+  ])(
+    'fails on a call with %s, and sends no request',
+    async (_name, context) => {
+      const { baseUrl, received } = await listen(
+        json(200, { value: 'gha-jwt' }),
+      );
+      process.env.ACTIONS_ID_TOKEN_REQUEST_URL = `${baseUrl}/token`;
+
+      await expect(
+        githubActions()(context as { audience: string }),
+      ).rejects.toThrow('githubActions: the provider got no audience.');
+
+      expect(received).toHaveLength(0);
+    },
+  );
 });

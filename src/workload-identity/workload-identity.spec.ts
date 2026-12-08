@@ -14,6 +14,7 @@ import {
 } from '../common/exceptions';
 import userFixture from '../user-management/fixtures/user.json';
 import {
+  IdentityTokenContext,
   tokenEnv,
   tokenFile,
   WorkloadIdentityCredentials,
@@ -29,8 +30,15 @@ import type { WorkloadIdentityInternals } from './workload-identity-credentials'
 // ID, because the conformance check reads the full test name.
 
 const CLIENT_ID = 'client_wif_test';
+// The audience of that client. Written out here, not built from the SDK's
+// prefix, so that a change of the prefix fails a test.
+const AUDIENCE = 'urn:workos:client:client_wif_test';
+/** What the credentials pass to the provider for that client. */
+const CONTEXT = { audience: AUDIENCE };
 const ENVIRONMENT_ID = 'environment_wif_test';
 const TOKEN_URL = 'https://auth.workos.test/oauth2/token';
+// Written out here, not imported, so that a change of the default fails a test.
+const DEFAULT_TOKEN_URL = 'https://signin.workos.com/oauth2/token';
 const GRANT_TYPE = 'urn:ietf:params:oauth:grant-type:jwt-bearer';
 
 interface RecordedRequest {
@@ -107,7 +115,9 @@ function setup(
   options: Partial<WorkloadIdentityCredentialsOptions> = {},
   internals: WorkloadIdentityInternals = {},
 ) {
-  const provider = jest.fn(async () => 'assertion-1');
+  const provider = jest.fn<Promise<string>, [IdentityTokenContext]>(
+    async () => 'assertion-1',
+  );
   const credentials = new WorkloadIdentityCredentials(
     {
       clientId: CLIENT_ID,
@@ -956,16 +966,17 @@ describe('workload identity', () => {
       expect(valid.workos.key).toBeUndefined();
       expect(bearer(apiRequests[0])).toBe('Bearer access-1');
 
-      // (b) No token URL.
+      // (b) A token URL that is not `https`.
       const construct = () =>
         new WorkloadIdentityCredentials({
           clientId: CLIENT_ID,
+          tokenUrl: 'http://auth.workos.test/oauth2/token',
           environmentId: ENVIRONMENT_ID,
           identityTokenProvider: async () => 'assertion-1',
-        } as WorkloadIdentityCredentialsOptions);
+        });
       expect(construct).toThrow(WorkloadIdentityError);
       expect(construct).toThrow(
-        /^invalid_configuration: Workload identity credentials are missing a required setting\. tokenUrl is required$/,
+        /^invalid_configuration: Workload identity credentials are missing a required setting\. tokenUrl must be an absolute https URL$/,
       );
 
       // (c) Valid credentials whose exchange fails.
@@ -1405,9 +1416,9 @@ describe('workload identity', () => {
 
         // An empty or missing file is a provider error.
         await writeFile(file, '\n');
-        await expect(tokenFile(file)()).rejects.toThrow('is empty');
+        await expect(tokenFile(file)(CONTEXT)).rejects.toThrow('is empty');
         await expect(
-          tokenFile(path.join(directory, 'missing'))(),
+          tokenFile(path.join(directory, 'missing'))(CONTEXT),
         ).rejects.toThrow('could not be read');
       } finally {
         await rm(directory, { recursive: true, force: true });
@@ -1423,7 +1434,7 @@ describe('workload identity', () => {
       expect(form(exchanges[0]).assertion).toBe('assertion-env');
 
       delete process.env.MY_JWT;
-      await expect(tokenEnv('MY_JWT')()).rejects.toThrow(
+      await expect(tokenEnv('MY_JWT')(CONTEXT)).rejects.toThrow(
         'The environment variable MY_JWT is not set or is empty.',
       );
 
@@ -1463,21 +1474,87 @@ describe('workload identity', () => {
       expect(exchanges[3].url).toBe(TOKEN_URL);
       expect(form(exchanges[3]).client_id).toBe(CLIENT_ID);
 
-      // (e) No token URL: the variable does not fill it.
-      let error: WorkloadIdentityError | undefined;
-      try {
-        new WorkloadIdentityCredentials({
+      // (e) No token URL: the exchange goes to the default token URL. The
+      // variable does not fill it.
+      await new WorkOS({
+        credentials: new WorkloadIdentityCredentials({
           identityTokenProvider: async () => 'assertion-1',
-        } as WorkloadIdentityCredentialsOptions);
-      } catch (e) {
-        error = e as WorkloadIdentityError;
-      }
+        }),
+      }).get('/organizations');
 
-      expect(error).toBeInstanceOf(WorkloadIdentityError);
-      expect(error?.code).toBe('invalid_configuration');
-      expect(error?.description).toBe('tokenUrl is required');
-      expect(exchanges).toHaveLength(4);
+      expect(exchanges).toHaveLength(5);
+      expect(exchanges[4].url).toBe(DEFAULT_TOKEN_URL);
     });
+
+    it('WIF: the provider gets the audience of the client on every call', async () => {
+      tokenEndpoint = (count) =>
+        count === 1 ? { status: 503, text: 'unavailable' } : issueToken();
+      const { provider, workos } = setup();
+
+      await workos.get('/organizations');
+
+      expect(exchanges).toHaveLength(2);
+      expect(provider.mock.calls).toEqual([
+        [{ audience: AUDIENCE }],
+        [{ audience: AUDIENCE }],
+      ]);
+    });
+
+    it('WIF: the audience follows the client ID, from the options or from the environment', async () => {
+      process.env.WORKOS_CLIENT_ID = 'client_env';
+
+      const fromEnvironment = setup({ clientId: undefined });
+      await fromEnvironment.workos.get('/organizations');
+
+      expect(fromEnvironment.provider.mock.calls).toEqual([
+        [{ audience: 'urn:workos:client:client_env' }],
+      ]);
+      expect(form(exchanges[0]).client_id).toBe('client_env');
+
+      // An explicit client ID wins over the variable, for the audience too.
+      const explicit = setup();
+      await explicit.workos.get('/organizations');
+
+      expect(explicit.provider.mock.calls).toEqual([[{ audience: AUDIENCE }]]);
+      expect(form(exchanges[1]).client_id).toBe(CLIENT_ID);
+    });
+
+    it('WIF: a provider that changes its argument changes nothing for the next call', async () => {
+      const audiences: string[] = [];
+      const { workos } = setup({
+        identityTokenProvider: async (context) => {
+          audiences.push(context.audience);
+          (context as { audience: string }).audience = 'changed';
+
+          if (audiences.length === 1) {
+            throw new Error('metadata service unavailable');
+          }
+
+          return 'assertion-1';
+        },
+      });
+
+      await workos.get('/organizations');
+
+      expect(audiences).toEqual([AUDIENCE, AUDIENCE]);
+    });
+
+    it.each([
+      ['not set', undefined],
+      ['an empty string', ''],
+    ])(
+      'WIF: a tokenUrl that is %s is the default token URL',
+      async (_name, tokenUrl) => {
+        const { workos } = setup({ tokenUrl });
+
+        await workos.get('/organizations');
+
+        expect(exchanges.map((exchange) => exchange.url)).toEqual([
+          DEFAULT_TOKEN_URL,
+        ]);
+        expect(bearer(apiRequests[0])).toBe('Bearer access-1');
+      },
+    );
 
     it.each([
       [
@@ -1485,7 +1562,6 @@ describe('workload identity', () => {
         { clientId: undefined },
         'clientId is required (or set WORKOS_CLIENT_ID)',
       ],
-      ['tokenUrl', { tokenUrl: '' }, 'tokenUrl is required'],
       [
         'identityTokenProvider',
         { identityTokenProvider: undefined },
@@ -1600,7 +1676,7 @@ describe('workload identity', () => {
         .spyOn(process, 'getBuiltinModule')
         .mockReturnValue(undefined as never);
 
-      const error = await tokenFile('/var/run/token')().catch((e) => e);
+      const error = await tokenFile('/var/run/token')(CONTEXT).catch((e) => e);
 
       expect(error.message).toBe(
         'The identity token file /var/run/token could not be read.',

@@ -5,6 +5,8 @@ import { AddressInfo } from 'node:net';
 import { awsSts } from './index';
 
 const AUDIENCE = 'urn:workos:client:client_123';
+/** What `WorkloadIdentityCredentials` passes to the provider. */
+const CONTEXT = { audience: AUDIENCE };
 
 interface StsCall {
   client: STSClient;
@@ -127,7 +129,7 @@ describe('awsSts', () => {
   it('WIF-AWS-01: calls GetWebIdentityToken with the audience and RS256 on a regional endpoint and returns the token', async () => {
     const calls = stubSts(() => ({ WebIdentityToken: 'aws-jwt' }));
 
-    await expect(awsSts(AUDIENCE, 'us-east-1')()).resolves.toBe('aws-jwt');
+    await expect(awsSts('us-east-1')(CONTEXT)).resolves.toBe('aws-jwt');
 
     expect(calls).toHaveLength(1);
     expect(calls[0].command).toBeInstanceOf(GetWebIdentityTokenCommand);
@@ -141,7 +143,7 @@ describe('awsSts', () => {
 
     // With no region available, the first call is an error and STS is never
     // called.
-    await expect(awsSts(AUDIENCE)()).rejects.toThrow('no AWS region');
+    await expect(awsSts()(CONTEXT)).rejects.toThrow('no AWS region');
     expect(calls).toHaveLength(1);
   });
 
@@ -156,7 +158,7 @@ describe('awsSts', () => {
       throw denied;
     });
 
-    const error = await awsSts(AUDIENCE, 'us-east-1')().catch((e) => e);
+    const error = await awsSts('us-east-1')(CONTEXT).catch((e) => e);
 
     expect(error).toBeInstanceOf(Error);
     expect(error.message).toBe(
@@ -169,7 +171,7 @@ describe('awsSts', () => {
     process.env.AWS_REGION = 'eu-west-1';
     const calls = stubSts(() => ({ WebIdentityToken: 'aws-jwt' }));
 
-    await expect(awsSts(AUDIENCE)()).resolves.toBe('aws-jwt');
+    await expect(awsSts()(CONTEXT)).resolves.toBe('aws-jwt');
 
     expect(calls[0].region).toBe('eu-west-1');
     expect(calls[0].endpoint).toBe('sts.eu-west-1.amazonaws.com');
@@ -178,7 +180,7 @@ describe('awsSts', () => {
   it('refuses the global STS endpoint', async () => {
     const calls = stubSts(() => ({ WebIdentityToken: 'aws-jwt' }));
 
-    await expect(awsSts(AUDIENCE, 'aws-global')()).rejects.toThrow(
+    await expect(awsSts('aws-global')(CONTEXT)).rejects.toThrow(
       'no AWS region',
     );
     expect(calls).toHaveLength(0);
@@ -186,19 +188,32 @@ describe('awsSts', () => {
 
   it('builds the STS client once', async () => {
     const calls = stubSts(() => ({ WebIdentityToken: 'aws-jwt' }));
-    const provider = awsSts(AUDIENCE, 'us-east-1');
+    const provider = awsSts('us-east-1');
 
-    await provider();
-    await provider();
+    await provider(CONTEXT);
+    await provider(CONTEXT);
 
     expect(calls).toHaveLength(2);
     expect(calls[1].client).toBe(calls[0].client);
   });
 
+  it('requests the audience of each call', async () => {
+    const calls = stubSts(() => ({ WebIdentityToken: 'aws-jwt' }));
+    const provider = awsSts('us-east-1');
+
+    await provider({ audience: 'urn:workos:client:client_a' });
+    await provider({ audience: 'urn:workos:client:client_b' });
+
+    expect(calls.map((call) => call.command.input.Audience)).toEqual([
+      ['urn:workos:client:client_a'],
+      ['urn:workos:client:client_b'],
+    ]);
+  });
+
   it('fails when STS returns no token', async () => {
     stubSts(() => ({}));
 
-    await expect(awsSts(AUDIENCE, 'us-east-1')()).rejects.toThrow(
+    await expect(awsSts('us-east-1')(CONTEXT)).rejects.toThrow(
       'sts:GetWebIdentityToken returned no token.',
     );
   });
@@ -211,7 +226,7 @@ describe('awsSts', () => {
     async (_name, status, code) => {
       const sts = await stsEndpoint(stsError(status, code));
 
-      await expect(awsSts(AUDIENCE, 'us-east-1')()).rejects.toThrow(
+      await expect(awsSts('us-east-1')(CONTEXT)).rejects.toThrow(
         `sts:GetWebIdentityToken failed with ${code}.`,
       );
 
@@ -231,7 +246,7 @@ describe('awsSts', () => {
       ),
     );
 
-    await expect(awsSts(AUDIENCE, 'us-east-1')()).resolves.toBe('aws-jwt');
+    await expect(awsSts('us-east-1')(CONTEXT)).resolves.toBe('aws-jwt');
 
     const client = send.mock.contexts[0] as STSClient;
     // The settings the client's HTTP handler used for that request.
@@ -262,7 +277,7 @@ describe('awsSts', () => {
     };
 
     let outcome: unknown = 'pending';
-    void awsSts(AUDIENCE, 'us-east-1')().then(
+    void awsSts('us-east-1')(CONTEXT).then(
       () => (outcome = 'resolved'),
       (error: unknown) => (outcome = error),
     );
@@ -282,7 +297,19 @@ describe('awsSts', () => {
     expect(sts.requests()).toBe(1);
   });
 
-  it('requires an audience', () => {
-    expect(() => awsSts('')).toThrow('an audience is required');
-  });
+  it.each([
+    ['no argument', undefined],
+    ['an empty audience', { audience: '' }],
+  ])(
+    'fails on a call with %s, and does not call STS',
+    async (_name, context) => {
+      const calls = stubSts(() => ({ WebIdentityToken: 'aws-jwt' }));
+
+      await expect(
+        awsSts('us-east-1')(context as { audience: string }),
+      ).rejects.toThrow('awsSts: the provider got no audience.');
+
+      expect(calls).toHaveLength(0);
+    },
+  );
 });

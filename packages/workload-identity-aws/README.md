@@ -17,14 +17,13 @@ import { awsSts } from '@workos-inc/workload-identity-aws';
 const workos = new WorkOS({
   credentials: new WorkloadIdentityCredentials({
     clientId: 'client_...',
-    tokenUrl: 'https://<your token endpoint>/oauth2/token',
     environmentId: 'environment_...',
-    identityTokenProvider: awsSts('urn:workos:client:client_...', 'us-east-1'),
+    identityTokenProvider: awsSts('us-east-1'),
   }),
 });
 ```
 
-`awsSts(audience, region)` returns a function that calls `sts:GetWebIdentityToken` (signed with RS256) on every call. The audience is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
+`awsSts(region)` returns a function that calls `sts:GetWebIdentityToken` (signed with RS256) on every call. It takes no audience. `WorkloadIdentityCredentials` calls the function with the audience of the client, `urn:workos:client:<client_id>`, which it makes from `clientId`.
 
 - AWS credentials come from the AWS SDK's default chain.
 - `region` is optional when the AWS SDK can resolve one, for example from `AWS_REGION`. The call uses that region's STS endpoint, never the global endpoint.

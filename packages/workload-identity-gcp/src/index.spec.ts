@@ -4,6 +4,8 @@ import { AddressInfo } from 'node:net';
 import { gcpMetadata } from './index';
 
 const AUDIENCE = 'urn:workos:client:client_123';
+/** What `WorkloadIdentityCredentials` passes to the provider. */
+const CONTEXT = { audience: AUDIENCE };
 const METADATA_HOST = 'metadata.google.internal';
 
 interface Received {
@@ -83,7 +85,7 @@ describe('gcpMetadata', () => {
   it('WIF-GCP-01: requests an identity token for the audience from the metadata server and returns the body', async () => {
     const { received } = await metadataServer(text(200, 'gcp-jwt\n'));
 
-    await expect(gcpMetadata(AUDIENCE)()).resolves.toBe('gcp-jwt');
+    await expect(gcpMetadata()(CONTEXT)).resolves.toBe('gcp-jwt');
 
     expect(requested).toEqual([
       'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/identity?audience=urn%3Aworkos%3Aclient%3Aclient_123&format=full',
@@ -98,18 +100,18 @@ describe('gcpMetadata', () => {
 
   it('WIF-GCP-02: a non-200 response or an empty body is an error, and no redirect is followed', async () => {
     await metadataServer(text(404, 'not found'));
-    await expect(gcpMetadata(AUDIENCE)()).rejects.toThrow('status 404');
+    await expect(gcpMetadata()(CONTEXT)).rejects.toThrow('status 404');
 
     jest.restoreAllMocks();
     await metadataServer(text(200, ' \n'));
-    await expect(gcpMetadata(AUDIENCE)()).rejects.toThrow('empty token');
+    await expect(gcpMetadata()(CONTEXT)).rejects.toThrow('empty token');
 
     jest.restoreAllMocks();
     const target = await listen(text(200, 'redirected-jwt'));
     const { received } = await metadataServer((res) =>
       res.writeHead(302, { location: `${target.baseUrl}/identity` }).end(),
     );
-    await expect(gcpMetadata(AUDIENCE)()).rejects.toThrow('status 302');
+    await expect(gcpMetadata()(CONTEXT)).rejects.toThrow('status 302');
     expect(received).toHaveLength(1);
     expect(target.received).toHaveLength(0);
   });
@@ -117,7 +119,7 @@ describe('gcpMetadata', () => {
   it('percent-encodes the audience', async () => {
     const { received } = await metadataServer(text(200, 'gcp-jwt'));
 
-    await gcpMetadata('api://workos/a b&c')();
+    await gcpMetadata()({ audience: 'api://workos/a b&c' });
 
     expect(received[0].url).toBe(
       '/computeMetadata/v1/instance/service-accounts/default/identity?audience=api%3A%2F%2Fworkos%2Fa%20b%26c&format=full',
@@ -138,7 +140,7 @@ describe('gcpMetadata', () => {
     } as http.AgentOptions);
 
     try {
-      await expect(gcpMetadata(AUDIENCE)()).resolves.toBe('gcp-jwt');
+      await expect(gcpMetadata()(CONTEXT)).resolves.toBe('gcp-jwt');
     } finally {
       http.globalAgent = defaultAgent;
     }
@@ -147,7 +149,33 @@ describe('gcpMetadata', () => {
     expect(proxy.received).toHaveLength(0);
   });
 
-  it('requires an audience', () => {
-    expect(() => gcpMetadata('')).toThrow('an audience is required');
+  it('requests the audience of each call', async () => {
+    const { received } = await metadataServer(text(200, 'gcp-jwt'));
+    const provider = gcpMetadata();
+
+    await provider({ audience: 'urn:workos:client:client_a' });
+    await provider({ audience: 'urn:workos:client:client_b' });
+
+    expect(received.map((request) => request.url)).toEqual([
+      '/computeMetadata/v1/instance/service-accounts/default/identity?audience=urn%3Aworkos%3Aclient%3Aclient_a&format=full',
+      '/computeMetadata/v1/instance/service-accounts/default/identity?audience=urn%3Aworkos%3Aclient%3Aclient_b&format=full',
+    ]);
   });
+
+  it.each([
+    ['no argument', undefined],
+    ['an empty audience', { audience: '' }],
+  ])(
+    'fails on a call with %s, and sends no request',
+    async (_name, context) => {
+      const { received } = await metadataServer(text(200, 'gcp-jwt'));
+
+      await expect(
+        gcpMetadata()(context as { audience: string }),
+      ).rejects.toThrow('gcpMetadata: the provider got no audience.');
+
+      expect(requested).toHaveLength(0);
+      expect(received).toHaveLength(0);
+    },
+  );
 });

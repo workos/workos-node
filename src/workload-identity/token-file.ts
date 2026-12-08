@@ -31,13 +31,16 @@ function fileSystem(): FileSystem {
  * so a rotated token is picked up by the next exchange. Surrounding
  * whitespace is trimmed.
  *
+ * It does not request the token. The process that writes the file must
+ * request the token for the audience of the client,
+ * `urn:workos:client:<client_id>`.
+ *
  * Needs a file system, so it is exported from the Node entry only and not
  * from `@workos-inc/node/worker`.
  *
  * @example
  * new WorkloadIdentityCredentials({
  *   clientId: 'client_123',
- *   tokenUrl: 'https://auth.example.com/oauth2/token',
  *   // A file that another process writes, such as a sidecar or an earlier CI
  *   // step that fetches a new token.
  *   identityTokenProvider: tokenFile('/run/workos/identity-token'),

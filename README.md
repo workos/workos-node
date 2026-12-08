@@ -120,33 +120,34 @@ import { githubActions } from '@workos-inc/workload-identity-github-actions';
 const workos = new WorkOS({
   credentials: new WorkloadIdentityCredentials({
     clientId: 'client_...', // the M2M application that has the trust rule
-    tokenUrl: 'https://<your token endpoint>/oauth2/token',
     environmentId: 'environment_...', // optional
-    identityTokenProvider: githubActions('urn:workos:client:client_...'),
+    identityTokenProvider: githubActions(),
   }),
 });
 
 const organizations = await workos.organizations.listOrganizations();
 ```
 
-`clientId` defaults to the `WORKOS_CLIENT_ID` environment variable, which is the only variable the credentials read. `tokenUrl` is required and `scope` is optional, and both are set only in code. The variable only fills in a `clientId` you leave out: workload identity is used only when you pass `credentials`. A client built with `credentials` ignores `WORKOS_API_KEY`, and passing both `credentials` and an API key is an error.
+The identity token must have the audience of the client, `urn:workos:client:<client_id>`. WorkOS sets that audience from the client ID and accepts no other. The SDK makes the same audience from `clientId` and passes it to the provider, so you do not set it.
+
+`clientId` defaults to the `WORKOS_CLIENT_ID` environment variable, which is the only variable the credentials read. `tokenUrl` defaults to `https://signin.workos.com/oauth2/token`, which serves every environment, and `scope` is optional. Both are set only in code. The variable only fills in a `clientId` you leave out: workload identity is used only when you pass `credentials`. A client built with `credentials` ignores `WORKOS_API_KEY`, and passing both `credentials` and an API key is an error.
 
 Calls that send the API key as the client secret throw an `ApiKeyRequiredException` on a client built with `credentials`, before any request is sent, so make them with a client built with an API key: `sso.getProfileAndToken`, a sealed session's `refresh`, and in `userManagement` the methods `authenticateWithCode`, `authenticateWithPassword`, `authenticateWithMagicAuth`, `authenticateWithRefreshToken`, `authenticateWithTotp`, `authenticateWithEmailVerification`, `authenticateWithOrganizationSelection`, `authenticateWithRadarSmsChallenge` and `authenticateWithRadarEmailChallenge`.
 
-`tokenUrl` must be an absolute `https` URL. The request to it carries the workload's identity token and the response carries the access token, so any other URL is rejected when the credentials are constructed, with a `WorkloadIdentityError` whose code is `invalid_configuration`. That includes `http://localhost` and other loopback addresses. A URL that carries a user name or a password is rejected too.
+A `tokenUrl` that you set must be an absolute `https` URL. The request to it carries the workload's identity token and the response carries the access token, so any other URL is rejected when the credentials are constructed, with a `WorkloadIdentityError` whose code is `invalid_configuration`. That includes `http://localhost` and other loopback addresses. A URL that carries a user name or a password is rejected too.
 
 `environmentId` is optional and is set only in code: no environment variable fills it. WorkOS binds a workload identity client to exactly one environment, so the value selects nothing. Setting it is a safety check: the SDK sends it as the `x-url-environment-id` header on every API request, and a value that names a different environment gets `403 environment_mismatch`. When it is not set, the header is not sent.
 
 ### Platform providers
 
-Each platform has its own package. The argument is the audience the identity token is requested for. That is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
+Each platform has its own package. A provider takes no audience: on every call, it requests a token for the audience that the SDK passes to it.
 
 GitHub Actions. The job needs `permissions: id-token: write`:
 
 ```ts
 import { githubActions } from '@workos-inc/workload-identity-github-actions';
 
-const identityTokenProvider = githubActions('urn:workos:client:client_...');
+const identityTokenProvider = githubActions();
 ```
 
 Google Cloud (Compute Engine, GKE, Cloud Run, Cloud Functions, App Engine):
@@ -154,7 +155,7 @@ Google Cloud (Compute Engine, GKE, Cloud Run, Cloud Functions, App Engine):
 ```ts
 import { gcpMetadata } from '@workos-inc/workload-identity-gcp';
 
-const identityTokenProvider = gcpMetadata('urn:workos:client:client_...');
+const identityTokenProvider = gcpMetadata();
 ```
 
 AWS. The region is optional when the AWS SDK can resolve one:
@@ -162,34 +163,33 @@ AWS. The region is optional when the AWS SDK can resolve one:
 ```ts
 import { awsSts } from '@workos-inc/workload-identity-aws';
 
-const identityTokenProvider = awsSts(
-  'urn:workos:client:client_...',
-  'us-east-1',
-);
+const identityTokenProvider = awsSts('us-east-1');
 ```
 
 ### Custom providers
 
-A provider is any function that returns the identity token. Use a callback for a platform without a package:
+A provider is any function that returns the identity token. The SDK calls it with the audience that the token must have. Use a callback for a platform without a package:
 
 ```ts
 const credentials = new WorkloadIdentityCredentials({
   clientId: 'client_...',
-  tokenUrl: 'https://<your token endpoint>/oauth2/token',
-  identityTokenProvider: async () => {
-    const response = await fetch('https://identity.internal.example/token');
+  identityTokenProvider: async ({ audience }) => {
+    const url = new URL('https://identity.internal.example/token');
+    url.searchParams.set('audience', audience);
+
+    const response = await fetch(url);
     return response.text();
   },
 });
 ```
 
-`tokenFile` reads the token from a file and `tokenEnv` from an environment variable, on every exchange, so a rotated token is picked up:
+`tokenFile` reads the token from a file and `tokenEnv` from an environment variable, on every exchange, so a rotated token is picked up. They do not request the token, so the process that writes it must request it for the audience of the client:
 
 ```ts
 import { tokenEnv, tokenFile } from '@workos-inc/node';
 
 // A file that another process writes, such as a sidecar or an earlier CI
-// step that fetches a new token.
+// step that fetches a new token for `urn:workos:client:<client_id>`.
 tokenFile('/run/workos/identity-token');
 tokenEnv('MY_PLATFORM_JWT');
 ```

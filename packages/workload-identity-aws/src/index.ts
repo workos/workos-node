@@ -15,9 +15,10 @@ const REQUEST_TIMEOUT_MS = 10_000;
  * outbound identity federation enabled, and the role needs permission for
  * `sts:GetWebIdentityToken`.
  *
- * @param audience - The audience the token is requested for: the audience of
- * the client, `urn:workos:client:<client_id>`, which WorkOS sets from the
- * client ID.
+ * The provider takes no audience. `WorkloadIdentityCredentials` calls it with
+ * the audience of the client, `urn:workos:client:<client_id>`, which it makes
+ * from the client ID.
+ *
  * @param region - The AWS region whose STS endpoint is called. Defaults to
  * the region the AWS SDK resolves (`AWS_REGION`, then the shared config
  * file). The call fails when there is none.
@@ -25,18 +26,12 @@ const REQUEST_TIMEOUT_MS = 10_000;
  * @example
  * new WorkloadIdentityCredentials({
  *   clientId: 'client_123',
- *   tokenUrl: 'https://auth.example.com/oauth2/token',
- *   identityTokenProvider: awsSts('urn:workos:client:client_123', 'us-east-1'),
+ *   identityTokenProvider: awsSts('us-east-1'),
  * });
  */
 export function awsSts(
-  audience: string,
   region?: string,
-): () => Promise<string> {
-  if (!audience) {
-    throw new TypeError('awsSts: an audience is required.');
-  }
-
+): (context: { audience: string }) => Promise<string> {
   // Built once. STS does not serve this call from its global endpoint, so the
   // client is held to the regional endpoint of its region.
   const client = new STSClient({
@@ -58,7 +53,15 @@ export function awsSts(
     },
   });
 
-  return async () => {
+  return async (context) => {
+    const audience = context?.audience;
+
+    if (!audience) {
+      throw new Error(
+        'awsSts: the provider got no audience. `WorkloadIdentityCredentials` passes one. A direct call must pass `{ audience }`.',
+      );
+    }
+
     // The AWS SDK resolves the region on first use, so a missing region
     // surfaces here and not when the provider is built.
     const resolved = await client.config.region().catch(() => undefined);

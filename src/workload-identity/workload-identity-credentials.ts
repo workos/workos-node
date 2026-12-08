@@ -15,8 +15,10 @@ import {
 } from '../common/net/http-client';
 import { getEnv } from '../common/utils/env';
 import {
+  CLIENT_AUDIENCE_PREFIX,
   DEFAULT_RESOURCE,
   DEFAULT_TOKEN_LIFETIME_SECONDS,
+  DEFAULT_TOKEN_URL,
   ENVIRONMENT_ID_HEADER,
   EXCHANGE_ATTEMPT_TIMEOUT_MS,
   EXCHANGE_DEADLINE_MS,
@@ -27,26 +29,48 @@ import {
 } from './constants';
 import { WorkloadIdentityError } from './workload-identity-error';
 
+/** What the credentials pass to the identity token provider on every call. */
+export interface IdentityTokenContext {
+  /**
+   * The audience the identity token must have: the audience of the client,
+   * `urn:workos:client:<client_id>`. The credentials make it from the client
+   * ID, as WorkOS does. WorkOS accepts a token for no other audience.
+   */
+  readonly audience: string;
+}
+
 /**
  * Returns the workload's identity token, a JWT issued by the platform the
  * workload runs on. It is called again for every exchange attempt, so it
  * should hold no cache of its own and must never log the token.
+ *
+ * The token must have the audience in `context`. A provider that gets a
+ * token already made for that audience can ignore the argument.
  */
-export type IdentityTokenProvider = () => Promise<string>;
+export type IdentityTokenProvider = (
+  context: IdentityTokenContext,
+) => Promise<string>;
 
 export interface WorkloadIdentityCredentialsOptions {
-  /** The M2M application's client ID. Defaults to `WORKOS_CLIENT_ID`. */
+  /**
+   * The M2M application's client ID. Defaults to `WORKOS_CLIENT_ID`.
+   *
+   * The audience the identity token provider gets comes from this value:
+   * `urn:workos:client:<client_id>`.
+   */
   clientId?: string;
   /**
-   * The token exchange endpoint. Required, and set only here: no environment
-   * variable fills it and there is no built-in default.
+   * The token exchange endpoint. Defaults to
+   * `https://signin.workos.com/oauth2/token`, which serves every environment.
+   * Set only here: no environment variable fills it. An empty string counts
+   * as not set.
    *
    * It must be an absolute `https` URL. The request to it carries the
    * workload's identity token and the response carries the access token, so
    * any other URL is rejected when the credentials are constructed. That
    * includes `http://localhost` and other loopback addresses.
    */
-  tokenUrl: string;
+  tokenUrl?: string;
   /**
    * Optional, and set only here: no environment variable fills it.
    *
@@ -64,7 +88,10 @@ export interface WorkloadIdentityCredentialsOptions {
    * variable fills it. Not set or empty means no scope is requested.
    */
   scope?: string;
-  /** Returns the workload's identity token. */
+  /**
+   * Returns the workload's identity token. It is called with the audience
+   * the token must have.
+   */
   identityTokenProvider: IdentityTokenProvider;
 }
 
@@ -121,14 +148,16 @@ type ExchangeAttempt =
  * const workos = new WorkOS({
  *   credentials: new WorkloadIdentityCredentials({
  *     clientId: 'client_123',
- *     tokenUrl: 'https://auth.example.com/oauth2/token',
  *     environmentId: 'environment_123',
- *     identityTokenProvider: async () => fetchMyPlatformJwt(),
+ *     identityTokenProvider: async ({ audience }) =>
+ *       fetchMyPlatformJwt(audience),
  *   }),
  * });
  */
 export class WorkloadIdentityCredentials implements Credentials {
   private readonly clientId: string;
+  /** The audience of the client, which every identity token must have. */
+  private readonly audience: string;
   private readonly tokenUrl: URL;
   private readonly environmentId: string | undefined;
   private readonly resource: string;
@@ -160,16 +189,9 @@ export class WorkloadIdentityCredentials implements Credentials {
     internals: WorkloadIdentityInternals = {},
   ) {
     const clientId = options?.clientId || getEnv('WORKOS_CLIENT_ID');
-    const tokenUrl = options?.tokenUrl;
 
     if (!clientId) {
       throw missingSetting('clientId', 'WORKOS_CLIENT_ID');
-    }
-    if (!tokenUrl) {
-      throw new WorkloadIdentityError(
-        'invalid_configuration',
-        'tokenUrl is required',
-      );
     }
     if (typeof options?.identityTokenProvider !== 'function') {
       throw new WorkloadIdentityError(
@@ -178,8 +200,10 @@ export class WorkloadIdentityCredentials implements Credentials {
       );
     }
 
-    this.tokenUrl = httpsUrl(tokenUrl);
+    // A token URL that is not set, or is an empty string, is the default one.
+    this.tokenUrl = httpsUrl(options.tokenUrl || DEFAULT_TOKEN_URL);
     this.clientId = clientId;
+    this.audience = `${CLIENT_AUDIENCE_PREFIX}${clientId}`;
     // `environmentId` and `scope` are optional and never read from the
     // environment. An empty string counts as not set.
     this.environmentId = options.environmentId || undefined;
@@ -349,7 +373,11 @@ export class WorkloadIdentityCredentials implements Credentials {
 
       try {
         provided = await settleUnlessAborted(
-          Promise.resolve().then(() => this.identityTokenProvider()),
+          // A new object for every call: a provider that changes the one it
+          // gets changes nothing for the next call.
+          Promise.resolve().then(() =>
+            this.identityTokenProvider({ audience: this.audience }),
+          ),
           deadline,
           pastDeadline,
         );

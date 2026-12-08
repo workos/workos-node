@@ -24,13 +24,12 @@ import { githubActions } from '@workos-inc/workload-identity-github-actions';
 const workos = new WorkOS({
   credentials: new WorkloadIdentityCredentials({
     clientId: 'client_...',
-    tokenUrl: 'https://<your token endpoint>/oauth2/token',
     environmentId: 'environment_...',
-    identityTokenProvider: githubActions('urn:workos:client:client_...'),
+    identityTokenProvider: githubActions(),
   }),
 });
 ```
 
-`githubActions(audience)` returns a function that requests a token from the runner on every call. The audience is the audience of the client, `urn:workos:client:<client_id>`, which WorkOS sets from the client ID.
+`githubActions()` returns a function that requests a token from the runner on every call. It takes no audience. `WorkloadIdentityCredentials` calls the function with the audience of the client, `urn:workos:client:<client_id>`, which it makes from `clientId`.
 
 The package has no dependencies and does not depend on `@workos-inc/node`.

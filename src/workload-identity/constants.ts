@@ -9,6 +9,15 @@ export const ENVIRONMENT_ID_HEADER = 'x-url-environment-id';
 export const JWT_BEARER_GRANT_TYPE =
   'urn:ietf:params:oauth:grant-type:jwt-bearer';
 
+/** The WorkOS token endpoint. One URL serves every environment. */
+export const DEFAULT_TOKEN_URL = 'https://signin.workos.com/oauth2/token';
+
+/**
+ * The audience of a client is this prefix and its client ID. WorkOS sets the
+ * audience from the client ID and accepts an identity token for no other.
+ */
+export const CLIENT_AUDIENCE_PREFIX = 'urn:workos:client:';
+
 export const DEFAULT_RESOURCE = 'https://api.workos.com';
 
 /** Used when the token response has no usable `expires_in`. */

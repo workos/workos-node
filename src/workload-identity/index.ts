@@ -9,6 +9,7 @@ export type {
 export { tokenEnv } from './token-env';
 export {
   WorkloadIdentityCredentials,
+  type IdentityTokenContext,
   type IdentityTokenProvider,
   type WorkloadIdentityCredentialsOptions,
 } from './workload-identity-credentials';
