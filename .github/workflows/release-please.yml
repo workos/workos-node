@@ -11,6 +11,10 @@ permissions:
   id-token: write
 
 jobs:
+  # Do not add a CHANGELOG.md file to a new provider package. release-please
+  # creates the file in the first release PR. If a file with only the line
+  # `# Changelog` is there, release-please moves that line to the end of the
+  # file as `## Changelog`.
   release-please:
     runs-on: ubuntu-latest
     outputs:
