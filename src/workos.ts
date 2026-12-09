@@ -434,6 +434,33 @@ export class WorkOS {
     }
   }
 
+  /**
+   * Send a DELETE request and read the JSON body of the response.
+   *
+   * `delete()` resolves when the response arrives and does not read the body.
+   * Use this method for an endpoint that returns a body the caller needs.
+   */
+  async deleteWithResponse<Result = any>(
+    path: string,
+    query?: Record<string, string | number | boolean | undefined>,
+  ): Promise<{ data: Result }> {
+    this.requireApiKey(path);
+
+    let res: HttpClientResponseInterface;
+
+    try {
+      res = await this.client.delete(path, {
+        params: query,
+      });
+    } catch (error) {
+      this.handleHttpError({ path, error });
+
+      throw error;
+    }
+
+    return { data: await this.readResponseJSON(path, res) };
+  }
+
   async deleteWithBody<Entity = any>(
     path: string,
     entity: Entity,

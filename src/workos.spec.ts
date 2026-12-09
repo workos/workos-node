@@ -1,5 +1,12 @@
 import fetch from 'jest-fetch-mock';
-import { fetchOnce, fetchHeaders, fetchBody } from './common/utils/test-utils';
+import {
+  fetchOnce,
+  fetchHeaders,
+  fetchBody,
+  fetchMethod,
+  fetchSearchParams,
+  fetchURL,
+} from './common/utils/test-utils';
 import {
   ApiKeyRequiredException,
   AuthenticationException,
@@ -737,6 +744,135 @@ describe('WorkOS', () => {
         expect(error).toBeInstanceOf(ParseError);
         expect(error.rawBody).toBe('broken json[');
         expect(error.requestID).toBe('a-request-id');
+      });
+    });
+  });
+
+  describe('deleteWithResponse', () => {
+    it('sends a DELETE request with the query and returns the parsed body', async () => {
+      const body = {
+        success: true,
+        scheduled_deletion: '2024-06-22T10:30:00.000Z',
+      };
+      fetchOnce(body);
+      const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+
+      const { data } = await workos.deleteWithResponse('/path', {
+        version_check: 'v1',
+        skipped: undefined,
+      });
+
+      expect(data).toEqual(body);
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe('/path');
+      expect(fetchSearchParams()).toEqual({ version_check: 'v1' });
+    });
+
+    it('returns null data when the response has no JSON body', async () => {
+      fetch.once('', { status: 204 });
+      const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+
+      await expect(workos.deleteWithResponse('/path')).resolves.toEqual({
+        data: null,
+      });
+    });
+
+    describe('when no API key is provided (public client mode)', () => {
+      it('throws ApiKeyRequiredException', async () => {
+        delete process.env.WORKOS_API_KEY;
+        const workos = new WorkOS({ clientId: 'client_123' });
+
+        await expect(workos.deleteWithResponse('/path')).rejects.toThrow(
+          ApiKeyRequiredException,
+        );
+      });
+    });
+
+    describe('when the api responds with a 404', () => {
+      it('throws the NotFoundException that delete() throws', async () => {
+        const message = 'Not Found';
+        const response = [
+          { message },
+          { status: 404, headers: { 'X-Request-ID': 'a-request-id' } },
+        ] as const;
+        fetchOnce(...response);
+        fetchOnce(...response);
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+
+        const fromDelete = await workos.delete('/path').catch((e) => e);
+        const fromDeleteWithResponse = await workos
+          .deleteWithResponse('/path')
+          .catch((e) => e);
+
+        expect(fromDeleteWithResponse).toStrictEqual(
+          new NotFoundException({
+            message,
+            path: '/path',
+            requestID: 'a-request-id',
+          }),
+        );
+        expect(fromDeleteWithResponse).toStrictEqual(fromDelete);
+      });
+    });
+
+    describe('when the api responds with invalid JSON', () => {
+      it('throws a ParseError', async () => {
+        const mockResponse = {
+          ok: true,
+          status: 200,
+          headers: new Headers({
+            'X-Request-ID': 'a-request-id',
+            'content-type': 'application/json',
+          }),
+          text: () => Promise.resolve('broken json{'),
+          json: () => Promise.reject(new SyntaxError('Invalid JSON')),
+        };
+
+        fetch.mockResolvedValueOnce(mockResponse as any);
+
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+
+        const error = await workos.deleteWithResponse('/path').catch((e) => e);
+
+        expect(error).toBeInstanceOf(ParseError);
+        expect(error.rawBody).toBe('broken json{');
+        expect(error.requestID).toBe('a-request-id');
+      });
+    });
+
+    describe('when the response body stalls', () => {
+      it('surfaces the timeout, because it reads the body and delete() does not', async () => {
+        const fetchFn = jest.fn(async (_url: any, init: any) => {
+          const signal = init.signal as AbortSignal;
+          return {
+            ok: true,
+            status: 200,
+            headers: new Headers({
+              'X-Request-ID': 'req_body',
+              'content-type': 'application/json',
+            }),
+            text: () =>
+              new Promise<string>((_resolve, reject) => {
+                signal.addEventListener('abort', () => {
+                  const error = new Error('Aborted');
+                  error.name = 'AbortError';
+                  reject(error);
+                });
+              }),
+          };
+        });
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU', {
+          timeout: 20,
+          fetchFn: fetchFn as any,
+        });
+
+        await expect(workos.deleteWithResponse('/path')).rejects.toMatchObject({
+          name: 'OauthException',
+          status: 408,
+          requestID: 'req_body',
+          message: 'Error: Request timeout',
+        });
+        expect(fetchFn).toHaveBeenCalledTimes(1);
       });
     });
   });
