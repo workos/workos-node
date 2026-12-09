@@ -13,4 +13,5 @@ export const serializeRadarStandaloneAssessRequest = (
   email: model.email,
   auth_method: model.authMethod,
   action: model.action,
+  signals_id: model.signalsId,
 });
