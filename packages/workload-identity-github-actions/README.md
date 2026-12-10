@@ -1,11 +1,11 @@
-# @workos-inc/workload-identity-github-actions
+# @workos/workload-identity-github-actions
 
 A GitHub Actions identity token provider for [WorkOS workload identity](https://github.com/workos/workos-node#workload-identity). A workflow authenticates to the WorkOS API with its own OIDC token, so no API key is stored in the repository's secrets.
 
 ## Installation
 
 ```
-npm install @workos-inc/node @workos-inc/workload-identity-github-actions
+npm install @workos-inc/node @workos/workload-identity-github-actions
 ```
 
 ## Usage
@@ -19,7 +19,7 @@ permissions:
 
 ```ts
 import { WorkOS, WorkloadIdentityCredentials } from '@workos-inc/node';
-import { githubActions } from '@workos-inc/workload-identity-github-actions';
+import { githubActions } from '@workos/workload-identity-github-actions';
 
 const workos = new WorkOS({
   credentials: new WorkloadIdentityCredentials({

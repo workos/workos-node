@@ -1,18 +1,18 @@
-# @workos-inc/workload-identity-aws
+# @workos/workload-identity-aws
 
 An AWS identity token provider for [WorkOS workload identity](https://github.com/workos/workos-node#workload-identity). A workload with an IAM role authenticates to the WorkOS API with a token signed by AWS STS, so no API key is stored.
 
 ## Installation
 
 ```
-npm install @workos-inc/node @workos-inc/workload-identity-aws
+npm install @workos-inc/node @workos/workload-identity-aws
 ```
 
 ## Usage
 
 ```ts
 import { WorkOS, WorkloadIdentityCredentials } from '@workos-inc/node';
-import { awsSts } from '@workos-inc/workload-identity-aws';
+import { awsSts } from '@workos/workload-identity-aws';
 
 const workos = new WorkOS({
   credentials: new WorkloadIdentityCredentials({

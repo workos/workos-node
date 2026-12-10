@@ -1,18 +1,18 @@
-# @workos-inc/workload-identity-gcp
+# @workos/workload-identity-gcp
 
 A Google Cloud identity token provider for [WorkOS workload identity](https://github.com/workos/workos-node#workload-identity). A workload on Compute Engine, GKE, Cloud Run, Cloud Functions or App Engine authenticates to the WorkOS API as its service account, so no API key is stored.
 
 ## Installation
 
 ```
-npm install @workos-inc/node @workos-inc/workload-identity-gcp
+npm install @workos-inc/node @workos/workload-identity-gcp
 ```
 
 ## Usage
 
 ```ts
 import { WorkOS, WorkloadIdentityCredentials } from '@workos-inc/node';
-import { gcpMetadata } from '@workos-inc/workload-identity-gcp';
+import { gcpMetadata } from '@workos/workload-identity-gcp';
 
 const workos = new WorkOS({
   credentials: new WorkloadIdentityCredentials({
