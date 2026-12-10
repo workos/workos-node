@@ -1,6 +1,6 @@
 {
   "name": "@workos-inc/workload-identity-gcp",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Google Cloud identity token provider for WorkOS workload identity",
   "keywords": [
     "workos",
