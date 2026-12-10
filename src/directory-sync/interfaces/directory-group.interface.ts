@@ -10,7 +10,7 @@ export interface DirectoryGroup {
   /** The identifier of the Directory the Directory Group belongs to. */
   directoryId: string;
   /** The identifier for the Organization in which the Directory resides. */
-  organizationId: string | null;
+  organizationId: string;
   /** The name of the Directory Group. */
   name: string;
   /** The raw attributes received from the directory provider. */
@@ -26,7 +26,7 @@ export interface DirectoryGroupResponse {
   id: string;
   idp_id: string;
   directory_id: string;
-  organization_id: string | null;
+  organization_id: string;
   name: string;
   raw_attributes?: Record<string, any>;
   created_at: string;
