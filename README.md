@@ -120,14 +120,14 @@ A workload running in GitHub Actions, Google Cloud or AWS can call the WorkOS AP
 Install the SDK and the provider package for your platform:
 
 ```
-npm install @workos-inc/node @workos-inc/workload-identity-github-actions
+npm install @workos-inc/node @workos/workload-identity-github-actions
 ```
 
 Then pass `credentials` in place of an API key:
 
 ```ts
 import { WorkOS, WorkloadIdentityCredentials } from '@workos-inc/node';
-import { githubActions } from '@workos-inc/workload-identity-github-actions';
+import { githubActions } from '@workos/workload-identity-github-actions';
 
 const workos = new WorkOS({
   credentials: new WorkloadIdentityCredentials({
@@ -157,7 +157,7 @@ Each platform has its own package. A provider takes no audience: on every call, 
 GitHub Actions. The job needs `permissions: id-token: write`:
 
 ```ts
-import { githubActions } from '@workos-inc/workload-identity-github-actions';
+import { githubActions } from '@workos/workload-identity-github-actions';
 
 const identityTokenProvider = githubActions();
 ```
@@ -165,7 +165,7 @@ const identityTokenProvider = githubActions();
 Google Cloud (Compute Engine, GKE, Cloud Run, Cloud Functions, App Engine):
 
 ```ts
-import { gcpMetadata } from '@workos-inc/workload-identity-gcp';
+import { gcpMetadata } from '@workos/workload-identity-gcp';
 
 const identityTokenProvider = gcpMetadata();
 ```
@@ -173,7 +173,7 @@ const identityTokenProvider = gcpMetadata();
 AWS. The region is optional when the AWS SDK can resolve one:
 
 ```ts
-import { awsSts } from '@workos-inc/workload-identity-aws';
+import { awsSts } from '@workos/workload-identity-aws';
 
 const identityTokenProvider = awsSts('us-east-1');
 ```

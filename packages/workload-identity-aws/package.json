@@ -1,5 +1,5 @@
 {
-  "name": "@workos-inc/workload-identity-aws",
+  "name": "@workos/workload-identity-aws",
   "version": "0.0.0",
   "description": "AWS identity token provider for WorkOS workload identity",
   "keywords": [
