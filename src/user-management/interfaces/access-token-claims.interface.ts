@@ -1,6 +1,13 @@
 import { UserManagementAccessToken } from './authenticate-with-session-cookie.interface';
 
 /**
+ * Classifies the subject of an environment-signed access token per OAuth 2.0
+ * Entity Profiles. User access tokens carry `'user'` (or omit `sub_profile`);
+ * agent access tokens carry `'ai_agent'`.
+ */
+export type SubjectProfile = 'user' | 'ai_agent';
+
+/**
  * The claims of a verified WorkOS access token, as returned by
  * `userManagement.verifyAccessToken()`.
  *
@@ -12,6 +19,8 @@ import { UserManagementAccessToken } from './authenticate-with-session-cookie.in
 export interface AccessTokenClaims extends UserManagementAccessToken {
   /** The ID of the user the token was issued to. */
   sub: string;
+  /** The subject profile of the token (`'user'`, or omitted on legacy user tokens). */
+  sub_profile?: 'user';
   /** The issuer of the token. */
   iss: string;
   /** When the token expires, in seconds since the Unix epoch. */

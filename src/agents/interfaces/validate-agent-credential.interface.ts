@@ -77,6 +77,7 @@ export interface SerializedAgentAccessTokenClaims {
   iss: string;
   aud: string | string[];
   sub: string;
+  sub_profile?: 'ai_agent';
   jti: string;
   org_id: string;
   exp: number;
