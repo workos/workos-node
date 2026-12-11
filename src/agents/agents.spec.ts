@@ -50,6 +50,7 @@ const ACCESS_TOKEN_PAYLOAD = {
   jti: '01EHZNVPK3SFK441A1RGBFSHRT',
   org_id: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
   scope: 'read write',
+  sub_profile: 'ai_agent',
   exp: 4102444800, // 2100-01-01T00:00:00Z
   iat: 1689646039,
 };
@@ -62,6 +63,7 @@ const EXPECTED_CLAIMS = {
   organizationId: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
   scope: 'read write',
   actor: undefined,
+  subProfile: 'ai_agent',
   expiresAt: 4102444800,
   issuedAt: 1689646039,
 };

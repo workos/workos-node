@@ -54,6 +54,7 @@ export function deserializeAgentAccessTokenClaims(
     organizationId: payload.org_id,
     scope: payload.scope,
     actor: payload.act,
+    subProfile: payload.sub_profile,
     expiresAt: payload.exp,
     issuedAt: payload.iat,
   };
