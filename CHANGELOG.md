@@ -1,5 +1,12 @@
 # Changelog
 
+## [12.6.0](https://github.com/workos/workos-node/compare/v12.5.0...v12.6.0) (2026-12-12)
+
+
+### Features
+
+* export the SubjectProfile type for the sub_profile claim ([#1798](https://github.com/workos/workos-node/issues/1798)) ([cfc010a](https://github.com/workos/workos-node/commit/cfc010afa7e8c735614d5a515a5262cb8890fed8))
+
 ## [12.5.0](https://github.com/workos/workos-node/compare/v12.4.2...v12.5.0) (2026-12-10)
 
 
