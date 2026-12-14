@@ -16,7 +16,7 @@ export interface Directory {
   /** Unique identifier for the Directory. */
   id: string;
   /** The unique identifier for the Organization in which the directory resides. */
-  organizationId?: string;
+  organizationId: string;
   /** External Key for the Directory. */
   externalKey: string;
   /** The type of external Directory Provider integrated with. */
@@ -38,7 +38,7 @@ export interface Directory {
 export interface DirectoryResponse {
   object: 'directory';
   id: string;
-  organization_id?: string;
+  organization_id: string;
   external_key: string;
   type: DirectoryType;
   state: DirectoryStateResponse;

@@ -14,7 +14,7 @@ export interface EventDirectory {
   type: DirectoryType;
   state: DirectoryState;
   name: string;
-  organizationId?: string;
+  organizationId: string;
   domains: EventDirectoryDomain[];
   createdAt: Date;
   updatedAt: Date;
@@ -27,7 +27,7 @@ export interface EventDirectoryResponse {
   type: DirectoryType;
   state: DirectoryState;
   name: string;
-  organization_id?: string;
+  organization_id: string;
   domains: EventDirectoryDomain[];
   created_at: string;
   updated_at: string;
