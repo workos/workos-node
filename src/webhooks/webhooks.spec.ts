@@ -14,7 +14,10 @@ import listWebhookEndpointFixture from './fixtures/list-webhook-endpoint.json';
 import webhookEndpointFixture from './fixtures/webhook-endpoint.json';
 import crypto from 'crypto';
 import mockWebhook from './fixtures/webhook.json';
-import { SignatureVerificationException } from '../common/exceptions';
+import {
+  SignatureVerificationException,
+  WebhookEventValidationException,
+} from '../common/exceptions';
 
 // @oagen-ignore-start
 import type {
@@ -469,6 +472,58 @@ describe('Webhook signatures', () => {
           secret,
         }),
       ).rejects.toThrow(/Webhook payload must/);
+    });
+
+    it('rejects a verified payload with an unparseable data timestamp, naming the event and field', async () => {
+      const broken = JSON.parse(JSON.stringify(mockWebhook));
+      broken.data.updated_at = 'not-a-timestamp';
+      const rawBody = JSON.stringify(broken);
+      const hash = signRaw(rawBody, timestamp, secret);
+      const sigHeader = `t=${timestamp}, v1=${hash}`;
+
+      const error = await workos.webhooks
+        .constructEvent({ payload: rawBody, sigHeader, secret })
+        .catch((e) => e);
+
+      expect(error).toBeInstanceOf(WebhookEventValidationException);
+      expect(error.eventType).toBe('dsync.user.created');
+      expect(error.field).toBe('data.updatedAt');
+      expect(error.message).toContain('dsync.user.created');
+      expect(error.message).toContain('data.updatedAt');
+    });
+
+    it('rejects a verified payload with an unparseable created_at', async () => {
+      const broken = JSON.parse(JSON.stringify(mockWebhook));
+      broken.created_at = 'not-a-timestamp';
+      const rawBody = JSON.stringify(broken);
+      const hash = signRaw(rawBody, timestamp, secret);
+      const sigHeader = `t=${timestamp}, v1=${hash}`;
+
+      const error = await workos.webhooks
+        .constructEvent({ payload: rawBody, sigHeader, secret })
+        .catch((e) => e);
+
+      expect(error).toBeInstanceOf(WebhookEventValidationException);
+      expect(error.field).toBe('createdAt');
+    });
+
+    it('rejects a verified payload whose nested data shape breaks deserialization', async () => {
+      const rawBody = JSON.stringify({
+        id: 'wh_1',
+        event: 'dsync.group.user_added',
+        created_at: '2021-06-25T19:07:33.155Z',
+        data: { directory_id: 'directory_1' },
+      });
+      const hash = signRaw(rawBody, timestamp, secret);
+      const sigHeader = `t=${timestamp}, v1=${hash}`;
+
+      const error = await workos.webhooks
+        .constructEvent({ payload: rawBody, sigHeader, secret })
+        .catch((e) => e);
+
+      expect(error).toBeInstanceOf(WebhookEventValidationException);
+      expect(error.eventType).toBe('dsync.group.user_added');
+      expect(error.cause).toBeInstanceOf(Error);
     });
   });
 });
