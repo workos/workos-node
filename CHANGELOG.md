@@ -1,5 +1,17 @@
 # Changelog
 
+## [12.6.0](https://github.com/workos/workos-node/compare/v12.5.0...v12.6.0) (2026-12-14)
+
+
+### Features
+
+* export the SubjectProfile type for the sub_profile claim ([#1798](https://github.com/workos/workos-node/issues/1798)) ([cfc010a](https://github.com/workos/workos-node/commit/cfc010afa7e8c735614d5a515a5262cb8890fed8))
+
+
+### Bug Fixes
+
+* **webhooks:** validate the deserialized event shape in constructEvent ([#1800](https://github.com/workos/workos-node/issues/1800)) ([1c62227](https://github.com/workos/workos-node/commit/1c622273c87fdd6fc08ef788dc40baec8a80cf34))
+
 ## [12.5.0](https://github.com/workos/workos-node/compare/v12.4.2...v12.5.0) (2026-12-10)
 
 
