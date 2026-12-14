@@ -25,6 +25,8 @@ import {
   isBinaryPayload,
 } from '../common/crypto/decode-payload';
 import type { WebhookPayload } from '../common/crypto/decode-payload';
+import { validateWebhookEvent } from '../common/utils/validate-webhook-event';
+import { WebhookEventValidationException } from '../common/exceptions/webhook-event-validation.exception';
 
 export class Webhooks {
   constructor(private readonly workos: WorkOS) {}
@@ -172,7 +174,19 @@ export class Webhooks {
 
     const webhookPayload = this.parseVerifiedPayload(payload);
 
-    return deserializeEvent(webhookPayload);
+    let event: Event;
+    try {
+      event = deserializeEvent(webhookPayload);
+    } catch (error) {
+      // A nested field with the wrong shape can make a serializer throw a
+      // bare TypeError; name the webhook instead of leaking it.
+      throw new WebhookEventValidationException(
+        webhookPayload.event,
+        undefined,
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+    return validateWebhookEvent(event);
   }
   // Parse only after verification succeeds — a malformed body never reaches
   // JSON.parse on an unauthenticated request.
