@@ -499,9 +499,12 @@ describe('Webhook signatures', () => {
       const hash = signRaw(rawBody, timestamp, secret);
       const sigHeader = `t=${timestamp}, v1=${hash}`;
 
-      await expect(
-        workos.webhooks.constructEvent({ payload: rawBody, sigHeader, secret }),
-      ).rejects.toThrow(WebhookEventValidationException);
+      const error = await workos.webhooks
+        .constructEvent({ payload: rawBody, sigHeader, secret })
+        .catch((e) => e);
+
+      expect(error).toBeInstanceOf(WebhookEventValidationException);
+      expect(error.field).toBe('createdAt');
     });
 
     it('rejects a verified payload whose nested data shape breaks deserialization', async () => {
@@ -520,6 +523,7 @@ describe('Webhook signatures', () => {
 
       expect(error).toBeInstanceOf(WebhookEventValidationException);
       expect(error.eventType).toBe('dsync.group.user_added');
+      expect(error.cause).toBeInstanceOf(Error);
     });
   });
 });

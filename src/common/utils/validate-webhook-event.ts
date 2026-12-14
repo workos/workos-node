@@ -25,6 +25,7 @@ function assertValidDates(
   eventType: string,
   value: unknown,
   path: string,
+  seen: WeakSet<object> = new WeakSet(),
 ): void {
   if (value instanceof Date) {
     if (Number.isNaN(value.getTime())) {
@@ -36,15 +37,22 @@ function assertValidDates(
     }
     return;
   }
+  if (typeof value === 'object' && value !== null) {
+    // Guard against reference cycles in the deserialized graph.
+    if (seen.has(value)) {
+      return;
+    }
+    seen.add(value);
+  }
   if (Array.isArray(value)) {
     value.forEach((item, index) =>
-      assertValidDates(eventType, item, `${path}[${index}]`),
+      assertValidDates(eventType, item, `${path}[${index}]`, seen),
     );
     return;
   }
   if (typeof value === 'object' && value !== null) {
     for (const [key, entry] of Object.entries(value)) {
-      assertValidDates(eventType, entry, path ? `${path}.${key}` : key);
+      assertValidDates(eventType, entry, path ? `${path}.${key}` : key, seen);
     }
   }
 }

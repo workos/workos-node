@@ -184,6 +184,7 @@ export class Webhooks {
         webhookPayload.event,
         undefined,
         error instanceof Error ? error.message : String(error),
+        { cause: error },
       );
     }
     return validateWebhookEvent(event);
