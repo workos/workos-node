@@ -1,6 +1,6 @@
 import fetch from 'jest-fetch-mock';
 import { fetchOnce, fetchURL } from '../../common/utils/test-utils';
-import { FetchHttpClient } from './fetch-client';
+import { FetchHttpClient, FetchHttpClientResponse } from './fetch-client';
 import { HttpClientError } from './http-client';
 import { ParseError } from '../exceptions/parse-error';
 import http from 'node:http';
@@ -1328,6 +1328,54 @@ describe('request timeout covers the response body (GH-1679)', () => {
 
       await sleep(150);
       expect(signals[0].aborted).toBe(false);
+    });
+  });
+
+  describe('FetchHttpClientResponse#getHeaders', () => {
+    const expected = {
+      'content-type': 'application/json',
+      'x-request-id': 'req_123',
+    };
+
+    it('returns the headers of a real Response', () => {
+      const res = new Response('{}', { headers: expected });
+
+      const response = new FetchHttpClientResponse(res, Promise.resolve('{}'));
+
+      expect(response.getHeaders()).toEqual(expected);
+    });
+
+    it('returns the headers of a Headers instance', () => {
+      const headers = new Headers({ 'Content-Type': 'application/json' });
+      headers.append('X-Request-ID', 'req_123');
+
+      expect(
+        FetchHttpClientResponse._transformHeadersToObject(headers),
+      ).toEqual(expected);
+    });
+
+    it('returns the headers of a plain object', () => {
+      const headers = { ...expected } as unknown as Headers;
+
+      expect(
+        FetchHttpClientResponse._transformHeadersToObject(headers),
+      ).toEqual(expected);
+    });
+
+    it('returns the headers of an iterable of [name, value] pairs', () => {
+      const headers = new Map(Object.entries(expected)) as unknown as Headers;
+
+      expect(
+        FetchHttpClientResponse._transformHeadersToObject(headers),
+      ).toEqual(expected);
+    });
+
+    it('throws when an iterable yields an entry that is not a pair', () => {
+      const headers = ['content-type'] as unknown as Headers;
+
+      expect(() =>
+        FetchHttpClientResponse._transformHeadersToObject(headers),
+      ).toThrow('Response#headers should be an iterable object.');
     });
   });
 });

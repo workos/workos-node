@@ -701,7 +701,15 @@ export class FetchHttpClientResponse
     // Fetch uses a Headers instance so this must be converted to a barebones
     // JS object to meet the HttpClient interface.
     const headersObj: ResponseHeaders = {};
-    for (const entry of Object.entries(headers)) {
+    // A Headers instance has no own enumerable properties, so it must be
+    // iterated rather than passed to Object.entries. Plain objects are still
+    // accepted for fetch implementations that return them.
+    const entries: Iterable<unknown> =
+      typeof (headers as { [Symbol.iterator]?: unknown })[Symbol.iterator] ===
+      'function'
+        ? (headers as unknown as Iterable<unknown>)
+        : Object.entries(headers);
+    for (const entry of entries) {
       if (!Array.isArray(entry) || entry.length !== 2) {
         throw new Error(
           'Response objects produced by the fetch function given to FetchHttpClient do not have an iterable headers map. Response#headers should be an iterable object.',
