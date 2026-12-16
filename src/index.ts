@@ -28,6 +28,7 @@ export * from './groups/interfaces';
 export * from './multi-factor-auth/interfaces';
 export * from './organizations/interfaces';
 export * from './organization-domains/interfaces';
+export * from './organizations-issuer-trusts/interfaces';
 export * from './passwordless/interfaces';
 export * from './pipes/interfaces';
 export type { DataIntegrationCredentials } from './pipes/interfaces/data-integration-credentials.interface';
