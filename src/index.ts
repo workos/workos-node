@@ -32,6 +32,7 @@ export * from './passwordless/interfaces';
 export * from './pipes/interfaces';
 export type { DataIntegrationCredentials } from './pipes/interfaces/data-integration-credentials.interface';
 export * from './admin-portal/interfaces';
+export * from './platform-teams/interfaces';
 export * from './radar/interfaces';
 export * from './roles/interfaces';
 export * from './sso/interfaces';
