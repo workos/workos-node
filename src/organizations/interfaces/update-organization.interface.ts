@@ -18,7 +18,7 @@ export interface UpdateOrganization {
   /** The domains associated with the organization, including verification state. */
   domainData?: OrganizationDomainData[];
   /** The Stripe customer ID associated with the organization. */
-  stripeCustomerId?: string;
+  stripeCustomerId?: string | null;
   /** Object containing [metadata](https://workos.com/docs/authkit/metadata) key/value pairs associated with the Organization. */
   metadata?: Record<string, string> | null;
   /** An external identifier for the Organization. */
@@ -30,7 +30,7 @@ export interface UpdateOrganizationResponse {
   allow_profiles_outside_organization?: boolean;
   domains?: string[];
   domain_data?: OrganizationDomainDataResponse[];
-  stripe_customer_id?: string;
+  stripe_customer_id?: string | null;
   metadata?: Record<string, string> | null;
   external_id?: string | null;
 }

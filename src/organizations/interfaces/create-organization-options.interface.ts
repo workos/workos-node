@@ -1,19 +1,21 @@
-import { OrganizationDomainData } from './organization-domain-data.interface';
+import { PostOptions } from '../../common/interfaces';
+import { DomainData } from './domain-data.interface';
 
-// CreateOrganizationOptions mirrors the generated OrganizationInput request body
-// so it can be passed straight to serializeOrganizationInput. Kept hand-owned
-// because oagen only generates path-param option interfaces.
 export interface CreateOrganizationOptions {
-  /** The name of the organization. */
   name: string;
-  /** Whether the organization allows profiles from outside the organization to sign in. */
-  allowProfilesOutsideOrganization?: boolean;
-  /** The domains associated with the organization. Deprecated in favor of `domain_data`. */
-  domains?: string[];
-  /** The domains associated with the organization, including verification state. */
-  domainData?: OrganizationDomainData[];
-  /** Object containing [metadata](https://workos.com/docs/authkit/metadata) key/value pairs associated with the Organization. */
-  metadata?: Record<string, string> | null;
-  /** An external identifier for the Organization. */
+  domainData?: DomainData[];
   externalId?: string | null;
+  metadata?: Record<string, string>;
 }
+
+export interface SerializedCreateOrganizationOptions {
+  name: string;
+  domain_data?: DomainData[];
+  external_id?: string | null;
+  metadata?: Record<string, string>;
+}
+
+export type CreateOrganizationRequestOptions = Pick<
+  PostOptions,
+  'idempotencyKey'
+>;

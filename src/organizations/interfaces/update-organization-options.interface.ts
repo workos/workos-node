@@ -1,8 +1,19 @@
-import { UpdateOrganization } from './update-organization.interface';
+import { DomainData } from './domain-data.interface';
 
-// UpdateOrganizationOptions is the update request body plus the path id. After
-// the resource strips `id`, the remainder is passed to serializeUpdateOrganization.
-export interface UpdateOrganizationOptions extends UpdateOrganization {
-  /** Unique identifier of the Organization. */
-  id: string;
+export interface UpdateOrganizationOptions {
+  organization: string;
+  allowProfilesOutsideOrganization?: boolean;
+  name?: string;
+  domainData?: DomainData[];
+  stripeCustomerId?: string | null;
+  externalId?: string | null;
+  metadata?: Record<string, string>;
+}
+
+export interface SerializedUpdateOrganizationOptions {
+  name?: string;
+  domain_data?: DomainData[];
+  stripe_customer_id?: string | null;
+  external_id?: string | null;
+  metadata?: Record<string, string>;
 }

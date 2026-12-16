@@ -7,12 +7,16 @@ import {
   fetchMethod,
   fetchSearchParams,
   fetchBody,
+  fetchHeaders,
 } from '../common/utils/test-utils';
 import { WorkOS } from '../workos';
 
 import listOrganizationFixture from './fixtures/list-organization.json';
 import organizationFixture from './fixtures/organization.json';
 import auditLogConfigurationFixture from './fixtures/audit-log-configuration.json';
+import listOrganizationAuthorizedConnectApplicationListDataFixture from './fixtures/list-organization-authorized-connect-application-list-data.json';
+import itContactListFixture from './fixtures/it-contact-list.json';
+import itContactFixture from './fixtures/it-contact.json';
 
 const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
 
@@ -48,6 +52,18 @@ describe('Organizations', () => {
       expect(data.length).toBeGreaterThan(0);
       expectOrganization(data[0]);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizations.listOrganizations({
+          order: 'desc',
+          domains: ['foo-corp.com'],
+          search: 'Acme Corp',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('createOrganization', () => {
@@ -62,6 +78,37 @@ describe('Organizations', () => {
       expect(new URL(String(fetchURL())).pathname).toBe('/organizations');
       expect(fetchBody()).toEqual(expect.objectContaining({ name: 'Test' }));
       expectOrganization(result);
+    });
+
+    it('forwards a caller-supplied idempotency key', async () => {
+      fetchOnce(organizationFixture);
+
+      await workos.organizations.createOrganization(
+        { name: 'Test' },
+        { idempotencyKey: 'test-idempotency-key' },
+      );
+
+      expect(
+        (fetchHeaders() as Record<string, string>)['Idempotency-Key'],
+      ).toBe('test-idempotency-key');
+    });
+
+    it('auto-generates an idempotency key when none is supplied', async () => {
+      fetchOnce(organizationFixture);
+
+      await workos.organizations.createOrganization({ name: 'Test' });
+
+      expect(
+        (fetchHeaders() as Record<string, string>)['Idempotency-Key'],
+      ).toEqual(expect.stringMatching(/^workos-node-/));
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizations.createOrganization({ name: 'Test' }),
+      ).rejects.toThrow();
     });
   });
 
@@ -79,6 +126,16 @@ describe('Organizations', () => {
       );
       expectOrganization(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizations.getOrganizationByExternalId({
+          externalId: 'test_externalId',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('getOrganization', () => {
@@ -95,6 +152,14 @@ describe('Organizations', () => {
       );
       expectOrganization(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizations.getOrganization({ id: 'test_id' }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('updateOrganization', () => {
@@ -102,7 +167,7 @@ describe('Organizations', () => {
       fetchOnce(organizationFixture);
 
       const result = await workos.organizations.updateOrganization({
-        id: 'test_id',
+        organization: 'test_id',
         name: 'Test',
         allowProfilesOutsideOrganization: true,
       });
@@ -119,6 +184,18 @@ describe('Organizations', () => {
       );
       expectOrganization(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizations.updateOrganization({
+          organization: 'test_id',
+          name: 'Test',
+          allowProfilesOutsideOrganization: true,
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('deleteOrganization', () => {
@@ -131,6 +208,14 @@ describe('Organizations', () => {
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/organizations/test_id',
       );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizations.deleteOrganization({ id: 'test_id' }),
+      ).rejects.toThrow();
     });
   });
 
@@ -149,6 +234,200 @@ describe('Organizations', () => {
       expect(result.organizationId).toBe('org_01EHZNVPK3SFK441A1RGBFSHRT');
       expect(result.retentionPeriodInDays).toBe(30);
       expect(result.state).toBe('active');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizations.getAuditLogConfiguration({ id: 'test_id' }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('listAuthorizedApplications', () => {
+    it('returns paginated results', async () => {
+      fetchOnce(listOrganizationAuthorizedConnectApplicationListDataFixture);
+
+      const { data, listMetadata } =
+        await workos.organizations.listAuthorizedApplications({
+          organizationId: 'test_organizationId',
+          order: 'desc',
+        });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/authorized_applications',
+      );
+      expect(fetchSearchParams()).toHaveProperty('order');
+      expect(Array.isArray(data)).toBe(true);
+      expect(listMetadata).toBeDefined();
+      expect(data.length).toBeGreaterThan(0);
+      expect(data[0].object).toBe('authorized_connect_application');
+      expect(data[0].id).toBe(
+        'authorized_connect_app_01HXYZ123456789ABCDEFGHIJ',
+      );
+      expect(data[0].grantedScopes).toEqual(['openid', 'profile', 'email']);
+      expect(data[0].organizationId).toBe('org_01EHZNVPK3SFK441A1RGBFSHRT');
+      expect(data[0].userId).toBe('user_01E4ZCR3C56J083X43JQXF3JK5');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizations.listAuthorizedApplications({
+          organizationId: 'test_organizationId',
+          order: 'desc',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('listItContacts', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(itContactListFixture);
+
+      const result = await workos.organizations.listItContacts({
+        organizationId: 'test_organizationId',
+      });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/it_contacts',
+      );
+      expect(result.object).toBe('list');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizations.listItContacts({
+          organizationId: 'test_organizationId',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('createItContact', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(itContactFixture);
+
+      const result = await workos.organizations.createItContact({
+        organizationId: 'test_organizationId',
+        email: 'test@example.com',
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/it_contacts',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({ email: 'test@example.com' }),
+      );
+      expect(result.object).toBe('it_contact');
+      expect(result.id).toBe('it_contact_01HXYZ123456789ABCDEFGHIJ');
+      expect(result.email).toBe('it-contact@example.com');
+      expect(result.createdAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+      expect(result.updatedAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizations.createItContact({
+          organizationId: 'test_organizationId',
+          email: 'test@example.com',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('deleteItContact', () => {
+    it('sends a DELETE request', async () => {
+      fetchOnce({}, { status: 204 });
+
+      await workos.organizations.deleteItContact({
+        organizationId: 'test_organizationId',
+        contactId: 'test_contactId',
+      });
+
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/it_contacts/test_contactId',
+      );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizations.deleteItContact({
+          organizationId: 'test_organizationId',
+          contactId: 'test_contactId',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('inviteItContact', () => {
+    it('sends the request', async () => {
+      fetchOnce({});
+
+      await workos.organizations.inviteItContact({
+        organizationId: 'test_organizationId',
+        contactId: 'test_contactId',
+        intents: ['sso'],
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/it_contacts/test_contactId/invite',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({ intents: ['sso'] }),
+      );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizations.inviteItContact({
+          organizationId: 'test_organizationId',
+          contactId: 'test_contactId',
+          intents: ['sso'],
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('revokeItContact', () => {
+    it('sends the request', async () => {
+      fetchOnce({});
+
+      await workos.organizations.revokeItContact({
+        organizationId: 'test_organizationId',
+        contactId: 'test_contactId',
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/it_contacts/test_contactId/revoke',
+      );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizations.revokeItContact({
+          organizationId: 'test_organizationId',
+          contactId: 'test_contactId',
+        }),
+      ).rejects.toThrow();
     });
   });
 });

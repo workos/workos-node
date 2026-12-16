@@ -10,14 +10,16 @@ export interface RoleResponse {
 export interface RoleEvent {
   object: 'role';
   slug: string;
+  resourceTypeSlug: string;
   permissions: string[];
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface RoleEventResponse {
   object: 'role';
   slug: string;
+  resource_type_slug: string;
   permissions: string[];
   created_at: string;
   updated_at: string;
@@ -43,8 +45,8 @@ export interface OrganizationRoleEvent {
   description: string | null;
   resourceTypeSlug: string;
   permissions: string[];
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface ListOrganizationRolesResponse {

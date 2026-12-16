@@ -2,9 +2,13 @@
 
 export * from './audit-log-configuration.serializer';
 export * from './audit-log-configuration-log-stream.serializer';
-export * from './audit-logs-retention.serializer';
+export * from './create-it-contact.serializer';
+export * from './invite-it-contact.serializer';
+export * from './it-contact.serializer';
+export * from './it-contact-list.serializer';
+export * from './it-contact-list-list-metadata.serializer';
 export * from './organization.serializer';
+export * from './organization-authorized-connect-application-list-data.serializer';
 export * from './organization-domain-data.serializer';
 export * from './organization-input.serializer';
-export * from './update-audit-logs-retention.serializer';
 export * from './update-organization.serializer';

@@ -16,6 +16,6 @@ export const serializeOrganizationInput = (
     model.domainData != null
       ? model.domainData.map(serializeOrganizationDomainData)
       : undefined,
-  metadata: model.metadata ?? null,
-  external_id: model.externalId ?? null,
+  metadata: model.metadata,
+  external_id: model.externalId,
 });

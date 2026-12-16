@@ -17,6 +17,6 @@ export const serializeUpdateOrganization = (
       ? model.domainData.map(serializeOrganizationDomainData)
       : undefined,
   stripe_customer_id: model.stripeCustomerId,
-  metadata: model.metadata ?? null,
-  external_id: model.externalId ?? null,
+  metadata: model.metadata,
+  external_id: model.externalId,
 });

@@ -1,0 +1,26 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "object": "data_integration_configuration",
+      "id": "data_integration_01EHZNVPK3SFK441A1RGBFSHRT",
+      "organization_id": "org_01EHZNVPK3SFK441A1RGBFSHRT",
+      "slug": "github",
+      "name": "GitHub",
+      "enabled": true,
+      "scopes": ["repo", "user:email"],
+      "config": {
+        "account": "myorg-myaccount"
+      },
+      "created_at": "2024-01-15T10:30:00.000Z",
+      "updated_at": "2024-01-15T10:30:00.000Z",
+      "credentials": {
+        "credentials_type": "organization",
+        "has_credentials": true,
+        "client_id": "client_01EHZNVPK3SFK441A1RGBFSHRT",
+        "client_secret_last_four": "1a2b",
+        "redirect_uri": "https://api.workos.com/data-integrations/github/dik_01EHZNVPK3SFK441A1RGBFSHRT/callback"
+      }
+    }
+  ]
+}

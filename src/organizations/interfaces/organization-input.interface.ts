@@ -10,7 +10,10 @@ export interface OrganizationInput {
   name: string;
   /** Whether the organization allows profiles from outside the organization to sign in. */
   allowProfilesOutsideOrganization?: boolean;
-  /** The domains associated with the organization. Deprecated in favor of `domain_data`. */
+  /**
+   * The domains associated with the organization. Deprecated in favor of `domain_data`.
+   * @deprecated
+   */
   domains?: string[];
   /** The domains associated with the organization, including verification state. */
   domainData?: OrganizationDomainData[];
