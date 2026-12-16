@@ -16,9 +16,9 @@
   "user": {
     "object": "user",
     "id": "user_01E4ZCR3C56J083X43JQXF3JK5",
+    "name": "Marcelina Davis",
     "first_name": "Marcelina",
     "last_name": "Davis",
-    "name": "Marcelina Davis",
     "profile_picture_url": "https://workoscdn.com/images/v1/123abc",
     "email": "marcelina.davis@example.com",
     "email_verified": true,

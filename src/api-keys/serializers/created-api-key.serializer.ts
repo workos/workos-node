@@ -2,27 +2,22 @@ import {
   CreatedApiKey,
   SerializedCreatedApiKey,
 } from '../interfaces/created-api-key.interface';
-import { deserializeOrganizationApiKeyWithValue } from './organization-api-key-with-value.serializer';
 
 export function deserializeCreatedApiKey(
   apiKey: SerializedCreatedApiKey,
 ): CreatedApiKey {
-  const model = deserializeOrganizationApiKeyWithValue({
-    ...apiKey,
-    expires_at: apiKey.expires_at ?? null,
-  });
-
   return {
-    object: model.object,
-    id: model.id,
-    owner: model.owner,
-    name: model.name,
-    obfuscatedValue: model.obfuscatedValue,
-    value: model.value,
-    lastUsedAt: apiKey.last_used_at,
-    expiresAt: apiKey.expires_at ?? null,
-    permissions: model.permissions,
-    createdAt: apiKey.created_at,
-    updatedAt: apiKey.updated_at,
+    object: apiKey.object,
+    id: apiKey.id,
+    owner: apiKey.owner,
+    name: apiKey.name,
+    obfuscatedValue: apiKey.obfuscated_value,
+    value: apiKey.value,
+    lastUsedAt:
+      apiKey.last_used_at != null ? new Date(apiKey.last_used_at) : null,
+    expiresAt: apiKey.expires_at != null ? new Date(apiKey.expires_at) : null,
+    permissions: apiKey.permissions,
+    createdAt: new Date(apiKey.created_at),
+    updatedAt: new Date(apiKey.updated_at),
   };
 }

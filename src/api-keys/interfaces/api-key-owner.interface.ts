@@ -2,12 +2,15 @@
 
 export interface ApiKeyOwner {
   /** The type of the API Key owner. */
-  type: 'organization';
+  type: 'organization' | 'user';
   /** Unique identifier of the API Key owner. */
   id: string;
+  /** Unique identifier of the organization the API Key can access. */
+  organizationId?: string;
 }
 
 export interface ApiKeyOwnerResponse {
-  type: 'organization';
+  type: 'organization' | 'user';
   id: string;
+  organization_id?: string;
 }

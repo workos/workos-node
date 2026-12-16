@@ -8,5 +8,6 @@ import type {
 export const serializeExpireApiKey = (
   model: ExpireApiKey,
 ): ExpireApiKeyResponse => ({
-  expires_at: model.expiresAt != null ? model.expiresAt.toISOString() : null,
+  expires_at:
+    model.expiresAt != null ? model.expiresAt.toISOString() : model.expiresAt,
 });

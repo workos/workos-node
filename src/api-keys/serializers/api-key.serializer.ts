@@ -1,24 +1,25 @@
-// @oagen-ignore-file — hand-maintained: preserves string timestamps on the published ApiKey shape.
+// @oagen-ignore-file
 import { ApiKey, SerializedApiKey } from '../interfaces/api-key.interface';
-import { deserializeApiKeyOwner } from './api-key-owner.serializer';
-import { deserializeOrganizationApiKey } from './organization-api-key.serializer';
 
 export function deserializeApiKey(apiKey: SerializedApiKey): ApiKey {
-  const model = deserializeOrganizationApiKey({
-    ...apiKey,
-    expires_at: apiKey.expires_at ?? null,
-  });
-
   return {
-    object: model.object,
-    id: model.id,
-    owner: deserializeApiKeyOwner(apiKey.owner),
-    name: model.name,
-    obfuscatedValue: model.obfuscatedValue,
-    lastUsedAt: apiKey.last_used_at,
-    expiresAt: apiKey.expires_at ?? null,
-    permissions: model.permissions,
-    createdAt: apiKey.created_at,
-    updatedAt: apiKey.updated_at,
+    object: apiKey.object,
+    id: apiKey.id,
+    owner:
+      apiKey.owner.type === 'user'
+        ? {
+            type: 'user',
+            id: apiKey.owner.id,
+            organizationId: apiKey.owner.organization_id,
+          }
+        : apiKey.owner,
+    name: apiKey.name,
+    obfuscatedValue: apiKey.obfuscated_value,
+    lastUsedAt:
+      apiKey.last_used_at != null ? new Date(apiKey.last_used_at) : null,
+    expiresAt: apiKey.expires_at != null ? new Date(apiKey.expires_at) : null,
+    permissions: apiKey.permissions,
+    createdAt: new Date(apiKey.created_at),
+    updatedAt: new Date(apiKey.updated_at),
   };
 }

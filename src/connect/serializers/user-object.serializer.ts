@@ -10,6 +10,5 @@ export const serializeUserObject = (model: UserObject): UserObjectResponse => ({
   email: model.email,
   first_name: model.firstName,
   last_name: model.lastName,
-  name: model.name,
   metadata: model.metadata,
 });

@@ -4,8 +4,11 @@ import type { ApiKey, SerializedApiKey } from './api-key.interface';
 
 export interface ApiKeyValidationResponse {
   apiKey: ApiKey | null;
+  /** The ID of the agent registration this API Key was issued for. Present only when the API Key is assigned to an agent registration. */
+  agentRegistrationId?: string;
 }
 
 export interface ApiKeyValidationResponseWire {
   api_key: SerializedApiKey | null;
+  agent_registration_id?: string;
 }

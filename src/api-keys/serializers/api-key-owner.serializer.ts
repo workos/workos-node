@@ -10,11 +10,5 @@ export const deserializeApiKeyOwner = (
 ): ApiKeyOwner => ({
   type: response.type,
   id: response.id,
-});
-
-export const serializeApiKeyOwner = (
-  model: ApiKeyOwner,
-): ApiKeyOwnerResponse => ({
-  type: model.type,
-  id: model.id,
+  organizationId: response.organization_id,
 });

@@ -10,4 +10,5 @@ export const deserializeApiKeyValidationResponse = (
   response: ApiKeyValidationResponseWire,
 ): ApiKeyValidationResponse => ({
   apiKey: response.api_key != null ? deserializeApiKey(response.api_key) : null,
+  agentRegistrationId: response.agent_registration_id,
 });
