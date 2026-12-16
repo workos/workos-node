@@ -179,32 +179,6 @@ describe('AuditLogs', () => {
       expectAuditLogSchema(result);
     });
 
-    it('forwards a caller-supplied idempotency key', async () => {
-      fetchOnce(auditLogSchemaFixture);
-
-      await workos.auditLogs.createSchema(
-        { actionName: 'test_actionName', targets: [{ type: 'test_type' }] },
-        { idempotencyKey: 'test-idempotency-key' },
-      );
-
-      expect(
-        (fetchHeaders() as Record<string, string>)['Idempotency-Key'],
-      ).toBe('test-idempotency-key');
-    });
-
-    it('auto-generates an idempotency key when none is supplied', async () => {
-      fetchOnce(auditLogSchemaFixture);
-
-      await workos.auditLogs.createSchema({
-        actionName: 'test_actionName',
-        targets: [{ type: 'test_type' }],
-      });
-
-      expect(
-        (fetchHeaders() as Record<string, string>)['Idempotency-Key'],
-      ).toEqual(expect.stringMatching(/^workos-node-/));
-    });
-
     it('throws when the API responds with an error', async () => {
       fetchOnce({ message: 'Bad Request' }, { status: 400 });
 
@@ -283,7 +257,7 @@ describe('AuditLogs', () => {
 
       expect(
         (fetchHeaders() as Record<string, string>)['Idempotency-Key'],
-      ).toEqual(expect.stringMatching(/^workos-node-/));
+      ).toEqual(expect.stringMatching(/^retry-/));
     });
 
     it('throws when the API responds with an error', async () => {

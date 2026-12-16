@@ -2,12 +2,12 @@
 
 import type { WorkOS } from '../workos';
 import { encodePathParameter } from '../common/utils/encode-path-parameter';
+import type { PaginationOptions } from '../common/interfaces/pagination-options.interface';
 import { AutoPaginatable } from '../common/utils/pagination';
 import { fetchAndDeserialize } from '../common/utils/fetch-and-deserialize';
 import type { PostOptions } from '../common/interfaces/post-options.interface';
 import type { GetOrganizationAuditLogsRetentionOptions } from './interfaces/get-organization-audit-logs-retention-options.interface';
 import type { UpdateOrganizationAuditLogsRetentionOptions } from './interfaces/update-organization-audit-logs-retention-options.interface';
-import type { ListActionsOptions } from './interfaces/list-actions-options.interface';
 import type { ListActionSchemasOptions } from './interfaces/list-action-schemas-options.interface';
 import type { CreateSchemaOptions } from './interfaces/create-schema-options.interface';
 import type { CreateEventOptions } from './interfaces/create-event-options.interface';
@@ -17,10 +17,6 @@ import type {
   AuditLogsRetention,
   AuditLogsRetentionResponse,
 } from './interfaces/audit-logs-retention.interface';
-import type {
-  AuditLogAction,
-  AuditLogActionResponse,
-} from './interfaces/audit-log-action.interface';
 import type {
   AuditLogSchema,
   AuditLogSchemaResponse,
@@ -37,11 +33,15 @@ import type { UpdateAuditLogsRetentionResponse } from './interfaces/update-audit
 import type { AuditLogSchemaInputResponse } from './interfaces/audit-log-schema-input.interface';
 import type { AuditLogEventIngestionResponse } from './interfaces/audit-log-event-ingestion.interface';
 import type { AuditLogExportCreationResponse } from './interfaces/audit-log-export-creation.interface';
+import type {
+  AuditLogAction,
+  AuditLogActionResponse,
+} from './interfaces/audit-log-action.interface';
 import { deserializeAuditLogsRetention } from './serializers/audit-logs-retention.serializer';
-import { deserializeAuditLogAction } from './serializers/audit-log-action.serializer';
 import { deserializeAuditLogSchema } from './serializers/audit-log-schema.serializer';
 import { deserializeAuditLogEventCreateResponse } from './serializers/audit-log-event-create-response.serializer';
 import { deserializeAuditLogExport } from './serializers/audit-log-export.serializer';
+import { deserializeAuditLogAction } from './serializers/audit-log-action.serializer';
 import { serializeUpdateAuditLogsRetention } from './serializers/update-audit-logs-retention.serializer';
 import { serializeAuditLogSchemaInput } from './serializers/audit-log-schema-input.serializer';
 import { serializeAuditLogEventIngestion } from './serializers/audit-log-event-ingestion.serializer';
@@ -75,7 +75,7 @@ export class AuditLogs {
    * Set Retention
    *
    * Set the event retention period for the given Organization.
-   * @param options - Object containing retentionPeriod.
+   * @param options - The request body.
    * @param options.id - Unique identifier of the Organization.
    * @example "org_01EHZNVPK3SFK441A1RGBFSHRT"
    * @param options.retentionPeriod - The period Audit Log events will be retained. Valid values are `1_MONTH` through `11_MONTHS` in one-month increments and `1_YEAR` through `10_YEARS` in one-year increments. Mutually exclusive with `retention_period_in_days`.
@@ -103,13 +103,13 @@ export class AuditLogs {
    *
    * Get a list of all Audit Log actions in the current environment.
    * @param options - Pagination and filter options.
-   * @returns {Promise<AutoPaginatable<AuditLogAction>>}
+   * @returns {Promise<AutoPaginatable<AuditLogAction, PaginationOptions>>}
    * @throws {NotFoundException} 404
    * @throws {UnprocessableEntityException} 422
    */
   async listActions(
-    options?: ListActionsOptions,
-  ): Promise<AutoPaginatable<AuditLogAction, ListActionsOptions>> {
+    options?: PaginationOptions,
+  ): Promise<AutoPaginatable<AuditLogAction, PaginationOptions>> {
     const paginationOptions = options;
     return new AutoPaginatable(
       await fetchAndDeserialize<AuditLogActionResponse, AuditLogAction>(
@@ -136,7 +136,7 @@ export class AuditLogs {
    * @param options - Pagination and filter options.
    * @param options.actionName - The name of the Audit Log action.
    * @example "user.logged_in"
-   * @returns {Promise<AutoPaginatable<AuditLogSchema>>}
+   * @returns {Promise<AutoPaginatable<AuditLogSchema, Omit<ListActionSchemasOptions, "actionName">>>}
    * @throws {NotFoundException} 404
    * @throws {UnprocessableEntityException} 422
    */
@@ -171,16 +171,17 @@ export class AuditLogs {
    * Create Schema
    *
    * Creates an Audit Log schema used to validate incoming Audit Log events, or returns the latest version if the submitted schema matches it. If the schema differs from the latest version, creates and returns a new version. If the action does not exist, creates the action and its first schema version.
-   * @param options - The request options.
+   * @param options - Object containing targets.
    * @param options.actionName - The name of the Audit Log action.
    * @example "user.logged_in"
+   * @param options.actor - The metadata schema for the actor.
+   * @param options.targets - The list of targets for the schema.
+   * @param options.metadata - Optional JSON schema for event metadata.
+   * @example {"type":"object","properties":{"transactionId":{"type":"string"}}}
    * @returns {Promise<AuditLogSchema>}
    * @throws {UnprocessableEntityException} 422
    */
-  async createSchema(
-    options: CreateSchemaOptions,
-    requestOptions: PostOptions = {},
-  ): Promise<AuditLogSchema> {
+  async createSchema(options: CreateSchemaOptions): Promise<AuditLogSchema> {
     const { actionName, ...payload } = options;
     const { data } = await this.workos.post<
       AuditLogSchemaResponse,
@@ -188,12 +189,6 @@ export class AuditLogs {
     >(
       `/audit_logs/actions/${encodePathParameter(actionName)}/schemas`,
       serializeAuditLogSchemaInput(payload),
-      {
-        ...requestOptions,
-        idempotencyKey:
-          requestOptions.idempotencyKey ??
-          `workos-node-${globalThis.crypto.randomUUID()}`,
-      },
     );
     return deserializeAuditLogSchema(data);
   }
@@ -206,8 +201,10 @@ export class AuditLogs {
    * This API supports idempotency which guarantees that performing the same operation multiple times will have the same result as if the operation were performed only once. This is handy in situations where you may need to retry a request due to a failure or prevent accidental duplicate requests from creating more than one resource.
    *
    * To achieve idempotency, you can add `Idempotency-Key` request header to a Create Event request with a unique string as the value. Each subsequent request matching this unique string will return the same response. We suggest using [v4 UUIDs](https://en.wikipedia.org/wiki/Universally_unique_identifier) for idempotency keys to avoid collisions.
-   * @param event - The audit log event to create.
-   * @param options - The request options.
+   * @param options - Object containing organizationId, event.
+   * @param options.organizationId - The unique ID of the Organization.
+   * @example "org_01EHWNCE74X7JSDV0X3SZ3KJNY"
+   * @param options.event - The audit log event to create.
    * @returns {Promise<AuditLogEventCreateResponse>}
    * @throws {BadRequestException} 400
    * @throws {NotFoundException} 404
@@ -224,9 +221,6 @@ export class AuditLogs {
       AuditLogEventIngestionResponse
     >('/audit_logs/events', serializeAuditLogEventIngestion(payload), {
       ...requestOptions,
-      idempotencyKey:
-        requestOptions.idempotencyKey ??
-        `workos-node-${globalThis.crypto.randomUUID()}`,
     });
     return deserializeAuditLogEventCreateResponse(data);
   }
