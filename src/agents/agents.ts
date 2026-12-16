@@ -115,9 +115,11 @@ export class Agents {
    * Validate an agent token
    *
    * Validates an agent access token: verifies its signature against the environment, that it was minted under this blueprint, and that the backing session is live (not revoked or expired, and — for delegated sessions — that the delegating user session has not ended). Returns the token claims and session metadata when valid; invalid tokens are reported as errors with stable codes.
-   * @param options - The request options.
+   * @param options - The agent access token to validate.
    * @param options.agentBlueprintId - The unique ID of the agent blueprint.
    * @example "agent_blueprint_01EHWNCE74X7JSDV0X3SZ3KJNY"
+   * @param options.agentAccessToken - The agent access token (a JWT) to validate.
+   * @example "eyJhbGciOiJSUzI1NiIsImtpZCI6..."
    * @returns {Promise<AgentTokenValidation>}
    * @throws {BadRequestException} 400
    * @throws {NotFoundException} 404
@@ -141,7 +143,7 @@ export class Agents {
    *
    * List the agent registrations in the environment of the API key used to authenticate the request, optionally filtered by organization or user.
    * @param options - Pagination and filter options.
-   * @returns {Promise<AutoPaginatable<AgentRegistration>>}
+   * @returns {Promise<AutoPaginatable<AgentRegistration, PaginationOptions>>}
    * @throws {UnauthorizedException} 401
    */
   async listRegistrations(

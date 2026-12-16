@@ -18,7 +18,7 @@ export interface AgentTokenValidation {
   /** The delegating user carried in the `act.sub` claim of the token, or `null` for autonomous sessions. */
   actingUserId: string | null;
   /** When the backing agent instance session expires. */
-  sessionExpiresAt: string;
+  sessionExpiresAt: Date;
 }
 
 export interface AgentTokenValidationResponse {

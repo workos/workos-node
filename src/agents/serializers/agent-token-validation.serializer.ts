@@ -16,5 +16,5 @@ export const deserializeAgentTokenValidation = (
   permissions: response.permissions,
   intent: response.intent ?? null,
   actingUserId: response.acting_user_id ?? null,
-  sessionExpiresAt: response.session_expires_at,
+  sessionExpiresAt: new Date(response.session_expires_at),
 });

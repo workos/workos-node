@@ -25,7 +25,9 @@ describe('AgentTokenValidationSerializer', () => {
     expect(deserialized.organizationId).toEqual(fixture.organization_id);
     expect(deserialized.intent).toEqual(fixture.intent);
     expect(deserialized.actingUserId).toEqual(fixture.acting_user_id);
-    expect(deserialized.sessionExpiresAt).toEqual(fixture.session_expires_at);
+    expect(deserialized.sessionExpiresAt.toISOString()).toEqual(
+      fixture.session_expires_at,
+    );
   });
 });
 

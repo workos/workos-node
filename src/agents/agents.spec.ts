@@ -58,7 +58,9 @@ describe('Agents', () => {
       expect(result.actingUserId).toBe(
         'userland_user_01EHWNCE74X7JSDV0X3SZ3KJNY',
       );
-      expect(result.sessionExpiresAt).toBe('2024-01-01T00:00:00.000Z');
+      expect(result.sessionExpiresAt.toISOString()).toBe(
+        '2024-01-01T00:00:00.000Z',
+      );
     });
 
     it('throws when the API responds with an error', async () => {
