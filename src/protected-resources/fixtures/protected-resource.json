@@ -1,0 +1,9 @@
+{
+  "object": "protected_resource",
+  "id": "protected_resource_01JZ8X4N2R7Q9M3K5T6V8W0Y1A",
+  "kind": "mcp",
+  "name": "Acme MCP Server",
+  "slug": "acme-mcp-server",
+  "created_at": "2026-01-15T12:00:00.000Z",
+  "updated_at": "2026-01-15T12:00:00.000Z"
+}

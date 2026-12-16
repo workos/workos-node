@@ -34,6 +34,7 @@ export type { DataIntegrationCredentials } from './pipes/interfaces/data-integra
 export * from './admin-portal/interfaces';
 export * from './radar/interfaces';
 export * from './roles/interfaces';
+export * from './protected-resources/interfaces';
 export * from './sso/interfaces';
 export * from './user-management/interfaces';
 export { CookieSession } from './user-management/session';

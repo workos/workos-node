@@ -31,6 +31,7 @@ import { Passwordless } from './passwordless/passwordless';
 import { Pipes } from './pipes/pipes';
 import { Radar } from './radar/radar';
 import { AdminPortal } from './admin-portal/admin-portal';
+import { ProtectedResources } from './protected-resources/protected-resources';
 import { SSO } from './sso/sso';
 import { Webhooks } from './webhooks/webhooks';
 import { MultiFactorAuth } from './multi-factor-auth/multi-factor-auth';
@@ -95,6 +96,7 @@ export class WorkOS {
   readonly pipes = new Pipes(this);
   readonly radar = new Radar(this);
   readonly adminPortal = new AdminPortal(this);
+  readonly protectedResources = new ProtectedResources(this);
   readonly sso = new SSO(this);
   readonly userManagement: UserManagement;
   readonly vault = new Vault(this);

@@ -1,0 +1,10 @@
+{
+  "name": "Acme MCP Server",
+  "kind": "mcp",
+  "permissions": [
+    {
+      "slug": "documents:read",
+      "kind": "rbac"
+    }
+  ]
+}

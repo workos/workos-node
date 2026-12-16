@@ -1,0 +1,8 @@
+{
+  "permissions": [
+    {
+      "slug": "documents:read",
+      "kind": "rbac"
+    }
+  ]
+}
