@@ -8,6 +8,11 @@ import type { DataIntegrationsListResponseDataConnectedAccountConnectionRole } f
 import type { DataIntegrationsListResponseDataConnectedAccountAuthMethod } from './data-integrations-list-response-data-connected-account-auth-method.interface';
 import type { DataIntegrationsListResponseDataConnectedAccountState } from './data-integrations-list-response-data-connected-account-state.interface';
 
+type ConnectedAccountWarning =
+  DataIntegrationsListResponseDataConnectedAccountWarning;
+type ConnectedAccountWarningResponse =
+  DataIntegrationsListResponseDataConnectedAccountWarningResponse;
+
 /** The user's compatibility [connected account](https://workos.com/docs/reference/pipes/connected-account) for this provider, or `null` when the compatibility slot is empty. This legacy field never selects a standard connection. */
 export interface DataIntegrationsListResponseDataConnectedAccount {
   /** Distinguishes the connected account object. */
@@ -48,6 +53,7 @@ export interface DataIntegrationsListResponseDataConnectedAccount {
   /**
    * Why WorkOS put the connection in its current `state`, or `null` when there is no WorkOS-recorded reason:
    * - `establishing_member_membership_ended`: The member who established this organization-owned connection is no longer an active member of the organization, so its credentials were cleared. An organization admin must provide new credentials.
+   * - `client_rejected`: The authorization server of an MCP server refused the connection's OAuth client while refreshing it, for example because the client was deleted. The user must reconnect.
    *
    * Additional values may be added; treat an unrecognized value as an unknown reason.
    */
@@ -57,7 +63,7 @@ export interface DataIntegrationsListResponseDataConnectedAccount {
   /** The timestamp when the connection was last updated. */
   updatedAt: Date;
   /** Non-blocking warnings about an explicitly supplied label. Only writes return it, and only when another connection already uses the label; reads omit it. */
-  warnings?: DataIntegrationsListResponseDataConnectedAccountWarning[];
+  warnings?: ConnectedAccountWarning[];
   /**
    * Use `user_id` instead.
    * @deprecated
@@ -84,6 +90,6 @@ export interface DataIntegrationsListResponseDataConnectedAccountResponse {
   state_reason?: 'establishing_member_membership_ended' | null;
   created_at: string;
   updated_at: string;
-  warnings?: DataIntegrationsListResponseDataConnectedAccountWarningResponse[];
+  warnings?: ConnectedAccountWarningResponse[];
   userland_user_id: string | null;
 }

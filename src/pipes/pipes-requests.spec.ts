@@ -479,7 +479,15 @@ describe('Pipes request contracts', () => {
   it.each(['listUserDataProviders', 'listOrganizationDataProviders'] as const)(
     '%s forwards plural opt-in and deserializes every connected account',
     async (method) => {
-      fetchOnce(providersFixture);
+      // The schema gives the single and plural fields different examples.
+      // Send the same account in both fields to compare the two deserializers.
+      const provider = providersFixture.data[0];
+      fetchOnce({
+        ...providersFixture,
+        data: [
+          { ...provider, connected_account: provider.connected_accounts[0] },
+        ],
+      });
       const result = await workos.pipes[method]({
         userId,
         organizationId,

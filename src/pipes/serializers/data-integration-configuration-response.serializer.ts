@@ -17,8 +17,8 @@ export const deserializeDataIntegrationConfigurationResponse = (
   enabled: response.enabled,
   scopes: response.scopes ?? null,
   config: response.config,
-  createdAt: response.created_at,
-  updatedAt: response.updated_at,
+  createdAt: new Date(response.created_at),
+  updatedAt: new Date(response.updated_at),
   credentials:
     response.credentials != null
       ? deserializeDataIntegrationCredentials(response.credentials)
