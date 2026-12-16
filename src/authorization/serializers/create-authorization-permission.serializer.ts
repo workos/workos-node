@@ -10,6 +10,6 @@ export const serializeCreateAuthorizationPermission = (
 ): CreateAuthorizationPermissionResponse => ({
   slug: model.slug,
   name: model.name,
-  description: model.description ?? null,
+  description: model.description,
   resource_type_slug: model.resourceTypeSlug,
 });

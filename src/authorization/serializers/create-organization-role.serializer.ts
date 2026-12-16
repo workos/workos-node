@@ -10,6 +10,6 @@ export const serializeCreateOrganizationRole = (
 ): CreateOrganizationRoleResponse => ({
   slug: model.slug,
   name: model.name,
-  description: model.description ?? null,
+  description: model.description,
   resource_type_slug: model.resourceTypeSlug,
 });

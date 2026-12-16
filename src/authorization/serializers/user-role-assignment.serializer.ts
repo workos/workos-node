@@ -4,8 +4,9 @@ import type {
   UserRoleAssignment,
   UserRoleAssignmentResponse,
 } from '../interfaces/user-role-assignment.interface';
-import { deserializeSlimRole } from './slim-role.serializer';
+import { deserializeSlimRole } from '../../directory-sync/serializers/slim-role.serializer';
 import { deserializeUserRoleAssignmentResource } from './user-role-assignment-resource.serializer';
+import { deserializeUserRoleAssignmentSource } from './user-role-assignment-source.serializer';
 
 export const deserializeUserRoleAssignment = (
   response: UserRoleAssignmentResponse,
@@ -15,6 +16,7 @@ export const deserializeUserRoleAssignment = (
   organizationMembershipId: response.organization_membership_id,
   role: deserializeSlimRole(response.role),
   resource: deserializeUserRoleAssignmentResource(response.resource),
+  source: deserializeUserRoleAssignmentSource(response.source),
   createdAt: new Date(response.created_at),
   updatedAt: new Date(response.updated_at),
 });

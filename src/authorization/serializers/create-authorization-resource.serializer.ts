@@ -10,10 +10,10 @@ export const serializeCreateAuthorizationResource = (
 ): CreateAuthorizationResourceResponse => ({
   external_id: model.externalId,
   name: model.name,
-  description: model.description ?? null,
+  description: model.description,
   resource_type_slug: model.resourceTypeSlug,
   organization_id: model.organizationId,
-  parent_resource_id: model.parentResourceId ?? null,
+  parent_resource_id: model.parentResourceId,
   parent_resource_external_id: model.parentResourceExternalId,
   parent_resource_type_slug: model.parentResourceTypeSlug,
 });

@@ -8,6 +8,6 @@ import type {
 export const serializeCreateRole = (model: CreateRole): CreateRoleResponse => ({
   slug: model.slug,
   name: model.name,
-  description: model.description ?? null,
+  description: model.description,
   resource_type_slug: model.resourceTypeSlug,
 });

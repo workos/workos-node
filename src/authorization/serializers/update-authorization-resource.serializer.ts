@@ -9,7 +9,7 @@ export const serializeUpdateAuthorizationResource = (
   model: UpdateAuthorizationResource,
 ): UpdateAuthorizationResourceResponse => ({
   name: model.name,
-  description: model.description ?? null,
+  description: model.description,
   parent_resource_id: model.parentResourceId,
   parent_resource_external_id: model.parentResourceExternalId,
   parent_resource_type_slug: model.parentResourceTypeSlug,

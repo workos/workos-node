@@ -10,20 +10,31 @@ import {
 } from '../common/utils/test-utils';
 import { WorkOS } from '../workos';
 
+import listGroupRoleAssignmentFixture from './fixtures/list-group-role-assignment.json';
+import groupRoleAssignmentFixture from './fixtures/group-role-assignment.json';
+import groupRoleAssignmentListFixture from './fixtures/group-role-assignment-list.json';
 import authorizationCheckFixture from './fixtures/authorization-check.json';
 import listAuthorizationResourceFixture from './fixtures/list-authorization-resource.json';
 import listAuthorizationPermissionFixture from './fixtures/list-authorization-permission.json';
 import listUserRoleAssignmentFixture from './fixtures/list-user-role-assignment.json';
-import roleAssignmentFixture from '../common/fixtures/role-assignment.json';
+import roleAssignmentFixture from './fixtures/role-assignment.json';
 import roleListFixture from '../roles/fixtures/role-list.json';
-import organizationRoleFixture from '../common/fixtures/organization-role.json';
+import organizationRoleFixture from './fixtures/organization-role.json';
 import authorizationResourceFixture from './fixtures/authorization-resource.json';
 import listUserOrganizationMembershipBaseListDataFixture from './fixtures/list-user-organization-membership-base-list-data.json';
-import environmentRoleFixture from '../common/fixtures/environment-role.json';
+import environmentRoleFixture from './fixtures/environment-role.json';
 import permissionFixture from './fixtures/permission.json';
 import authorizationPermissionFixture from './fixtures/authorization-permission.json';
 
 const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+
+function expectGroupRoleAssignment(result: any) {
+  expect(result.object).toBe('group_role_assignment');
+  expect(result.id).toBe('gra_01HXYZ123456789ABCDEFGH');
+  expect(result.groupId).toBe('group_01HXYZ123456789ABCDEFGHIJ');
+  expect(result.createdAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+  expect(result.updatedAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+}
 
 function expectAuthorizationResource(result: any) {
   expect(result.object).toBe('authorization_resource');
@@ -59,6 +70,223 @@ function expectRoleList(result: any) {
 describe('Authorization', () => {
   beforeEach(() => fetch.resetMocks());
 
+  describe('listGroupRoleAssignments', () => {
+    it('returns paginated results', async () => {
+      fetchOnce(listGroupRoleAssignmentFixture);
+
+      const { data, listMetadata } =
+        await workos.authorization.listGroupRoleAssignments({
+          groupId: 'test_groupId',
+          order: 'desc',
+        });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/authorization/groups/test_groupId/role_assignments',
+      );
+      expect(fetchSearchParams()).toHaveProperty('order');
+      expect(Array.isArray(data)).toBe(true);
+      expect(listMetadata).toBeDefined();
+      expect(data.length).toBeGreaterThan(0);
+      expectGroupRoleAssignment(data[0]);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.listGroupRoleAssignments({
+          groupId: 'test_groupId',
+          order: 'desc',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('createGroupRoleAssignment', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(groupRoleAssignmentFixture);
+
+      const result = await workos.authorization.createGroupRoleAssignment({
+        groupId: 'test_groupId',
+        roleSlug: 'test_role_slug',
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/authorization/groups/test_groupId/role_assignments',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({ role_slug: 'test_role_slug' }),
+      );
+      expectGroupRoleAssignment(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.createGroupRoleAssignment({
+          groupId: 'test_groupId',
+          roleSlug: 'test_role_slug',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('updateGroupRoleAssignments', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(groupRoleAssignmentListFixture);
+
+      const result = await workos.authorization.updateGroupRoleAssignments({
+        groupId: 'test_groupId',
+        roleAssignments: [{ roleSlug: 'test_role_slug' }],
+      });
+
+      expect(fetchMethod()).toBe('PUT');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/authorization/groups/test_groupId/role_assignments',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          role_assignments: [{ role_slug: 'test_role_slug' }],
+        }),
+      );
+      expect(result.object).toBe('list');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.updateGroupRoleAssignments({
+          groupId: 'test_groupId',
+          roleAssignments: [{ roleSlug: 'test_role_slug' }],
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('patchGroupRoleAssignments', () => {
+    it('sends the request', async () => {
+      fetchOnce({});
+
+      await workos.authorization.patchGroupRoleAssignments({
+        groupId: 'test_groupId',
+        add: [{ roleSlug: 'test_role_slug' }],
+        remove: [{ roleSlug: 'test_role_slug' }],
+      });
+
+      expect(fetchMethod()).toBe('PATCH');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/authorization/groups/test_groupId/role_assignments',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          add: [{ role_slug: 'test_role_slug' }],
+          remove: [{ role_slug: 'test_role_slug' }],
+        }),
+      );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.patchGroupRoleAssignments({
+          groupId: 'test_groupId',
+          add: [{ roleSlug: 'test_role_slug' }],
+          remove: [{ roleSlug: 'test_role_slug' }],
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('deleteGroupRoleAssignments', () => {
+    it('sends a DELETE request', async () => {
+      fetchOnce({}, { status: 204 });
+
+      await workos.authorization.deleteGroupRoleAssignments({
+        groupId: 'test_groupId',
+        roleSlug: 'test_role_slug',
+      });
+
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/authorization/groups/test_groupId/role_assignments',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({ role_slug: 'test_role_slug' }),
+      );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.deleteGroupRoleAssignments({
+          groupId: 'test_groupId',
+          roleSlug: 'test_role_slug',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('getGroupRoleAssignment', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(groupRoleAssignmentFixture);
+
+      const result = await workos.authorization.getGroupRoleAssignment({
+        groupId: 'test_groupId',
+        roleAssignmentId: 'test_roleAssignmentId',
+      });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/authorization/groups/test_groupId/role_assignments/test_roleAssignmentId',
+      );
+      expectGroupRoleAssignment(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.getGroupRoleAssignment({
+          groupId: 'test_groupId',
+          roleAssignmentId: 'test_roleAssignmentId',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('deleteGroupRoleAssignment', () => {
+    it('sends a DELETE request', async () => {
+      fetchOnce({}, { status: 204 });
+
+      await workos.authorization.deleteGroupRoleAssignment({
+        groupId: 'test_groupId',
+        roleAssignmentId: 'test_roleAssignmentId',
+      });
+
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/authorization/groups/test_groupId/role_assignments/test_roleAssignmentId',
+      );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.deleteGroupRoleAssignment({
+          groupId: 'test_groupId',
+          roleAssignmentId: 'test_roleAssignmentId',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
   describe('check', () => {
     it('sends the correct request and returns result', async () => {
       fetchOnce(authorizationCheckFixture);
@@ -76,6 +304,17 @@ describe('Authorization', () => {
         expect.objectContaining({ permission_slug: 'test_permission_slug' }),
       );
       expect(result.authorized).toBe(true);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.check({
+          organizationMembershipId: 'test_organizationMembershipId',
+          permissionSlug: 'test_permission_slug',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -103,6 +342,21 @@ describe('Authorization', () => {
       expect(data.length).toBeGreaterThan(0);
       expectAuthorizationResource(data[0]);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.listResourcesForMembership({
+          organizationMembershipId: 'test_organizationMembershipId',
+          order: 'desc',
+          permissionSlug: 'project:read',
+          parentResourceId: 'authz_resource_01XYZ789',
+          parentResourceTypeSlug: 'project',
+          parentResourceExternalId: 'external_project_123',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('listEffectivePermissions', () => {
@@ -124,6 +378,18 @@ describe('Authorization', () => {
       expect(Array.isArray(data)).toBe(true);
       expect(listMetadata).toBeDefined();
       expect(data.length).toBeGreaterThan(0);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.listEffectivePermissions({
+          organizationMembershipId: 'test_organizationMembershipId',
+          resourceId: 'test_resourceId',
+          order: 'desc',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -147,6 +413,19 @@ describe('Authorization', () => {
       expect(Array.isArray(data)).toBe(true);
       expect(listMetadata).toBeDefined();
       expect(data.length).toBeGreaterThan(0);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.listEffectivePermissionsByExternalId({
+          organizationMembershipId: 'test_organizationMembershipId',
+          resourceTypeSlug: 'test_resourceTypeSlug',
+          externalId: 'test_externalId',
+          order: 'desc',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -172,6 +451,20 @@ describe('Authorization', () => {
       expect(listMetadata).toBeDefined();
       expect(data.length).toBeGreaterThan(0);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.listRoleAssignments({
+          organizationMembershipId: 'test_organizationMembershipId',
+          order: 'desc',
+          resourceId: 'authz_resource_01HXYZ123456789ABCDEFGH',
+          resourceExternalId: 'project-ext-456',
+          resourceTypeSlug: 'project',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('assignRole', () => {
@@ -192,6 +485,52 @@ describe('Authorization', () => {
       );
       expect(result).toBeDefined();
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.assignRole({
+          organizationMembershipId: 'test_organizationMembershipId',
+          roleSlug: 'test_role_slug',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('updateRoleAssignments', () => {
+    it('sends the request', async () => {
+      fetchOnce({});
+
+      await workos.authorization.updateRoleAssignments({
+        organizationMembershipId: 'test_organizationMembershipId',
+        add: [{ roleSlug: 'test_role_slug' }],
+        remove: [{ roleSlug: 'test_role_slug' }],
+      });
+
+      expect(fetchMethod()).toBe('PATCH');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/authorization/organization_memberships/test_organizationMembershipId/role_assignments',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          add: [{ role_slug: 'test_role_slug' }],
+          remove: [{ role_slug: 'test_role_slug' }],
+        }),
+      );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.updateRoleAssignments({
+          organizationMembershipId: 'test_organizationMembershipId',
+          add: [{ roleSlug: 'test_role_slug' }],
+          remove: [{ roleSlug: 'test_role_slug' }],
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('removeRole', () => {
@@ -211,6 +550,17 @@ describe('Authorization', () => {
         expect.objectContaining({ role_slug: 'test_role_slug' }),
       );
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.removeRole({
+          organizationMembershipId: 'test_organizationMembershipId',
+          roleSlug: 'test_role_slug',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('removeRoleAssignment', () => {
@@ -227,6 +577,17 @@ describe('Authorization', () => {
         '/authorization/organization_memberships/test_organizationMembershipId/role_assignments/test_roleAssignmentId',
       );
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.removeRoleAssignment({
+          organizationMembershipId: 'test_organizationMembershipId',
+          roleAssignmentId: 'test_roleAssignmentId',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('listOrganizationRoles', () => {
@@ -242,6 +603,16 @@ describe('Authorization', () => {
         '/authorization/organizations/test_organizationId/roles',
       );
       expectRoleList(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.listOrganizationRoles({
+          organizationId: 'test_organizationId',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -261,6 +632,17 @@ describe('Authorization', () => {
       expect(fetchBody()).toEqual(expect.objectContaining({ name: 'Test' }));
       expect(result).toBeDefined();
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.createOrganizationRole({
+          organizationId: 'test_organizationId',
+          name: 'Test',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('getOrganizationRole', () => {
@@ -277,6 +659,17 @@ describe('Authorization', () => {
         '/authorization/organizations/test_organizationId/roles/test_slug',
       );
       expect(result).toBeDefined();
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.getOrganizationRole({
+          organizationId: 'test_organizationId',
+          slug: 'test_slug',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -297,6 +690,18 @@ describe('Authorization', () => {
       expect(fetchBody()).toEqual(expect.objectContaining({ name: 'Test' }));
       expect(result).toBeDefined();
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.updateOrganizationRole({
+          organizationId: 'test_organizationId',
+          slug: 'test_slug',
+          name: 'Test',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('deleteOrganizationRole', () => {
@@ -312,6 +717,17 @@ describe('Authorization', () => {
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/authorization/organizations/test_organizationId/roles/test_slug',
       );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.deleteOrganizationRole({
+          organizationId: 'test_organizationId',
+          slug: 'test_slug',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -334,6 +750,18 @@ describe('Authorization', () => {
       );
       expect(result).toBeDefined();
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.addOrganizationRolePermission({
+          organizationId: 'test_organizationId',
+          roleSlug: 'test_slug',
+          slug: 'test_slug',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('setOrganizationRolePermissions', () => {
@@ -355,22 +783,48 @@ describe('Authorization', () => {
       );
       expect(result).toBeDefined();
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.setOrganizationRolePermissions({
+          organizationId: 'test_organizationId',
+          slug: 'test_slug',
+          permissions: ['test_permissions'],
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('removeOrganizationRolePermission', () => {
-    it('sends a DELETE request', async () => {
-      fetchOnce({}, { status: 204 });
+    it('returns the expected result', async () => {
+      fetchOnce(organizationRoleFixture);
 
-      await workos.authorization.removeOrganizationRolePermission({
-        organizationId: 'test_organizationId',
-        slug: 'test_slug',
-        permissionSlug: 'test_permissionSlug',
-      });
+      const result =
+        await workos.authorization.removeOrganizationRolePermission({
+          organizationId: 'test_organizationId',
+          slug: 'test_slug',
+          permissionSlug: 'test_permissionSlug',
+        });
 
       expect(fetchMethod()).toBe('DELETE');
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/authorization/organizations/test_organizationId/roles/test_slug/permissions/test_permissionSlug',
       );
+      expect(result).toBeDefined();
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.removeOrganizationRolePermission({
+          organizationId: 'test_organizationId',
+          slug: 'test_slug',
+          permissionSlug: 'test_permissionSlug',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -389,6 +843,18 @@ describe('Authorization', () => {
         '/authorization/organizations/test_organizationId/resources/test_resourceTypeSlug/test_externalId',
       );
       expectAuthorizationResource(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.getResourceByExternalId({
+          organizationId: 'test_organizationId',
+          resourceTypeSlug: 'test_resourceTypeSlug',
+          externalId: 'test_externalId',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -416,6 +882,20 @@ describe('Authorization', () => {
       );
       expectAuthorizationResource(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.updateResourceByExternalId({
+          organizationId: 'test_organizationId',
+          resourceTypeSlug: 'test_resourceTypeSlug',
+          externalId: 'test_externalId',
+          name: 'Test',
+          parentResourceId: 'parent_resource_id_01234',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('deleteResourceByExternalId', () => {
@@ -433,6 +913,19 @@ describe('Authorization', () => {
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/authorization/organizations/test_organizationId/resources/test_resourceTypeSlug/test_externalId',
       );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.deleteResourceByExternalId({
+          organizationId: 'test_organizationId',
+          resourceTypeSlug: 'test_resourceTypeSlug',
+          externalId: 'test_externalId',
+          cascadeDelete: false,
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -459,6 +952,21 @@ describe('Authorization', () => {
       expect(listMetadata).toBeDefined();
       expect(data.length).toBeGreaterThan(0);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.listMembershipsForResourceByExternalId({
+          organizationId: 'test_organizationId',
+          resourceTypeSlug: 'test_resourceTypeSlug',
+          externalId: 'test_externalId',
+          order: 'desc',
+          permissionSlug: 'project:read',
+          assignment: 'direct',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('listResourceRoleAssignments', () => {
@@ -482,6 +990,20 @@ describe('Authorization', () => {
       expect(Array.isArray(data)).toBe(true);
       expect(listMetadata).toBeDefined();
       expect(data.length).toBeGreaterThan(0);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.listResourceRoleAssignments({
+          organizationId: 'test_organizationId',
+          resourceTypeSlug: 'test_resourceTypeSlug',
+          externalId: 'test_externalId',
+          order: 'desc',
+          roleSlug: 'editor',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -508,6 +1030,22 @@ describe('Authorization', () => {
       expect(listMetadata).toBeDefined();
       expect(data.length).toBeGreaterThan(0);
       expectAuthorizationResource(data[0]);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.listResources({
+          order: 'desc',
+          organizationId: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+          resourceTypeSlug: 'project',
+          resourceExternalId: 'my-project-123',
+          parentResourceId: 'authz_resource_01HXYZ123456789ABCDEFGHIJ',
+          parentResourceTypeSlug: 'workspace',
+          parentExternalId: 'ext-workspace-123',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -536,6 +1074,19 @@ describe('Authorization', () => {
       );
       expectAuthorizationResource(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.createResource({
+          externalId: 'external_id_01234',
+          name: 'Test',
+          resourceTypeSlug: 'test_resource_type_slug',
+          organizationId: 'organization_id_01234',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('getResource', () => {
@@ -551,6 +1102,14 @@ describe('Authorization', () => {
         '/authorization/resources/test_resourceId',
       );
       expectAuthorizationResource(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.getResource({ resourceId: 'test_resourceId' }),
+      ).rejects.toThrow();
     });
   });
 
@@ -576,6 +1135,18 @@ describe('Authorization', () => {
       );
       expectAuthorizationResource(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.updateResource({
+          resourceId: 'test_resourceId',
+          name: 'Test',
+          parentResourceId: 'parent_resource_id_01234',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('deleteResource', () => {
@@ -591,6 +1162,17 @@ describe('Authorization', () => {
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/authorization/resources/test_resourceId',
       );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.deleteResource({
+          resourceId: 'test_resourceId',
+          cascadeDelete: false,
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -615,6 +1197,19 @@ describe('Authorization', () => {
       expect(listMetadata).toBeDefined();
       expect(data.length).toBeGreaterThan(0);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.listMembershipsForResource({
+          resourceId: 'test_resourceId',
+          order: 'desc',
+          permissionSlug: 'document:edit',
+          assignment: 'direct',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('listRoleAssignmentsForResource', () => {
@@ -637,6 +1232,18 @@ describe('Authorization', () => {
       expect(listMetadata).toBeDefined();
       expect(data.length).toBeGreaterThan(0);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.listRoleAssignmentsForResource({
+          resourceId: 'test_resourceId',
+          order: 'desc',
+          roleSlug: 'editor',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('listEnvironmentRoles', () => {
@@ -648,6 +1255,14 @@ describe('Authorization', () => {
       expect(fetchMethod()).toBe('GET');
       expect(new URL(String(fetchURL())).pathname).toBe('/authorization/roles');
       expectRoleList(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.listEnvironmentRoles(),
+      ).rejects.toThrow();
     });
   });
 
@@ -667,6 +1282,17 @@ describe('Authorization', () => {
       );
       expect(result).toBeDefined();
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.createEnvironmentRole({
+          slug: 'test_slug',
+          name: 'Test',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('getEnvironmentRole', () => {
@@ -682,6 +1308,14 @@ describe('Authorization', () => {
         '/authorization/roles/test_slug',
       );
       expect(result).toBeDefined();
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.getEnvironmentRole({ slug: 'test_slug' }),
+      ).rejects.toThrow();
     });
   });
 
@@ -700,6 +1334,17 @@ describe('Authorization', () => {
       );
       expect(fetchBody()).toEqual(expect.objectContaining({ name: 'Test' }));
       expect(result).toBeDefined();
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.updateEnvironmentRole({
+          slug: 'test_slug',
+          name: 'Test',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -721,6 +1366,17 @@ describe('Authorization', () => {
       );
       expect(result).toBeDefined();
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.addEnvironmentRolePermission({
+          roleSlug: 'test_slug',
+          slug: 'test_slug',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('setEnvironmentRolePermissions', () => {
@@ -741,6 +1397,17 @@ describe('Authorization', () => {
       );
       expect(result).toBeDefined();
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.setEnvironmentRolePermissions({
+          slug: 'test_slug',
+          permissions: ['test_permissions'],
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('listPermissions', () => {
@@ -759,6 +1426,14 @@ describe('Authorization', () => {
       expect(Array.isArray(data)).toBe(true);
       expect(listMetadata).toBeDefined();
       expect(data.length).toBeGreaterThan(0);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.listPermissions({ order: 'desc' }),
+      ).rejects.toThrow();
     });
   });
 
@@ -788,6 +1463,17 @@ describe('Authorization', () => {
       expect(result.createdAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
       expect(result.updatedAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.createPermission({
+          slug: 'test_slug',
+          name: 'Test',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('getPermission', () => {
@@ -803,6 +1489,14 @@ describe('Authorization', () => {
         '/authorization/permissions/test_slug',
       );
       expectAuthorizationPermission(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.getPermission({ slug: 'test_slug' }),
+      ).rejects.toThrow();
     });
   });
 
@@ -822,6 +1516,17 @@ describe('Authorization', () => {
       expect(fetchBody()).toEqual(expect.objectContaining({ name: 'Test' }));
       expectAuthorizationPermission(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.updatePermission({
+          slug: 'test_slug',
+          name: 'Test',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('deletePermission', () => {
@@ -834,6 +1539,14 @@ describe('Authorization', () => {
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/authorization/permissions/test_slug',
       );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.authorization.deletePermission({ slug: 'test_slug' }),
+      ).rejects.toThrow();
     });
   });
 });

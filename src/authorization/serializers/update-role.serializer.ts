@@ -7,5 +7,5 @@ import type {
 
 export const serializeUpdateRole = (model: UpdateRole): UpdateRoleResponse => ({
   name: model.name,
-  description: model.description ?? null,
+  description: model.description,
 });

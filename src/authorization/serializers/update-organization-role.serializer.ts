@@ -9,5 +9,5 @@ export const serializeUpdateOrganizationRole = (
   model: UpdateOrganizationRole,
 ): UpdateOrganizationRoleResponse => ({
   name: model.name,
-  description: model.description ?? null,
+  description: model.description,
 });

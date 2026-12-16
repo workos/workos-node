@@ -14,6 +14,8 @@ export interface RadarStandaloneAssessRequest {
   authMethod: RadarStandaloneAssessRequestAuthMethod;
   /** The action being performed. */
   action: RadarStandaloneAssessRequestAction;
+  /** An optional Radar signals ID for the request. */
+  signalsId?: string;
 }
 
 export interface RadarStandaloneAssessRequestResponse {
@@ -22,4 +24,5 @@ export interface RadarStandaloneAssessRequestResponse {
   email: string;
   auth_method: RadarStandaloneAssessRequestAuthMethod;
   action: RadarStandaloneAssessRequestAction;
+  signals_id?: string;
 }
