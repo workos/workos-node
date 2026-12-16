@@ -2,8 +2,8 @@
 
 export enum OrganizationDomainState {
   Failed = 'failed',
-  LegacyVerified = 'legacy_verified',
   Pending = 'pending',
   Unverified = 'unverified',
   Verified = 'verified',
+  LegacyVerified = 'legacy_verified',
 }

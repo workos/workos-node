@@ -46,6 +46,17 @@ describe('OrganizationDomains', () => {
       );
       expectOrganizationDomain(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizationDomains.createOrganizationDomain({
+          domain: 'test_domain',
+          organizationId: 'organization_id_01234',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('getOrganizationDomain', () => {
@@ -62,6 +73,14 @@ describe('OrganizationDomains', () => {
       );
       expectOrganizationDomain(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizationDomains.getOrganizationDomain({ id: 'test_id' }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('deleteOrganizationDomain', () => {
@@ -76,6 +95,14 @@ describe('OrganizationDomains', () => {
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/organization_domains/test_id',
       );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizationDomains.deleteOrganizationDomain({ id: 'test_id' }),
+      ).rejects.toThrow();
     });
   });
 
@@ -92,6 +119,14 @@ describe('OrganizationDomains', () => {
         '/organization_domains/test_id/verify',
       );
       expectOrganizationDomain(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.organizationDomains.verifyOrganizationDomain({ id: 'test_id' }),
+      ).rejects.toThrow();
     });
   });
 });
