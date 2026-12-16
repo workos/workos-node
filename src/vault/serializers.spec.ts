@@ -6,6 +6,8 @@ import { deserializeCreateDataKeyResponse } from './serializers/create-data-key-
 import { serializeCreateObjectRequest } from './serializers/create-object-request.serializer';
 import { serializeDecryptRequest } from './serializers/decrypt-request.serializer';
 import { deserializeDecryptResponse } from './serializers/decrypt-response.serializer';
+import { deserializeDeleteObjectResponse } from './serializers/delete-object-response.serializer';
+import { deserializeDeleteVaultKeyResponse } from './serializers/delete-vault-key-response.serializer';
 import { deserializeVaultObject } from './serializers/vault-object.serializer';
 import { deserializeObjectMetadata } from './serializers/object-metadata.serializer';
 import { deserializeObjectSummary } from './serializers/object-summary.serializer';
@@ -13,12 +15,21 @@ import { deserializeObjectVersion } from './serializers/object-version.serialize
 import { deserializeObjectWithoutValue } from './serializers/object-without-value.serializer';
 import { serializeRekeyRequest } from './serializers/rekey-request.serializer';
 import { serializeUpdateObjectRequest } from './serializers/update-object-request.serializer';
+import { serializeUpdateVaultKeyRequest } from './serializers/update-vault-key-request.serializer';
+import { deserializeUpdateVaultKeyResponse } from './serializers/update-vault-key-response.serializer';
+import { deserializeVaultKey } from './serializers/vault-key.serializer';
+import { serializeVaultKeyMetadataRequest } from './serializers/vault-key-metadata-request.serializer';
+import { deserializeVaultKeyMetadataResponse } from './serializers/vault-key-metadata-response.serializer';
+import { deserializeVaultKeyRotation } from './serializers/vault-key-rotation.serializer';
+import { deserializeVaultKeySummary } from './serializers/vault-key-summary.serializer';
 import type { ActorResponse } from './interfaces/actor.interface';
 import type { CreateDataKeyRequestResponse } from './interfaces/create-data-key-request.interface';
 import type { CreateDataKeyResponseWire } from './interfaces/create-data-key-response.interface';
 import type { CreateObjectRequestResponse } from './interfaces/create-object-request.interface';
 import type { DecryptRequestResponse } from './interfaces/decrypt-request.interface';
 import type { DecryptResponseWire } from './interfaces/decrypt-response.interface';
+import type { DeleteObjectResponseWire } from './interfaces/delete-object-response.interface';
+import type { DeleteVaultKeyResponseWire } from './interfaces/delete-vault-key-response.interface';
 import type { VaultObjectResponse } from './interfaces/vault-object.interface';
 import type { ObjectMetadataResponse } from './interfaces/object-metadata.interface';
 import type { ObjectSummaryResponse } from './interfaces/object-summary.interface';
@@ -26,12 +37,21 @@ import type { ObjectVersionResponse } from './interfaces/object-version.interfac
 import type { ObjectWithoutValueResponse } from './interfaces/object-without-value.interface';
 import type { RekeyRequestResponse } from './interfaces/rekey-request.interface';
 import type { UpdateObjectRequestResponse } from './interfaces/update-object-request.interface';
+import type { UpdateVaultKeyRequestResponse } from './interfaces/update-vault-key-request.interface';
+import type { UpdateVaultKeyResponseWire } from './interfaces/update-vault-key-response.interface';
+import type { VaultKeyResponse } from './interfaces/vault-key.interface';
+import type { VaultKeyMetadataRequestResponse } from './interfaces/vault-key-metadata-request.interface';
+import type { VaultKeyMetadataResponseWire } from './interfaces/vault-key-metadata-response.interface';
+import type { VaultKeyRotationResponse } from './interfaces/vault-key-rotation.interface';
+import type { VaultKeySummaryResponse } from './interfaces/vault-key-summary.interface';
 import actorFixture from './fixtures/actor.json';
 import createDataKeyRequestFixture from './fixtures/create-data-key-request.json';
 import createDataKeyResponseFixture from './fixtures/create-data-key-response.json';
 import createObjectRequestFixture from './fixtures/create-object-request.json';
 import decryptRequestFixture from './fixtures/decrypt-request.json';
 import decryptResponseFixture from './fixtures/decrypt-response.json';
+import deleteObjectResponseFixture from './fixtures/delete-object-response.json';
+import deleteVaultKeyResponseFixture from './fixtures/delete-vault-key-response.json';
 import vaultObjectFixture from './fixtures/vault-object.json';
 import objectMetadataFixture from './fixtures/object-metadata.json';
 import objectSummaryFixture from './fixtures/object-summary.json';
@@ -39,20 +59,31 @@ import objectVersionFixture from './fixtures/object-version.json';
 import objectWithoutValueFixture from './fixtures/object-without-value.json';
 import rekeyRequestFixture from './fixtures/rekey-request.json';
 import updateObjectRequestFixture from './fixtures/update-object-request.json';
+import updateVaultKeyRequestFixture from './fixtures/update-vault-key-request.json';
+import updateVaultKeyResponseFixture from './fixtures/update-vault-key-response.json';
+import vaultKeyFixture from './fixtures/vault-key.json';
+import vaultKeyMetadataRequestFixture from './fixtures/vault-key-metadata-request.json';
+import vaultKeyMetadataResponseFixture from './fixtures/vault-key-metadata-response.json';
+import vaultKeyRotationFixture from './fixtures/vault-key-rotation.json';
+import vaultKeySummaryFixture from './fixtures/vault-key-summary.json';
 
 describe('ActorSerializer', () => {
   it('deserializes correctly', () => {
     const fixture = actorFixture as ActorResponse;
     const deserialized = deserializeActor(fixture);
-    expect(deserialized).toBeDefined();
+    expect(deserialized.id).toEqual(fixture.id);
+    expect(deserialized.name).toEqual(fixture.name);
   });
 });
 
 describe('CreateDataKeyRequestSerializer', () => {
   it('serializes correctly', () => {
     const fixture = createDataKeyRequestFixture as CreateDataKeyRequestResponse;
-    const serialized = serializeCreateDataKeyRequest(fixture as any);
-    expect(serialized).toBeDefined();
+    const model = {
+      context: fixture.context,
+    };
+    const serialized = serializeCreateDataKeyRequest(model as any);
+    expect(serialized).toEqual(expect.objectContaining(fixture));
   });
 });
 
@@ -60,23 +91,34 @@ describe('CreateDataKeyResponseSerializer', () => {
   it('deserializes correctly', () => {
     const fixture = createDataKeyResponseFixture as CreateDataKeyResponseWire;
     const deserialized = deserializeCreateDataKeyResponse(fixture);
-    expect(deserialized).toBeDefined();
+    expect(deserialized.context).toEqual(fixture.context);
+    expect(deserialized.dataKey).toEqual(fixture.data_key);
+    expect(deserialized.encryptedKeys).toEqual(fixture.encrypted_keys);
+    expect(deserialized.id).toEqual(fixture.id);
   });
 });
 
 describe('CreateObjectRequestSerializer', () => {
   it('serializes correctly', () => {
     const fixture = createObjectRequestFixture as CreateObjectRequestResponse;
-    const serialized = serializeCreateObjectRequest(fixture as any);
-    expect(serialized).toBeDefined();
+    const model = {
+      keyContext: fixture.key_context,
+      name: fixture.name,
+      value: fixture.value,
+    };
+    const serialized = serializeCreateObjectRequest(model as any);
+    expect(serialized).toEqual(expect.objectContaining(fixture));
   });
 });
 
 describe('DecryptRequestSerializer', () => {
   it('serializes correctly', () => {
     const fixture = decryptRequestFixture as DecryptRequestResponse;
-    const serialized = serializeDecryptRequest(fixture as any);
-    expect(serialized).toBeDefined();
+    const model = {
+      keys: fixture.keys,
+    };
+    const serialized = serializeDecryptRequest(model as any);
+    expect(serialized).toEqual(expect.objectContaining(fixture));
   });
 });
 
@@ -84,7 +126,28 @@ describe('DecryptResponseSerializer', () => {
   it('deserializes correctly', () => {
     const fixture = decryptResponseFixture as DecryptResponseWire;
     const deserialized = deserializeDecryptResponse(fixture);
-    expect(deserialized).toBeDefined();
+    expect(deserialized.dataKey).toEqual(fixture.data_key);
+    expect(deserialized.id).toEqual(fixture.id);
+  });
+});
+
+describe('DeleteObjectResponseSerializer', () => {
+  it('deserializes correctly', () => {
+    const fixture = deleteObjectResponseFixture as DeleteObjectResponseWire;
+    const deserialized = deserializeDeleteObjectResponse(fixture);
+    expect(deserialized.name).toEqual(fixture.name);
+    expect(deserialized.success).toEqual(fixture.success);
+  });
+});
+
+describe('DeleteVaultKeyResponseSerializer', () => {
+  it('deserializes correctly', () => {
+    const fixture = deleteVaultKeyResponseFixture as DeleteVaultKeyResponseWire;
+    const deserialized = deserializeDeleteVaultKeyResponse(fixture);
+    expect(deserialized.scheduledDeletion.toISOString()).toEqual(
+      fixture.scheduled_deletion,
+    );
+    expect(deserialized.success).toEqual(fixture.success);
   });
 });
 
@@ -92,7 +155,9 @@ describe('VaultObjectSerializer', () => {
   it('deserializes correctly', () => {
     const fixture = vaultObjectFixture as VaultObjectResponse;
     const deserialized = deserializeVaultObject(fixture);
-    expect(deserialized).toBeDefined();
+    expect(deserialized.id).toEqual(fixture.id);
+    expect(deserialized.name).toEqual(fixture.name);
+    expect(deserialized.value).toEqual(fixture.value);
   });
 });
 
@@ -100,7 +165,11 @@ describe('ObjectMetadataSerializer', () => {
   it('deserializes correctly', () => {
     const fixture = objectMetadataFixture as ObjectMetadataResponse;
     const deserialized = deserializeObjectMetadata(fixture);
-    expect(deserialized).toBeDefined();
+    expect(deserialized.context).toEqual(fixture.context);
+    expect(deserialized.environmentId).toEqual(fixture.environment_id);
+    expect(deserialized.id).toEqual(fixture.id);
+    expect(deserialized.keyId).toEqual(fixture.key_id);
+    expect(deserialized.updatedAt.toISOString()).toEqual(fixture.updated_at);
   });
 });
 
@@ -108,7 +177,8 @@ describe('ObjectSummarySerializer', () => {
   it('deserializes correctly', () => {
     const fixture = objectSummaryFixture as ObjectSummaryResponse;
     const deserialized = deserializeObjectSummary(fixture);
-    expect(deserialized).toBeDefined();
+    expect(deserialized.id).toEqual(fixture.id);
+    expect(deserialized.name).toEqual(fixture.name);
   });
 });
 
@@ -116,7 +186,11 @@ describe('ObjectVersionSerializer', () => {
   it('deserializes correctly', () => {
     const fixture = objectVersionFixture as ObjectVersionResponse;
     const deserialized = deserializeObjectVersion(fixture);
-    expect(deserialized).toBeDefined();
+    expect(deserialized.createdAt.toISOString()).toEqual(fixture.created_at);
+    expect(deserialized.currentVersion).toEqual(fixture.current_version);
+    expect(deserialized.etag).toEqual(fixture.etag);
+    expect(deserialized.id).toEqual(fixture.id);
+    expect(deserialized.size).toEqual(fixture.size);
   });
 });
 
@@ -124,22 +198,107 @@ describe('ObjectWithoutValueSerializer', () => {
   it('deserializes correctly', () => {
     const fixture = objectWithoutValueFixture as ObjectWithoutValueResponse;
     const deserialized = deserializeObjectWithoutValue(fixture);
-    expect(deserialized).toBeDefined();
+    expect(deserialized.id).toEqual(fixture.id);
+    expect(deserialized.name).toEqual(fixture.name);
   });
 });
 
 describe('RekeyRequestSerializer', () => {
   it('serializes correctly', () => {
     const fixture = rekeyRequestFixture as RekeyRequestResponse;
-    const serialized = serializeRekeyRequest(fixture as any);
-    expect(serialized).toBeDefined();
+    const model = {
+      context: fixture.context,
+      encryptedKeys: fixture.encrypted_keys,
+    };
+    const serialized = serializeRekeyRequest(model as any);
+    expect(serialized).toEqual(expect.objectContaining(fixture));
   });
 });
 
 describe('UpdateObjectRequestSerializer', () => {
   it('serializes correctly', () => {
     const fixture = updateObjectRequestFixture as UpdateObjectRequestResponse;
-    const serialized = serializeUpdateObjectRequest(fixture as any);
-    expect(serialized).toBeDefined();
+    const model = {
+      value: fixture.value,
+      versionCheck: fixture.version_check,
+    };
+    const serialized = serializeUpdateObjectRequest(model as any);
+    expect(serialized).toEqual(expect.objectContaining(fixture));
+  });
+});
+
+describe('UpdateVaultKeyRequestSerializer', () => {
+  it('serializes correctly', () => {
+    const fixture =
+      updateVaultKeyRequestFixture as UpdateVaultKeyRequestResponse;
+    const model = {
+      rotationPeriod: fixture.rotation_period,
+    };
+    const serialized = serializeUpdateVaultKeyRequest(model as any);
+    expect(serialized).toEqual(expect.objectContaining(fixture));
+  });
+});
+
+describe('UpdateVaultKeyResponseSerializer', () => {
+  it('deserializes correctly', () => {
+    const fixture = updateVaultKeyResponseFixture as UpdateVaultKeyResponseWire;
+    const deserialized = deserializeUpdateVaultKeyResponse(fixture);
+    expect(deserialized.success).toEqual(fixture.success);
+  });
+});
+
+describe('VaultKeySerializer', () => {
+  it('deserializes correctly', () => {
+    const fixture = vaultKeyFixture as VaultKeyResponse;
+    const deserialized = deserializeVaultKey(fixture);
+    expect(deserialized.context).toEqual(fixture.context);
+    expect(deserialized.createdAt.toISOString()).toEqual(fixture.created_at);
+    expect(deserialized.id).toEqual(fixture.id);
+    expect(deserialized.provider).toEqual(fixture.provider);
+    expect(deserialized.ready).toEqual(fixture.ready);
+    expect(deserialized.state).toEqual(fixture.state);
+  });
+});
+
+describe('VaultKeyMetadataRequestSerializer', () => {
+  it('serializes correctly', () => {
+    const fixture =
+      vaultKeyMetadataRequestFixture as VaultKeyMetadataRequestResponse;
+    const model = {
+      keyContext: fixture.key_context,
+    };
+    const serialized = serializeVaultKeyMetadataRequest(model as any);
+    expect(serialized).toEqual(expect.objectContaining(fixture));
+  });
+});
+
+describe('VaultKeyMetadataResponseSerializer', () => {
+  it('deserializes correctly', () => {
+    const fixture =
+      vaultKeyMetadataResponseFixture as VaultKeyMetadataResponseWire;
+    const deserialized = deserializeVaultKeyMetadataResponse(fixture);
+    expect(deserialized).toBeDefined();
+    expect(Object.keys(deserialized.additionalProperties ?? {})).toEqual(
+      Object.keys(fixture),
+    );
+  });
+});
+
+describe('VaultKeyRotationSerializer', () => {
+  it('deserializes correctly', () => {
+    const fixture = vaultKeyRotationFixture as VaultKeyRotationResponse;
+    const deserialized = deserializeVaultKeyRotation(fixture);
+    expect(deserialized.enabled).toEqual(fixture.enabled);
+  });
+});
+
+describe('VaultKeySummarySerializer', () => {
+  it('deserializes correctly', () => {
+    const fixture = vaultKeySummaryFixture as VaultKeySummaryResponse;
+    const deserialized = deserializeVaultKeySummary(fixture);
+    expect(deserialized.context).toEqual(fixture.context);
+    expect(deserialized.createdAt.toISOString()).toEqual(fixture.created_at);
+    expect(deserialized.id).toEqual(fixture.id);
+    expect(deserialized.provider).toEqual(fixture.provider);
   });
 });

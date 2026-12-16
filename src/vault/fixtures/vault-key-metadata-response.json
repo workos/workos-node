@@ -1,0 +1,21 @@
+{
+  "key": {
+    "context": {
+      "organization_id": "org_01K8ZYT4AWJ6XP0E0S8CTBHE3P"
+    },
+    "created_at": "2024-06-15T10:30:00.000Z",
+    "description": null,
+    "id": "bf65e326-43a0-4b20-88c4-07ff3de5434c",
+    "key_rotation": {
+      "enabled": true,
+      "next_rotation": "2025-06-15T10:30:00.000Z",
+      "rotation_period": 365
+    },
+    "provider": "wos_vault",
+    "ready": true,
+    "rotations": ["2025-06-15T10:30:00.000Z"],
+    "scheduled_deletion": null,
+    "state": "enabled",
+    "type": "AES-256-GCM"
+  }
+}

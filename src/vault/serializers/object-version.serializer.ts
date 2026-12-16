@@ -10,7 +10,7 @@ export const deserializeObjectVersion = (
 ): ObjectVersion => ({
   createdAt: new Date(response.created_at),
   currentVersion: response.current_version,
-  etag: response.etag ?? '',
+  etag: response.etag,
   id: response.id,
-  size: response.size ?? 0,
+  size: response.size,
 });
