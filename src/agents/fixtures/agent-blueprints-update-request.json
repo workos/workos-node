@@ -1,0 +1,29 @@
+{
+  "name": "Prospecting Agent",
+  "description": "Finds and qualifies sales prospects.",
+  "permissions_enforcement": "rbac",
+  "allowed_auth_methods": ["api_key", "mcp", "ema"],
+  "revoke_existing_grants": false,
+  "permissions": [
+    {
+      "slug": "crm:read",
+      "instance_types": ["delegated", "autonomous"]
+    },
+    {
+      "slug": "email:send",
+      "instance_types": ["delegated"]
+    }
+  ],
+  "invocable_by": {
+    "role_slugs": ["manager"],
+    "organization_ids": ["org_01EHWNCE74X7JSDV0X3SZ3KJNY"]
+  },
+  "invocable_as": {
+    "instance_types": ["delegated", "autonomous"]
+  },
+  "session_settings": {
+    "max_age_seconds": 3600,
+    "access_token_ttl_seconds": 300,
+    "refresh_token_ttl_seconds": 3600
+  }
+}

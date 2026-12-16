@@ -1,0 +1,30 @@
+{
+  "id": "agent_reg_01EHWNCE74X7JSDV0X3SZ3KJNY",
+  "status": "unverified",
+  "user_code": "BCDF-GHJK",
+  "organizations": [
+    {
+      "id": "org_01EHWNCE74X7JSDV0X3SZ3KJNY",
+      "name": "Acme Corp"
+    }
+  ],
+  "agent_client": {
+    "id": "app_01EHWNCE74X7JSDV0X3SZ3KJNY",
+    "name": "Gift Assistant"
+  },
+  "resource": {
+    "uri": "https://mcp.example.com/mcp"
+  },
+  "organization": {
+    "id": "org_01EHWNCE74X7JSDV0X3SZ3KJNY",
+    "name": "Acme Corp"
+  },
+  "agent_profiles": [
+    {
+      "id": "agent_blueprint_01EHWNCE74X7JSDV0X3SZ3KJNY",
+      "name": "Personal Shopper",
+      "permissions_enforcement": "rbac",
+      "permissions": ["gifts:read", "gifts:claim"]
+    }
+  ]
+}
