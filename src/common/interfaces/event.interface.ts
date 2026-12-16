@@ -1,4 +1,30 @@
 import {
+  AgentBlueprintDeletedEventData,
+  AgentBlueprintDeletedEventResponseData,
+  AgentBlueprintEventData,
+  AgentBlueprintEventResponseData,
+  AgentInstanceSessionCreatedEventData,
+  AgentInstanceSessionCreatedEventResponseData,
+  AgentInstanceSessionEventData,
+  AgentInstanceSessionEventResponseData,
+  AgentRegistrationClaimAttemptCreatedEventData,
+  AgentRegistrationClaimAttemptCreatedEventResponseData,
+  AgentRegistrationClaimCompletedEventData,
+  AgentRegistrationClaimCompletedEventResponseData,
+  AgentRegistrationCreatedEventData,
+  AgentRegistrationCreatedEventResponseData,
+  AgentRegistrationCredentialIssuedEventData,
+  AgentRegistrationCredentialIssuedEventResponseData,
+  AgentRegistrationLifecycleEventData,
+  AgentRegistrationLifecycleEventResponseData,
+  AgentRegistrationOrganizationSwitchedEventData,
+  AgentRegistrationOrganizationSwitchedEventResponseData,
+} from '../../agents/interfaces/agent-event.interface';
+import {
+  AgentInstance,
+  SerializedAgentInstance,
+} from '../../agents/interfaces/agent-instance.interface';
+import {
   DirectoryUser,
   DirectoryUserResponse,
   DirectoryGroup,
@@ -53,10 +79,51 @@ import {
 } from '../../user-management/interfaces/authentication-radar-risk-detected-event.interface';
 import { ApiKey, SerializedApiKey } from '../../api-keys/interfaces';
 import {
+  ApiKeyUpdatedEventData,
+  SerializedApiKeyUpdatedEventData,
+} from '../../api-keys/interfaces/api-key-event.interface';
+import {
+  ActionAuthenticationDeniedEventData,
+  ActionAuthenticationDeniedEventResponseData,
+  ActionUserRegistrationDeniedEventData,
+  ActionUserRegistrationDeniedEventResponseData,
+} from '../../actions/interfaces/action-event.interface';
+import {
+  ConnectionSamlCertificateRenewalRequiredEventData,
+  ConnectionSamlCertificateRenewalRequiredEventResponseData,
+  ConnectionSamlCertificateRenewedEventData,
+  ConnectionSamlCertificateRenewedEventResponseData,
+} from '../../sso/interfaces/connection-event.interface';
+import {
+  DirectoryToken,
+  DirectoryTokenResponse,
+} from '../../directory-sync/interfaces/directory-token.interface';
+import {
+  RadarChallengeCreatedEventData,
+  RadarChallengeCreatedEventResponseData,
+} from '../../radar/interfaces/radar-event.interface';
+import {
+  ResourceExportEventData,
+  ResourceExportEventResponseData,
+} from './resource-export-event.interface';
+import {
+  WaitlistUserEventData,
+  WaitlistUserEventResponseData,
+} from '../../user-management/interfaces/waitlist-user-event.interface';
+import {
   FeatureFlag,
   FeatureFlagResponse,
+  FlagRule,
+  FlagRuleResponse,
+  FlagTargetResource,
+  FlagTargetResourceResponse,
 } from '../../feature-flags/interfaces';
 import { Group, GroupResponse } from '../../groups/interfaces';
+import {
+  ConnectedAccountAuthMethod,
+  ConnectedAccountConnectionRole,
+  ConnectedAccountState,
+} from '../../pipes/interfaces';
 import {
   VaultDataCreatedEventData,
   VaultDataCreatedEventResponseData,
@@ -78,11 +145,17 @@ import {
   VaultDekDecryptedEventResponseData,
   VaultByokKeyVerificationCompletedEventData,
   VaultByokKeyVerificationCompletedEventResponseData,
+  VaultByokKeyDeletedEventData,
+  VaultByokKeyDeletedEventResponseData,
+  VaultDekRekeyedEventData,
+  VaultDekRekeyedEventResponseData,
+  VaultKekDeletedEventData,
+  VaultKekDeletedEventResponseData,
 } from '../../vault/interfaces/vault-event.interface';
 
 export interface EventBase {
   id: string;
-  createdAt: string;
+  createdAt: Date;
   context: Record<string, unknown> | undefined;
 }
 
@@ -90,6 +163,166 @@ interface EventResponseBase {
   id: string;
   created_at: string;
   context?: Record<string, unknown>;
+}
+
+export interface AgentBlueprintCreatedEvent extends EventBase {
+  event: 'agent.blueprint.created';
+  data: AgentBlueprintEventData;
+}
+
+export interface AgentBlueprintCreatedEventResponse extends EventResponseBase {
+  event: 'agent.blueprint.created';
+  data: AgentBlueprintEventResponseData;
+}
+
+export interface AgentBlueprintDeletedEvent extends EventBase {
+  event: 'agent.blueprint.deleted';
+  data: AgentBlueprintDeletedEventData;
+}
+
+export interface AgentBlueprintDeletedEventResponse extends EventResponseBase {
+  event: 'agent.blueprint.deleted';
+  data: AgentBlueprintDeletedEventResponseData;
+}
+
+export interface AgentBlueprintUpdatedEvent extends EventBase {
+  event: 'agent.blueprint.updated';
+  data: AgentBlueprintEventData;
+}
+
+export interface AgentBlueprintUpdatedEventResponse extends EventResponseBase {
+  event: 'agent.blueprint.updated';
+  data: AgentBlueprintEventResponseData;
+}
+
+export interface AgentInstanceCreatedEvent extends EventBase {
+  event: 'agent.instance.created';
+  data: AgentInstance;
+}
+
+export interface AgentInstanceCreatedEventResponse extends EventResponseBase {
+  event: 'agent.instance.created';
+  data: SerializedAgentInstance;
+}
+
+export interface AgentInstanceDeletedEvent extends EventBase {
+  event: 'agent.instance.deleted';
+  data: AgentInstance;
+}
+
+export interface AgentInstanceDeletedEventResponse extends EventResponseBase {
+  event: 'agent.instance.deleted';
+  data: SerializedAgentInstance;
+}
+
+export interface AgentInstanceSessionCreatedEvent extends EventBase {
+  event: 'agent.instance.session.created';
+  data: AgentInstanceSessionCreatedEventData;
+}
+
+export interface AgentInstanceSessionCreatedEventResponse extends EventResponseBase {
+  event: 'agent.instance.session.created';
+  data: AgentInstanceSessionCreatedEventResponseData;
+}
+
+export interface AgentInstanceSessionRevokedEvent extends EventBase {
+  event: 'agent.instance.session.revoked';
+  data: AgentInstanceSessionEventData;
+}
+
+export interface AgentInstanceSessionRevokedEventResponse extends EventResponseBase {
+  event: 'agent.instance.session.revoked';
+  data: AgentInstanceSessionEventResponseData;
+}
+
+export interface AgentRegistrationCreatedEvent extends EventBase {
+  event: 'agent.registration.created';
+  data: AgentRegistrationCreatedEventData;
+}
+
+export interface AgentRegistrationCreatedEventResponse extends EventResponseBase {
+  event: 'agent.registration.created';
+  data: AgentRegistrationCreatedEventResponseData;
+}
+
+export interface AgentRegistrationClaimAttemptCreatedEvent extends EventBase {
+  event: 'agent.registration.claim.attempt.created';
+  data: AgentRegistrationClaimAttemptCreatedEventData;
+}
+
+export interface AgentRegistrationClaimAttemptCreatedEventResponse extends EventResponseBase {
+  event: 'agent.registration.claim.attempt.created';
+  data: AgentRegistrationClaimAttemptCreatedEventResponseData;
+}
+
+export interface AgentRegistrationClaimCompletedEvent extends EventBase {
+  event: 'agent.registration.claim.completed';
+  data: AgentRegistrationClaimCompletedEventData;
+}
+
+export interface AgentRegistrationClaimCompletedEventResponse extends EventResponseBase {
+  event: 'agent.registration.claim.completed';
+  data: AgentRegistrationClaimCompletedEventResponseData;
+}
+
+export interface AgentRegistrationCredentialIssuedEvent extends EventBase {
+  event: 'agent.registration.credential.issued';
+  data: AgentRegistrationCredentialIssuedEventData;
+}
+
+export interface AgentRegistrationCredentialIssuedEventResponse extends EventResponseBase {
+  event: 'agent.registration.credential.issued';
+  data: AgentRegistrationCredentialIssuedEventResponseData;
+}
+
+export interface AgentRegistrationOrganizationSwitchedEvent extends EventBase {
+  event: 'agent.registration.organization.switched';
+  data: AgentRegistrationOrganizationSwitchedEventData;
+}
+
+export interface AgentRegistrationOrganizationSwitchedEventResponse extends EventResponseBase {
+  event: 'agent.registration.organization.switched';
+  data: AgentRegistrationOrganizationSwitchedEventResponseData;
+}
+
+export interface AgentRegistrationRefreshedEvent extends EventBase {
+  event: 'agent.registration.refreshed';
+  data: AgentRegistrationLifecycleEventData;
+}
+
+export interface AgentRegistrationRefreshedEventResponse extends EventResponseBase {
+  event: 'agent.registration.refreshed';
+  data: AgentRegistrationLifecycleEventResponseData;
+}
+
+export interface AgentRegistrationExpiredEvent extends EventBase {
+  event: 'agent.registration.expired';
+  data: AgentRegistrationLifecycleEventData;
+}
+
+export interface AgentRegistrationExpiredEventResponse extends EventResponseBase {
+  event: 'agent.registration.expired';
+  data: AgentRegistrationLifecycleEventResponseData;
+}
+
+export interface AgentRegistrationRevokedEvent extends EventBase {
+  event: 'agent.registration.revoked';
+  data: AgentRegistrationLifecycleEventData;
+}
+
+export interface AgentRegistrationRevokedEventResponse extends EventResponseBase {
+  event: 'agent.registration.revoked';
+  data: AgentRegistrationLifecycleEventResponseData;
+}
+
+export interface AgentRegistrationDeletedEvent extends EventBase {
+  event: 'agent.registration.deleted';
+  data: AgentRegistrationLifecycleEventData;
+}
+
+export interface AgentRegistrationDeletedEventResponse extends EventResponseBase {
+  event: 'agent.registration.deleted';
+  data: AgentRegistrationLifecycleEventResponseData;
 }
 
 export interface AuthenticationEmailVerificationSucceededEvent extends EventBase {
@@ -717,6 +950,172 @@ export interface ApiKeyRevokedEventResponse extends EventResponseBase {
   data: SerializedApiKey;
 }
 
+export type FeatureFlagEventData = Omit<FeatureFlag, 'description'> & {
+  environmentId: string;
+  description: string | null;
+  owner: {
+    email: string;
+    firstName: string | null;
+    lastName: string | null;
+  } | null;
+};
+
+export type FeatureFlagEventResponseData = Omit<
+  FeatureFlagResponse,
+  'description'
+> & {
+  environment_id: string;
+  description: string | null;
+  owner: {
+    email: string;
+    first_name: string | null;
+    last_name: string | null;
+  } | null;
+};
+
+export type FeatureFlagActor = {
+  id: string;
+  source: 'api' | 'dashboard' | 'admin_portal' | 'system';
+  name: string | null;
+};
+
+export type FeatureFlagContext = { clientId: string; actor: FeatureFlagActor };
+export type FeatureFlagContextResponse = {
+  client_id: string;
+  actor: FeatureFlagActor;
+};
+export type FeatureFlagRuleContext = {
+  clientId: string;
+  actor?: FeatureFlagActor;
+};
+export type FeatureFlagRuleContextResponse = {
+  client_id: string;
+  actor?: FeatureFlagActor;
+};
+export type FeatureFlagRuleUpdatedContext = FeatureFlagRuleContext & {
+  previousAttributes?: { data?: Partial<Pick<FlagRule, 'value'>> };
+};
+export type FeatureFlagRuleUpdatedContextResponse =
+  FeatureFlagRuleContextResponse & {
+    previous_attributes?: { data?: Partial<Pick<FlagRuleResponse, 'value'>> };
+  };
+export type FeatureFlagUpdatedContext = FeatureFlagContext & {
+  previousAttributes?: {
+    data?: Partial<
+      Pick<
+        FeatureFlagEventData,
+        'name' | 'description' | 'tags' | 'owner' | 'enabled' | 'defaultValue'
+      >
+    >;
+  };
+};
+export type FeatureFlagUpdatedContextResponse = FeatureFlagContextResponse & {
+  previous_attributes?: {
+    data?: Partial<
+      Pick<
+        FeatureFlagEventResponseData,
+        'name' | 'description' | 'tags' | 'owner' | 'enabled' | 'default_value'
+      >
+    >;
+  };
+};
+
+export interface FeatureFlagsFlagCreatedEvent extends EventBase {
+  event: 'feature_flags.flag.created';
+  data: FeatureFlagEventData;
+  context: FeatureFlagContext;
+}
+
+export interface FeatureFlagsFlagCreatedEventResponse extends EventResponseBase {
+  event: 'feature_flags.flag.created';
+  data: FeatureFlagEventResponseData;
+  context: FeatureFlagContextResponse;
+}
+
+export interface FeatureFlagsFlagUpdatedEvent extends EventBase {
+  event: 'feature_flags.flag.updated';
+  data: FeatureFlagEventData;
+  context: FeatureFlagUpdatedContext;
+}
+
+export interface FeatureFlagsFlagUpdatedEventResponse extends EventResponseBase {
+  event: 'feature_flags.flag.updated';
+  data: FeatureFlagEventResponseData;
+  context: FeatureFlagUpdatedContextResponse;
+}
+
+export interface FeatureFlagsFlagDeletedEvent extends EventBase {
+  event: 'feature_flags.flag.deleted';
+  data: FeatureFlagEventData;
+  context: FeatureFlagContext;
+}
+
+export interface FeatureFlagsFlagDeletedEventResponse extends EventResponseBase {
+  event: 'feature_flags.flag.deleted';
+  data: FeatureFlagEventResponseData;
+  context: FeatureFlagContextResponse;
+}
+
+export interface FeatureFlagsFlagRuleCreatedEvent extends EventBase {
+  event: 'feature_flags.flag_rule.created';
+  data: FlagRule;
+  context: FeatureFlagRuleContext;
+}
+
+export interface FeatureFlagsFlagRuleCreatedEventResponse extends EventResponseBase {
+  event: 'feature_flags.flag_rule.created';
+  data: FlagRuleResponse;
+  context: FeatureFlagRuleContextResponse;
+}
+
+export interface FeatureFlagsFlagRuleUpdatedEvent extends EventBase {
+  event: 'feature_flags.flag_rule.updated';
+  data: FlagRule;
+  context: FeatureFlagRuleUpdatedContext;
+}
+
+export interface FeatureFlagsFlagRuleUpdatedEventResponse extends EventResponseBase {
+  event: 'feature_flags.flag_rule.updated';
+  data: FlagRuleResponse;
+  context: FeatureFlagRuleUpdatedContextResponse;
+}
+
+export interface FeatureFlagsFlagRuleDeletedEvent extends EventBase {
+  event: 'feature_flags.flag_rule.deleted';
+  data: FlagRule;
+  context: FeatureFlagRuleContext;
+}
+
+export interface FeatureFlagsFlagRuleDeletedEventResponse extends EventResponseBase {
+  event: 'feature_flags.flag_rule.deleted';
+  data: FlagRuleResponse;
+  context: FeatureFlagRuleContextResponse;
+}
+
+export interface FeatureFlagsFlagTargetCreatedEvent extends EventBase {
+  event: 'feature_flags.flag_target.created';
+  data: FlagTargetResource;
+  context: FeatureFlagContext;
+}
+
+export interface FeatureFlagsFlagTargetCreatedEventResponse extends EventResponseBase {
+  event: 'feature_flags.flag_target.created';
+  data: FlagTargetResourceResponse;
+  context: FeatureFlagContextResponse;
+}
+
+export interface FeatureFlagsFlagTargetDeletedEvent extends EventBase {
+  event: 'feature_flags.flag_target.deleted';
+  data: FlagTargetResource;
+  context: FeatureFlagContext;
+}
+
+export interface FeatureFlagsFlagTargetDeletedEventResponse extends EventResponseBase {
+  event: 'feature_flags.flag_target.deleted';
+  data: FlagTargetResourceResponse;
+  context: FeatureFlagContextResponse;
+}
+
 export interface FlagCreatedEvent extends EventBase {
   event: 'flag.created';
   data: FeatureFlag;
@@ -815,6 +1214,116 @@ export interface GroupMemberRemovedEvent extends EventBase {
 export interface GroupMemberRemovedEventResponse extends EventResponseBase {
   event: 'group.member_removed';
   data: GroupMemberEventResponseData;
+}
+
+export type PipesConnectedAccountState = ConnectedAccountState | 'disconnected';
+
+export interface PipesConnectedAccount {
+  object: 'connected_account';
+  id: string;
+  connectionRole?: ConnectedAccountConnectionRole;
+  accountIdentifier?: string | null;
+  accountDisplayName?: string | null;
+  dataIntegrationId: string;
+  providerSlug: string;
+  userId: string | null;
+  organizationId: string | null;
+  scopes: string[];
+  authMethod?: ConnectedAccountAuthMethod;
+  apiKeyLast4?: string | null;
+  state: PipesConnectedAccountState;
+  establishedByUserId?: string | null;
+  stateReason?: 'establishing_member_membership_ended' | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface PipesConnectedAccountResponse {
+  object: 'connected_account';
+  id: string;
+  connection_role?: ConnectedAccountConnectionRole;
+  account_identifier?: string | null;
+  account_display_name?: string | null;
+  data_integration_id: string;
+  provider_slug: string;
+  user_id: string | null;
+  organization_id: string | null;
+  scopes: string[];
+  auth_method?: ConnectedAccountAuthMethod;
+  api_key_last_4?: string | null;
+  state: PipesConnectedAccountState;
+  established_by_user_id?: string | null;
+  state_reason?: 'establishing_member_membership_ended' | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PipesConnectionFailed {
+  object: 'connection_failed';
+  dataIntegrationId: string;
+  providerSlug: string;
+  userId: string | null;
+  organizationId: string | null;
+  accountIdentifier?: string | null;
+  errorCode: string;
+  errorReason: string | null;
+  providerError: string | null;
+  providerErrorDescription: string | null;
+  createdAt: Date;
+}
+
+export interface PipesConnectionFailedResponse {
+  object: 'connection_failed';
+  data_integration_id: string;
+  provider_slug: string;
+  user_id: string | null;
+  organization_id: string | null;
+  account_identifier?: string | null;
+  error_code: string;
+  error_reason: string | null;
+  provider_error: string | null;
+  provider_error_description: string | null;
+  created_at: string;
+}
+
+export interface PipesConnectedAccountConnectedEvent extends EventBase {
+  event: 'pipes.connected_account.connected';
+  data: PipesConnectedAccount;
+}
+
+export interface PipesConnectedAccountConnectedEventResponse extends EventResponseBase {
+  event: 'pipes.connected_account.connected';
+  data: PipesConnectedAccountResponse;
+}
+
+export interface PipesConnectedAccountConnectionFailedEvent extends EventBase {
+  event: 'pipes.connected_account.connection_failed';
+  data: PipesConnectionFailed;
+}
+
+export interface PipesConnectedAccountConnectionFailedEventResponse extends EventResponseBase {
+  event: 'pipes.connected_account.connection_failed';
+  data: PipesConnectionFailedResponse;
+}
+
+export interface PipesConnectedAccountDisconnectedEvent extends EventBase {
+  event: 'pipes.connected_account.disconnected';
+  data: PipesConnectedAccount;
+}
+
+export interface PipesConnectedAccountDisconnectedEventResponse extends EventResponseBase {
+  event: 'pipes.connected_account.disconnected';
+  data: PipesConnectedAccountResponse;
+}
+
+export interface PipesConnectedAccountReauthorizationNeededEvent extends EventBase {
+  event: 'pipes.connected_account.reauthorization_needed';
+  data: PipesConnectedAccount;
+}
+
+export interface PipesConnectedAccountReauthorizationNeededEventResponse extends EventResponseBase {
+  event: 'pipes.connected_account.reauthorization_needed';
+  data: PipesConnectedAccountResponse;
 }
 
 export interface VaultDataCreatedEvent extends EventBase {
@@ -917,12 +1426,333 @@ export interface VaultByokKeyVerificationCompletedEventResponse extends EventRes
   data: VaultByokKeyVerificationCompletedEventResponseData;
 }
 
-export interface UnknownEvent extends EventBase {
-  event: string;
-  data: Record<string, unknown>;
+export interface ActionAuthenticationDeniedEvent extends EventBase {
+  event: 'action.authentication.denied';
+  data: ActionAuthenticationDeniedEventData;
 }
 
-export type Event =
+export interface ActionAuthenticationDeniedEventResponse extends EventResponseBase {
+  event: 'action.authentication.denied';
+  data: ActionAuthenticationDeniedEventResponseData;
+}
+
+export interface ActionUserRegistrationDeniedEvent extends EventBase {
+  event: 'action.user_registration.denied';
+  data: ActionUserRegistrationDeniedEventData;
+}
+
+export interface ActionUserRegistrationDeniedEventResponse extends EventResponseBase {
+  event: 'action.user_registration.denied';
+  data: ActionUserRegistrationDeniedEventResponseData;
+}
+
+export interface ApiKeyUpdatedEvent extends EventBase {
+  event: 'api_key.updated';
+  data: ApiKeyUpdatedEventData;
+}
+
+export interface ApiKeyUpdatedEventResponse extends EventResponseBase {
+  event: 'api_key.updated';
+  data: SerializedApiKeyUpdatedEventData;
+}
+
+export interface AuthenticationEmailVerificationFailedEvent extends EventBase {
+  event: 'authentication.email_verification_failed';
+  data: AuthenticationEvent;
+}
+
+export interface AuthenticationEmailVerificationFailedEventResponse extends EventResponseBase {
+  event: 'authentication.email_verification_failed';
+  data: AuthenticationEventResponse;
+}
+
+export interface AuthenticationMfaFailedEvent extends EventBase {
+  event: 'authentication.mfa_failed';
+  data: AuthenticationEvent;
+}
+
+export interface AuthenticationMfaFailedEventResponse extends EventResponseBase {
+  event: 'authentication.mfa_failed';
+  data: AuthenticationEventResponse;
+}
+
+export interface AuthenticationReauthenticationSucceededEvent extends EventBase {
+  event: 'authentication.reauthentication_succeeded';
+  data: AuthenticationEvent;
+}
+
+export interface AuthenticationReauthenticationSucceededEventResponse extends EventResponseBase {
+  event: 'authentication.reauthentication_succeeded';
+  data: AuthenticationEventResponse;
+}
+
+export interface AuthenticationSSOStartedEvent extends EventBase {
+  event: 'authentication.sso_started';
+  data: AuthenticationEvent;
+}
+
+export interface AuthenticationSSOStartedEventResponse extends EventResponseBase {
+  event: 'authentication.sso_started';
+  data: AuthenticationEventResponse;
+}
+
+export interface AuthenticationSSOTimedOutEvent extends EventBase {
+  event: 'authentication.sso_timed_out';
+  data: AuthenticationEvent;
+}
+
+export interface AuthenticationSSOTimedOutEventResponse extends EventResponseBase {
+  event: 'authentication.sso_timed_out';
+  data: AuthenticationEventResponse;
+}
+
+export interface ConnectionSamlCertificateRenewalRequiredEvent extends EventBase {
+  event: 'connection.saml_certificate_renewal_required';
+  data: ConnectionSamlCertificateRenewalRequiredEventData;
+}
+
+export interface ConnectionSamlCertificateRenewalRequiredEventResponse extends EventResponseBase {
+  event: 'connection.saml_certificate_renewal_required';
+  data: ConnectionSamlCertificateRenewalRequiredEventResponseData;
+}
+
+export interface ConnectionSamlCertificateRenewedEvent extends EventBase {
+  event: 'connection.saml_certificate_renewed';
+  data: ConnectionSamlCertificateRenewedEventData;
+}
+
+export interface ConnectionSamlCertificateRenewedEventResponse extends EventResponseBase {
+  event: 'connection.saml_certificate_renewed';
+  data: ConnectionSamlCertificateRenewedEventResponseData;
+}
+
+export interface DsyncTokenCreatedEvent extends EventBase {
+  event: 'dsync.token.created';
+  data: DirectoryToken;
+}
+
+export interface DsyncTokenCreatedEventResponse extends EventResponseBase {
+  event: 'dsync.token.created';
+  data: DirectoryTokenResponse;
+}
+
+export interface DsyncTokenRevokedEvent extends EventBase {
+  event: 'dsync.token.revoked';
+  data: DirectoryToken;
+}
+
+export interface DsyncTokenRevokedEventResponse extends EventResponseBase {
+  event: 'dsync.token.revoked';
+  data: DirectoryTokenResponse;
+}
+
+export interface PipesAccountConnectionAddFailedEvent extends EventBase {
+  event: 'pipes.account_connection.add_failed';
+  data: PipesConnectionFailed;
+}
+
+export interface PipesAccountConnectionAddFailedEventResponse extends EventResponseBase {
+  event: 'pipes.account_connection.add_failed';
+  data: PipesConnectionFailedResponse;
+}
+
+export interface PipesAccountConnectionConnectedEvent extends EventBase {
+  event: 'pipes.account_connection.connected';
+  data: PipesConnectedAccount;
+}
+
+export interface PipesAccountConnectionConnectedEventResponse extends EventResponseBase {
+  event: 'pipes.account_connection.connected';
+  data: PipesConnectedAccountResponse;
+}
+
+export interface PipesAccountConnectionConnectionFailedEvent extends EventBase {
+  event: 'pipes.account_connection.connection_failed';
+  data: PipesConnectionFailed;
+}
+
+export interface PipesAccountConnectionConnectionFailedEventResponse extends EventResponseBase {
+  event: 'pipes.account_connection.connection_failed';
+  data: PipesConnectionFailedResponse;
+}
+
+export interface PipesAccountConnectionDisconnectedEvent extends EventBase {
+  event: 'pipes.account_connection.disconnected';
+  data: PipesConnectedAccount;
+}
+
+export interface PipesAccountConnectionDisconnectedEventResponse extends EventResponseBase {
+  event: 'pipes.account_connection.disconnected';
+  data: PipesConnectedAccountResponse;
+}
+
+export interface PipesAccountConnectionReauthorizationNeededEvent extends EventBase {
+  event: 'pipes.account_connection.reauthorization_needed';
+  data: PipesConnectedAccount;
+}
+
+export interface PipesAccountConnectionReauthorizationNeededEventResponse extends EventResponseBase {
+  event: 'pipes.account_connection.reauthorization_needed';
+  data: PipesConnectedAccountResponse;
+}
+
+export interface RadarChallengeCreatedEvent extends EventBase {
+  event: 'radar.challenge_created';
+  data: RadarChallengeCreatedEventData;
+}
+
+export interface RadarChallengeCreatedEventResponse extends EventResponseBase {
+  event: 'radar.challenge_created';
+  data: RadarChallengeCreatedEventResponseData;
+}
+
+export interface ResourceExportCompletedEvent extends EventBase {
+  event: 'resource_export.completed';
+  data: ResourceExportEventData;
+}
+
+export interface ResourceExportCompletedEventResponse extends EventResponseBase {
+  event: 'resource_export.completed';
+  data: ResourceExportEventResponseData;
+}
+
+export interface ResourceExportCreatedEvent extends EventBase {
+  event: 'resource_export.created';
+  data: ResourceExportEventData;
+}
+
+export interface ResourceExportCreatedEventResponse extends EventResponseBase {
+  event: 'resource_export.created';
+  data: ResourceExportEventResponseData;
+}
+
+export interface ResourceExportDownloadedEvent extends EventBase {
+  event: 'resource_export.downloaded';
+  data: ResourceExportEventData;
+}
+
+export interface ResourceExportDownloadedEventResponse extends EventResponseBase {
+  event: 'resource_export.downloaded';
+  data: ResourceExportEventResponseData;
+}
+
+export interface ResourceExportFailedEvent extends EventBase {
+  event: 'resource_export.failed';
+  data: ResourceExportEventData;
+}
+
+export interface ResourceExportFailedEventResponse extends EventResponseBase {
+  event: 'resource_export.failed';
+  data: ResourceExportEventResponseData;
+}
+
+export interface VaultByokKeyDeletedEvent extends EventBase {
+  event: 'vault.byok_key.deleted';
+  data: VaultByokKeyDeletedEventData;
+}
+
+export interface VaultByokKeyDeletedEventResponse extends EventResponseBase {
+  event: 'vault.byok_key.deleted';
+  data: VaultByokKeyDeletedEventResponseData;
+}
+
+export interface VaultDekRekeyedEvent extends EventBase {
+  event: 'vault.dek.rekeyed';
+  data: VaultDekRekeyedEventData;
+}
+
+export interface VaultDekRekeyedEventResponse extends EventResponseBase {
+  event: 'vault.dek.rekeyed';
+  data: VaultDekRekeyedEventResponseData;
+}
+
+export interface VaultKekDeletedEvent extends EventBase {
+  event: 'vault.kek.deleted';
+  data: VaultKekDeletedEventData;
+}
+
+export interface VaultKekDeletedEventResponse extends EventResponseBase {
+  event: 'vault.kek.deleted';
+  data: VaultKekDeletedEventResponseData;
+}
+
+export interface WaitlistUserApprovedEvent extends EventBase {
+  event: 'waitlist_user.approved';
+  data: WaitlistUserEventData;
+}
+
+export interface WaitlistUserApprovedEventResponse extends EventResponseBase {
+  event: 'waitlist_user.approved';
+  data: WaitlistUserEventResponseData;
+}
+
+export interface WaitlistUserCreatedEvent extends EventBase {
+  event: 'waitlist_user.created';
+  data: WaitlistUserEventData;
+}
+
+export interface WaitlistUserCreatedEventResponse extends EventResponseBase {
+  event: 'waitlist_user.created';
+  data: WaitlistUserEventResponseData;
+}
+
+export interface WaitlistUserDeniedEvent extends EventBase {
+  event: 'waitlist_user.denied';
+  data: WaitlistUserEventData;
+}
+
+export interface WaitlistUserDeniedEventResponse extends EventResponseBase {
+  event: 'waitlist_user.denied';
+  data: WaitlistUserEventResponseData;
+}
+
+/**
+ * An event whose name this version of the SDK does not recognize.
+ *
+ * The API adds event types over time, so `Event` includes this member to make
+ * that possibility visible to the compiler: an exhaustive `switch` over
+ * `event.event` can no longer assume every case is covered.
+ *
+ * `data` and `context` are deliberately typed `never`. TypeScript keeps a union
+ * member whose discriminant is `string` in every narrowed branch, so any other
+ * type here would widen `event.data` and `event.context` in known branches (for
+ * example `User` would become `User | Record<string, unknown>`). `never` is
+ * absorbed by those unions and leaves the known types intact. At runtime both
+ * are passed through unchanged (snake_case keys, no deserialization); since
+ * `never` is assignable to every type, read them by annotating the shape you
+ * expect: `const payload: Record<string, unknown> = event.data;` and
+ * `const context: Record<string, unknown> | undefined = event.context;`.
+ */
+export interface UnknownEvent extends EventBase {
+  event: string;
+  data: never;
+  context: never;
+}
+
+export interface UnknownEventResponse extends EventResponseBase {
+  event: string;
+  data: never;
+  context: never;
+}
+
+/** Every event type this version of the SDK knows how to deserialize. */
+export type KnownEvent =
+  | AgentBlueprintCreatedEvent
+  | AgentBlueprintDeletedEvent
+  | AgentBlueprintUpdatedEvent
+  | AgentInstanceCreatedEvent
+  | AgentInstanceDeletedEvent
+  | AgentInstanceSessionCreatedEvent
+  | AgentInstanceSessionRevokedEvent
+  | AgentRegistrationCreatedEvent
+  | AgentRegistrationClaimAttemptCreatedEvent
+  | AgentRegistrationClaimCompletedEvent
+  | AgentRegistrationCredentialIssuedEvent
+  | AgentRegistrationOrganizationSwitchedEvent
+  | AgentRegistrationRefreshedEvent
+  | AgentRegistrationExpiredEvent
+  | AgentRegistrationRevokedEvent
+  | AgentRegistrationDeletedEvent
   | AuthenticationEmailVerificationSucceededEvent
   | AuthenticationMfaSucceededEvent
   | AuthenticationOAuthFailedEvent
@@ -984,6 +1814,14 @@ export type Event =
   | OrganizationDomainDeletedEvent
   | ApiKeyCreatedEvent
   | ApiKeyRevokedEvent
+  | FeatureFlagsFlagCreatedEvent
+  | FeatureFlagsFlagUpdatedEvent
+  | FeatureFlagsFlagDeletedEvent
+  | FeatureFlagsFlagRuleCreatedEvent
+  | FeatureFlagsFlagRuleUpdatedEvent
+  | FeatureFlagsFlagRuleDeletedEvent
+  | FeatureFlagsFlagTargetCreatedEvent
+  | FeatureFlagsFlagTargetDeletedEvent
   | FlagCreatedEvent
   | FlagUpdatedEvent
   | FlagDeletedEvent
@@ -993,6 +1831,10 @@ export type Event =
   | GroupDeletedEvent
   | GroupMemberAddedEvent
   | GroupMemberRemovedEvent
+  | PipesConnectedAccountConnectedEvent
+  | PipesConnectedAccountConnectionFailedEvent
+  | PipesConnectedAccountDisconnectedEvent
+  | PipesConnectedAccountReauthorizationNeededEvent
   | VaultDataCreatedEvent
   | VaultDataUpdatedEvent
   | VaultDataReadEvent
@@ -1002,9 +1844,55 @@ export type Event =
   | VaultKekCreatedEvent
   | VaultDekReadEvent
   | VaultDekDecryptedEvent
-  | VaultByokKeyVerificationCompletedEvent;
+  | VaultByokKeyVerificationCompletedEvent
+  | ActionAuthenticationDeniedEvent
+  | ActionUserRegistrationDeniedEvent
+  | ApiKeyUpdatedEvent
+  | AuthenticationEmailVerificationFailedEvent
+  | AuthenticationMfaFailedEvent
+  | AuthenticationReauthenticationSucceededEvent
+  | AuthenticationSSOStartedEvent
+  | AuthenticationSSOTimedOutEvent
+  | ConnectionSamlCertificateRenewalRequiredEvent
+  | ConnectionSamlCertificateRenewedEvent
+  | DsyncTokenCreatedEvent
+  | DsyncTokenRevokedEvent
+  | PipesAccountConnectionAddFailedEvent
+  | PipesAccountConnectionConnectedEvent
+  | PipesAccountConnectionConnectionFailedEvent
+  | PipesAccountConnectionDisconnectedEvent
+  | PipesAccountConnectionReauthorizationNeededEvent
+  | RadarChallengeCreatedEvent
+  | ResourceExportCompletedEvent
+  | ResourceExportCreatedEvent
+  | ResourceExportDownloadedEvent
+  | ResourceExportFailedEvent
+  | VaultByokKeyDeletedEvent
+  | VaultDekRekeyedEvent
+  | VaultKekDeletedEvent
+  | WaitlistUserApprovedEvent
+  | WaitlistUserCreatedEvent
+  | WaitlistUserDeniedEvent;
 
-export type EventResponse =
+export type Event = KnownEvent | UnknownEvent;
+
+export type KnownEventResponse =
+  | AgentBlueprintCreatedEventResponse
+  | AgentBlueprintDeletedEventResponse
+  | AgentBlueprintUpdatedEventResponse
+  | AgentInstanceCreatedEventResponse
+  | AgentInstanceDeletedEventResponse
+  | AgentInstanceSessionCreatedEventResponse
+  | AgentInstanceSessionRevokedEventResponse
+  | AgentRegistrationCreatedEventResponse
+  | AgentRegistrationClaimAttemptCreatedEventResponse
+  | AgentRegistrationClaimCompletedEventResponse
+  | AgentRegistrationCredentialIssuedEventResponse
+  | AgentRegistrationOrganizationSwitchedEventResponse
+  | AgentRegistrationRefreshedEventResponse
+  | AgentRegistrationExpiredEventResponse
+  | AgentRegistrationRevokedEventResponse
+  | AgentRegistrationDeletedEventResponse
   | AuthenticationEmailVerificationSucceededEventResponse
   | AuthenticationMagicAuthFailedEventResponse
   | AuthenticationMagicAuthSucceededEventResponse
@@ -1066,6 +1954,14 @@ export type EventResponse =
   | OrganizationDomainDeletedEventResponse
   | ApiKeyCreatedEventResponse
   | ApiKeyRevokedEventResponse
+  | FeatureFlagsFlagCreatedEventResponse
+  | FeatureFlagsFlagUpdatedEventResponse
+  | FeatureFlagsFlagDeletedEventResponse
+  | FeatureFlagsFlagRuleCreatedEventResponse
+  | FeatureFlagsFlagRuleUpdatedEventResponse
+  | FeatureFlagsFlagRuleDeletedEventResponse
+  | FeatureFlagsFlagTargetCreatedEventResponse
+  | FeatureFlagsFlagTargetDeletedEventResponse
   | FlagCreatedEventResponse
   | FlagUpdatedEventResponse
   | FlagDeletedEventResponse
@@ -1075,6 +1971,10 @@ export type EventResponse =
   | GroupDeletedEventResponse
   | GroupMemberAddedEventResponse
   | GroupMemberRemovedEventResponse
+  | PipesConnectedAccountConnectedEventResponse
+  | PipesConnectedAccountConnectionFailedEventResponse
+  | PipesConnectedAccountDisconnectedEventResponse
+  | PipesConnectedAccountReauthorizationNeededEventResponse
   | VaultDataCreatedEventResponse
   | VaultDataUpdatedEventResponse
   | VaultDataReadEventResponse
@@ -1084,6 +1984,37 @@ export type EventResponse =
   | VaultKekCreatedEventResponse
   | VaultDekReadEventResponse
   | VaultDekDecryptedEventResponse
-  | VaultByokKeyVerificationCompletedEventResponse;
+  | VaultByokKeyVerificationCompletedEventResponse
+  | ActionAuthenticationDeniedEventResponse
+  | ActionUserRegistrationDeniedEventResponse
+  | ApiKeyUpdatedEventResponse
+  | AuthenticationEmailVerificationFailedEventResponse
+  | AuthenticationMfaFailedEventResponse
+  | AuthenticationReauthenticationSucceededEventResponse
+  | AuthenticationSSOStartedEventResponse
+  | AuthenticationSSOTimedOutEventResponse
+  | ConnectionSamlCertificateRenewalRequiredEventResponse
+  | ConnectionSamlCertificateRenewedEventResponse
+  | DsyncTokenCreatedEventResponse
+  | DsyncTokenRevokedEventResponse
+  | PipesAccountConnectionAddFailedEventResponse
+  | PipesAccountConnectionConnectedEventResponse
+  | PipesAccountConnectionConnectionFailedEventResponse
+  | PipesAccountConnectionDisconnectedEventResponse
+  | PipesAccountConnectionReauthorizationNeededEventResponse
+  | RadarChallengeCreatedEventResponse
+  | ResourceExportCompletedEventResponse
+  | ResourceExportCreatedEventResponse
+  | ResourceExportDownloadedEventResponse
+  | ResourceExportFailedEventResponse
+  | VaultByokKeyDeletedEventResponse
+  | VaultDekRekeyedEventResponse
+  | VaultKekDeletedEventResponse
+  | WaitlistUserApprovedEventResponse
+  | WaitlistUserCreatedEventResponse
+  | WaitlistUserDeniedEventResponse;
 
-export type EventName = Event['event'];
+export type EventResponse = KnownEventResponse | UnknownEventResponse;
+
+/** The names of the events this version of the SDK knows; excludes `UnknownEvent`. */
+export type EventName = KnownEvent['event'];

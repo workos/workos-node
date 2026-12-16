@@ -12,6 +12,12 @@ import { WorkOS } from '../workos';
 import { ConnectionType } from './interfaces/connection-type.interface';
 
 import listConnectionFixture from './fixtures/list-connection.json';
+import connectionFixture from './fixtures/connection.json';
+import samlIdpSigningCertificateListFixture from './fixtures/saml-idp-signing-certificate-list.json';
+import samlIdpSigningCertificateFixture from './fixtures/saml-idp-signing-certificate.json';
+import samlSpEncryptionCertificateListFixture from './fixtures/saml-sp-encryption-certificate-list.json';
+import samlSpEncryptionCertificateFixture from './fixtures/saml-sp-encryption-certificate.json';
+import samlSpSigningCertificateFixture from './fixtures/saml-sp-signing-certificate.json';
 import ssoLogoutAuthorizeResponseFixture from './fixtures/sso-logout-authorize-response.json';
 
 const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
@@ -27,6 +33,17 @@ function expectConnection(result: any) {
   expect(result.updatedAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
 }
 
+function expectSAMLSpSigningCertificate(result: any) {
+  expect(result.object).toBe('saml_sp_signing_certificate');
+  expect(result.id).toBe('saml_party_trust_01E4ZCR3C56J083X43JQXF3JK5');
+  expect(result.value).toBe(
+    '-----BEGIN CERTIFICATE-----MIIC...-----END CERTIFICATE-----',
+  );
+  expect(result.notBefore?.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+  expect(result.notAfter?.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+  expect(result.createdAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+}
+
 describe('SSO', () => {
   beforeEach(() => fetch.resetMocks());
 
@@ -40,6 +57,7 @@ describe('SSO', () => {
         domain: 'foo-corp.com',
         organizationId: 'org_01EHWNCE74X7JSDV0X3SZ3KJNY',
         search: 'Foo Corp',
+        state: 'active',
       });
 
       expect(fetchMethod()).toBe('GET');
@@ -49,6 +67,377 @@ describe('SSO', () => {
       expect(listMetadata).toBeDefined();
       expect(data.length).toBeGreaterThan(0);
       expectConnection(data[0]);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.listConnections({
+          order: 'desc',
+          connectionType: ConnectionType.ADFSSAML,
+          domain: 'foo-corp.com',
+          organizationId: 'org_01EHWNCE74X7JSDV0X3SZ3KJNY',
+          search: 'Foo Corp',
+          state: 'active',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('createConnection', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(connectionFixture);
+
+      const result = await workos.sso.createConnection({
+        organizationId: 'organization_id_01234',
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe('/connections');
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({ organization_id: 'organization_id_01234' }),
+      );
+      expectConnection(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.createConnection({
+          organizationId: 'organization_id_01234',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('listConnectionSAMLIdpSigningCerts', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(samlIdpSigningCertificateListFixture);
+
+      const result = await workos.sso.listConnectionSAMLIdpSigningCerts({
+        connectionId: 'test_connectionId',
+      });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/connections/test_connectionId/saml_idp_signing_certs',
+      );
+      expect(result.object).toBe('list');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.listConnectionSAMLIdpSigningCerts({
+          connectionId: 'test_connectionId',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('createConnectionSAMLIdpSigningCert', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(samlIdpSigningCertificateFixture);
+
+      const result = await workos.sso.createConnectionSAMLIdpSigningCert({
+        connectionId: 'test_connectionId',
+        value: 'test_value',
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/connections/test_connectionId/saml_idp_signing_certs',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({ value: 'test_value' }),
+      );
+      expect(result.object).toBe('saml_idp_signing_certificate');
+      expect(result.id).toBe('saml_x509_cert_01E4ZCR3C56J083X43JQXF3JK5');
+      expect(result.value).toBe(
+        '-----BEGIN CERTIFICATE-----MIIC...-----END CERTIFICATE-----',
+      );
+      expect(result.notBefore?.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+      expect(result.notAfter?.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+      expect(result.createdAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.createConnectionSAMLIdpSigningCert({
+          connectionId: 'test_connectionId',
+          value: 'test_value',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('deleteConnectionSAMLIdpSigningCert', () => {
+    it('sends a DELETE request', async () => {
+      fetchOnce({}, { status: 204 });
+
+      await workos.sso.deleteConnectionSAMLIdpSigningCert({
+        connectionId: 'test_connectionId',
+        certificateId: 'test_certificateId',
+      });
+
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/connections/test_connectionId/saml_idp_signing_certs/test_certificateId',
+      );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.deleteConnectionSAMLIdpSigningCert({
+          connectionId: 'test_connectionId',
+          certificateId: 'test_certificateId',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('listConnectionSAMLSpEncryptionCerts', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(samlSpEncryptionCertificateListFixture);
+
+      const result = await workos.sso.listConnectionSAMLSpEncryptionCerts({
+        connectionId: 'test_connectionId',
+      });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/connections/test_connectionId/saml_sp_encryption_certs',
+      );
+      expect(result.object).toBe('list');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.listConnectionSAMLSpEncryptionCerts({
+          connectionId: 'test_connectionId',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('createConnectionSAMLSpEncryptionCert', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(samlSpEncryptionCertificateFixture);
+
+      const result = await workos.sso.createConnectionSAMLSpEncryptionCert({
+        connectionId: 'test_connectionId',
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/connections/test_connectionId/saml_sp_encryption_certs',
+      );
+      expect(result.object).toBe('saml_sp_encryption_certificate');
+      expect(result.id).toBe('saml_enc_key_pair_01E4ZCR3C56J083X43JQXF3JK5');
+      expect(result.value).toBe(
+        '-----BEGIN CERTIFICATE-----MIIC...-----END CERTIFICATE-----',
+      );
+      expect(result.notBefore?.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+      expect(result.notAfter?.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+      expect(result.createdAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.createConnectionSAMLSpEncryptionCert({
+          connectionId: 'test_connectionId',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('deleteConnectionSAMLSpEncryptionCert', () => {
+    it('sends a DELETE request', async () => {
+      fetchOnce({}, { status: 204 });
+
+      await workos.sso.deleteConnectionSAMLSpEncryptionCert({
+        connectionId: 'test_connectionId',
+        certificateId: 'test_certificateId',
+      });
+
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/connections/test_connectionId/saml_sp_encryption_certs/test_certificateId',
+      );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.deleteConnectionSAMLSpEncryptionCert({
+          connectionId: 'test_connectionId',
+          certificateId: 'test_certificateId',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('listConnectionSAMLSpSigningCert', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(samlSpSigningCertificateFixture);
+
+      const result = await workos.sso.listConnectionSAMLSpSigningCert({
+        connectionId: 'test_connectionId',
+      });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/connections/test_connectionId/saml_sp_signing_cert',
+      );
+      expectSAMLSpSigningCertificate(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.listConnectionSAMLSpSigningCert({
+          connectionId: 'test_connectionId',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('createConnectionSAMLSpSigningCert', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(samlSpSigningCertificateFixture);
+
+      const result = await workos.sso.createConnectionSAMLSpSigningCert({
+        connectionId: 'test_connectionId',
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/connections/test_connectionId/saml_sp_signing_cert',
+      );
+      expectSAMLSpSigningCertificate(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.createConnectionSAMLSpSigningCert({
+          connectionId: 'test_connectionId',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('deleteConnectionSAMLSpSigningCert', () => {
+    it('sends a DELETE request', async () => {
+      fetchOnce({}, { status: 204 });
+
+      await workos.sso.deleteConnectionSAMLSpSigningCert({
+        connectionId: 'test_connectionId',
+        certificateId: 'test_certificateId',
+      });
+
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/connections/test_connectionId/saml_sp_signing_cert/test_certificateId',
+      );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.deleteConnectionSAMLSpSigningCert({
+          connectionId: 'test_connectionId',
+          certificateId: 'test_certificateId',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('getConnection', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(connectionFixture);
+
+      const result = await workos.sso.getConnection({ id: 'test_id' });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe('/connections/test_id');
+      expectConnection(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.getConnection({ id: 'test_id' }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('updateConnection', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(connectionFixture);
+
+      const result = await workos.sso.updateConnection({
+        id: 'test_id',
+        name: 'Test',
+        connectionType: 'test_connection_type',
+      });
+
+      expect(fetchMethod()).toBe('PATCH');
+      expect(new URL(String(fetchURL())).pathname).toBe('/connections/test_id');
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          name: 'Test',
+          connection_type: 'test_connection_type',
+        }),
+      );
+      expectConnection(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.updateConnection({
+          id: 'test_id',
+          name: 'Test',
+          connectionType: 'test_connection_type',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('deleteConnection', () => {
+    it('sends a DELETE request', async () => {
+      fetchOnce({}, { status: 204 });
+
+      await workos.sso.deleteConnection({ id: 'test_id' });
+
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe('/connections/test_id');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.deleteConnection({ id: 'test_id' }),
+      ).rejects.toThrow();
     });
   });
 
@@ -73,6 +462,14 @@ describe('SSO', () => {
       expect(result.logoutToken).toBe(
         'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJwcm9maWxlX2lkIjoicHJvZl8wMUdXUTFHMEgyRk02QVNFRjBIUzEzSENXOS0zMDRrZzAzZyIsImV4cCI6IjE1MTYyMzkwMjIifQ.Wru9Qlnf5DpohtGCKhZU4cVOd3zpiu7QQ-XEX--5A_4',
       );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.sso.authorizeLogout({ profileId: 'profile_id_01234' }),
+      ).rejects.toThrow();
     });
   });
 });

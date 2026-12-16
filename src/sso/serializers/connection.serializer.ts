@@ -4,8 +4,6 @@ import type {
   Connection,
   ConnectionResponse,
 } from '../interfaces/connection.interface';
-import { deserializeConnectionDomain } from './connection-domain.serializer';
-import { deserializeConnectionOption } from './connection-option.serializer';
 
 export const deserializeConnection = (
   response: ConnectionResponse,
@@ -17,11 +15,7 @@ export const deserializeConnection = (
   name: response.name,
   state: response.state,
   status: response.status,
-  domains: response.domains.map(deserializeConnectionDomain),
-  options:
-    response.options != null
-      ? deserializeConnectionOption(response.options)
-      : undefined,
+  domains: response.domains,
   createdAt: new Date(response.created_at),
   updatedAt: new Date(response.updated_at),
 });

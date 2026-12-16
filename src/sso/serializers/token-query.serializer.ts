@@ -10,4 +10,8 @@ export const serializeTokenQuery = (model: TokenQuery): TokenQueryResponse => ({
   client_secret: model.clientSecret,
   code: model.code,
   grant_type: model.grantType,
+  code_verifier: model.codeVerifier,
+  subject_token: model.subjectToken,
+  subject_token_type: model.subjectTokenType,
+  organization_id: model.organizationId,
 });
