@@ -10,9 +10,9 @@ export interface RedirectUri {
   /** Whether this is the default redirect URI. */
   default: boolean;
   /** The timestamp when the redirect URI was created. */
-  createdAt: string;
+  createdAt: Date;
   /** The timestamp when the redirect URI was last updated. */
-  updatedAt: string;
+  updatedAt: Date;
 }
 
 export interface RedirectUriResponse {

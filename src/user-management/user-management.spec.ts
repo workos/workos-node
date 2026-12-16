@@ -7,15 +7,15 @@ import {
   fetchMethod,
   fetchSearchParams,
   fetchBody,
-  fetchHeaders,
 } from '../common/utils/test-utils';
 import { WorkOS } from '../workos';
 
 import jwksResponseFixture from './fixtures/jwks-response.json';
-import listAuthkitOAuthResourceFixture from './fixtures/list-authkit-oauth-resource.json';
-import authkitOAuthResourceFixture from './fixtures/authkit-oauth-resource.json';
+import authenticateResponseFixture from './fixtures/authenticate-response.json';
 import deviceAuthorizationResponseFixture from './fixtures/device-authorization-response.json';
 import radarChallengeFixture from './fixtures/radar-challenge.json';
+import listAuthkitOAuthResourceFixture from './fixtures/list-authkit-oauth-resource.json';
+import authkitOAuthResourceFixture from './fixtures/authkit-oauth-resource.json';
 import listCorsOriginResponseFixture from './fixtures/list-cors-origin-response.json';
 import corsOriginResponseFixture from './fixtures/cors-origin-response.json';
 import emailVerificationFixture from './fixtures/email-verification.json';
@@ -49,8 +49,8 @@ function expectAuthkitOAuthResource(result: any) {
   expect(result.id).toBe('authkit_oauth_resource_01EHZNVPK3SFK441A1RGBFSHRT');
   expect(result.uri).toBe('https://api.example.com');
   expect(result.default).toBe(false);
-  expect(result.createdAt).toBe('2026-01-15T12:00:00.000Z');
-  expect(result.updatedAt).toBe('2026-01-15T12:00:00.000Z');
+  expect(result.createdAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+  expect(result.updatedAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
 }
 
 function expectCORSOriginResponse(result: any) {
@@ -135,8 +135,8 @@ function expectJWTTemplateResponse(result: any) {
   expect(result.content).toBe(
     '{"urn:myapp:full_name": "{{user.first_name}} {{user.last_name}}", "urn:myapp:email": "{{user.email}}"}',
   );
-  expect(result.createdAt).toBe('2026-01-15T12:00:00.000Z');
-  expect(result.updatedAt).toBe('2026-01-15T12:00:00.000Z');
+  expect(result.createdAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+  expect(result.updatedAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
 }
 
 function expectLogoutUri(result: any) {
@@ -153,8 +153,8 @@ function expectRedirectUri(result: any) {
   expect(result.id).toBe('redir_01EHZNVPK3SFK441A1RGBFSHRT');
   expect(result.uri).toBe('https://example.com/callback');
   expect(result.default).toBe(true);
-  expect(result.createdAt).toBe('2026-01-15T12:00:00.000Z');
-  expect(result.updatedAt).toBe('2026-01-15T12:00:00.000Z');
+  expect(result.createdAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+  expect(result.updatedAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
 }
 
 function expectWaitlistEntry(result: any) {
@@ -194,81 +194,42 @@ describe('UserManagement', () => {
     });
   });
 
-  describe('listAuthkitOAuthResources', () => {
-    it('returns paginated results', async () => {
-      fetchOnce(listAuthkitOAuthResourceFixture);
-
-      const { data, listMetadata } =
-        await workos.userManagement.listAuthkitOAuthResources({
-          order: 'desc',
-        });
-
-      expect(fetchMethod()).toBe('GET');
-      expect(new URL(String(fetchURL())).pathname).toBe(
-        '/user_management/authkit_oauth_resources',
-      );
-      expect(fetchSearchParams()).toHaveProperty('order');
-      expect(Array.isArray(data)).toBe(true);
-      expect(listMetadata).toBeDefined();
-      expect(data.length).toBeGreaterThan(0);
-      expectAuthkitOAuthResource(data[0]);
-    });
-
-    it('throws when the API responds with an error', async () => {
-      fetchOnce({ message: 'Bad Request' }, { status: 400 });
-
-      await expect(
-        workos.userManagement.listAuthkitOAuthResources({ order: 'desc' }),
-      ).rejects.toThrow();
-    });
-  });
-
-  describe('createAuthkitOAuthResource', () => {
+  describe('createAuthenticate', () => {
     it('sends the correct request and returns result', async () => {
-      fetchOnce(authkitOAuthResourceFixture);
+      fetchOnce(authenticateResponseFixture);
 
-      const result = await workos.userManagement.createAuthkitOAuthResource({
-        uri: 'https://example.com',
+      const result = await workos.userManagement.createAuthenticate({
+        clientId: 'client_id_01234',
+        grantType: 'authorization_code',
+        code: 'test_code',
       });
 
       expect(fetchMethod()).toBe('POST');
       expect(new URL(String(fetchURL())).pathname).toBe(
-        '/user_management/authkit_oauth_resources',
+        '/user_management/authenticate',
       );
       expect(fetchBody()).toEqual(
-        expect.objectContaining({ uri: 'https://example.com' }),
-      );
-      expectAuthkitOAuthResource(result);
-    });
-
-    it('throws when the API responds with an error', async () => {
-      fetchOnce({ message: 'Bad Request' }, { status: 400 });
-
-      await expect(
-        workos.userManagement.createAuthkitOAuthResource({
-          uri: 'https://example.com',
+        expect.objectContaining({
+          client_id: 'client_id_01234',
+          grant_type: 'authorization_code',
+          code: 'test_code',
         }),
-      ).rejects.toThrow();
-    });
-  });
-
-  describe('deleteAuthkitOAuthResource', () => {
-    it('sends a DELETE request', async () => {
-      fetchOnce({}, { status: 204 });
-
-      await workos.userManagement.deleteAuthkitOAuthResource({ id: 'test_id' });
-
-      expect(fetchMethod()).toBe('DELETE');
-      expect(new URL(String(fetchURL())).pathname).toBe(
-        '/user_management/authkit_oauth_resources/test_id',
       );
+      expect(result.accessToken).toBe(
+        'eyJhb.nNzb19vaWRjX2tleV9.lc5Uk4yWVk5In0',
+      );
+      expect(result.refreshToken).toBe('yAjhKk123NLIjdrBdGZPf8pLIDvK');
     });
 
     it('throws when the API responds with an error', async () => {
       fetchOnce({ message: 'Bad Request' }, { status: 400 });
 
       await expect(
-        workos.userManagement.deleteAuthkitOAuthResource({ id: 'test_id' }),
+        workos.userManagement.createAuthenticate({
+          clientId: 'client_id_01234',
+          grantType: 'authorization_code',
+          code: 'test_code',
+        }),
       ).rejects.toThrow();
     });
   });
@@ -359,6 +320,85 @@ describe('UserManagement', () => {
 
       await expect(
         workos.userManagement.revokeSession({ sessionId: 'session_id_01234' }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('listAuthkitOAuthResources', () => {
+    it('returns paginated results', async () => {
+      fetchOnce(listAuthkitOAuthResourceFixture);
+
+      const { data, listMetadata } =
+        await workos.userManagement.listAuthkitOAuthResources({
+          order: 'desc',
+        });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/user_management/authkit_oauth_resources',
+      );
+      expect(fetchSearchParams()).toHaveProperty('order');
+      expect(Array.isArray(data)).toBe(true);
+      expect(listMetadata).toBeDefined();
+      expect(data.length).toBeGreaterThan(0);
+      expectAuthkitOAuthResource(data[0]);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.userManagement.listAuthkitOAuthResources({ order: 'desc' }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('createAuthkitOAuthResource', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(authkitOAuthResourceFixture);
+
+      const result = await workos.userManagement.createAuthkitOAuthResource({
+        uri: 'https://example.com',
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/user_management/authkit_oauth_resources',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({ uri: 'https://example.com' }),
+      );
+      expectAuthkitOAuthResource(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.userManagement.createAuthkitOAuthResource({
+          uri: 'https://example.com',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('deleteAuthkitOAuthResource', () => {
+    it('sends a DELETE request', async () => {
+      fetchOnce({}, { status: 204 });
+
+      await workos.userManagement.deleteAuthkitOAuthResource({ id: 'test_id' });
+
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/user_management/authkit_oauth_resources/test_id',
+      );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.userManagement.deleteAuthkitOAuthResource({ id: 'test_id' }),
       ).rejects.toThrow();
     });
   });
@@ -1536,37 +1576,6 @@ describe('UserManagement', () => {
       expect(result.createdAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
       expect(result.updatedAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
       expect(result.value).toBe('sk_abcdefghijklmnop123456');
-    });
-
-    it('forwards a caller-supplied idempotency key', async () => {
-      fetchOnce(userApiKeyWithValueFixture);
-
-      await workos.userManagement.createUserApiKey(
-        {
-          userId: 'test_userId',
-          name: 'Test',
-          organizationId: 'organization_id_01234',
-        },
-        { idempotencyKey: 'test-idempotency-key' },
-      );
-
-      expect(
-        (fetchHeaders() as Record<string, string>)['Idempotency-Key'],
-      ).toBe('test-idempotency-key');
-    });
-
-    it('auto-generates an idempotency key when none is supplied', async () => {
-      fetchOnce(userApiKeyWithValueFixture);
-
-      await workos.userManagement.createUserApiKey({
-        userId: 'test_userId',
-        name: 'Test',
-        organizationId: 'organization_id_01234',
-      });
-
-      expect(
-        (fetchHeaders() as Record<string, string>)['Idempotency-Key'],
-      ).toEqual(expect.stringMatching(/^workos-node-/));
     });
 
     it('throws when the API responds with an error', async () => {

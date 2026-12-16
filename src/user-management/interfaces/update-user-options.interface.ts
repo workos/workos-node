@@ -3,7 +3,7 @@
 import type { UpdateUserPasswordHashType } from './update-user-password-hash-type.interface';
 import type { UpdateUserPasswordSaltPosition } from './update-user-password-salt-position.interface';
 
-export interface UpdateUserOptions {
+export type UpdateUserOptions = {
   /** The unique ID of the user. */
   id: string;
   /** The email address of the user. */
@@ -22,12 +22,23 @@ export interface UpdateUserOptions {
   externalId?: string | null;
   /** The user's preferred locale. */
   locale?: string | null;
-  /** The password to set for the user. Mutually exclusive with `password_hash`, `password_hash_type`, and `password_salt_position`. */
-  password?: string;
-  /** The hashed password to set for the user. Required with `password_hash_type`. Mutually exclusive with `password`. */
-  passwordHash?: string;
-  /** The algorithm originally used to hash the password, used when providing a `password_hash`. Required with `password_hash`. Mutually exclusive with `password`. */
-  passwordHashType?: UpdateUserPasswordHashType;
-  /** The position of the salt relative to the password when the `password_hash` digest was computed: `prefix` for `hash(salt + password)` or `suffix` for `hash(password + salt)`. Only supported with the `ssha256` hash type and only valid when a `password_hash` is provided. Defaults to `suffix`. Mutually exclusive with `password`. */
-  passwordSaltPosition?: UpdateUserPasswordSaltPosition;
-}
+} & (
+  | {
+      password: string;
+      passwordHash?: never;
+      passwordHashType?: never;
+      passwordSaltPosition?: never;
+    }
+  | {
+      password?: never;
+      passwordHash: string;
+      passwordHashType: UpdateUserPasswordHashType;
+      passwordSaltPosition?: UpdateUserPasswordSaltPosition;
+    }
+  | {
+      password?: never;
+      passwordHash?: never;
+      passwordHashType?: never;
+      passwordSaltPosition?: never;
+    }
+);

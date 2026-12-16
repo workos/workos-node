@@ -10,9 +10,9 @@ export interface AuthkitOAuthResource {
   /** Whether this is the default MCP resource indicator for the environment. */
   default: boolean;
   /** The timestamp when the MCP resource indicator was created. */
-  createdAt: string;
+  createdAt: Date;
   /** The timestamp when the MCP resource indicator was last updated. */
-  updatedAt: string;
+  updatedAt: Date;
 }
 
 export interface AuthkitOAuthResourceResponse {

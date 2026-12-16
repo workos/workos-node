@@ -12,6 +12,6 @@ export const deserializeRedirectUri = (
   id: response.id,
   uri: response.uri,
   default: response.default,
-  createdAt: response.created_at,
-  updatedAt: response.updated_at,
+  createdAt: new Date(response.created_at),
+  updatedAt: new Date(response.updated_at),
 });

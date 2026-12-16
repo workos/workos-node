@@ -10,6 +10,6 @@ export const deserializeJWTTemplateResponse = (
 ): JWTTemplateResponse => ({
   object: response.object,
   content: response.content,
-  createdAt: response.created_at,
-  updatedAt: response.updated_at,
+  createdAt: new Date(response.created_at),
+  updatedAt: new Date(response.updated_at),
 });

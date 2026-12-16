@@ -3,15 +3,13 @@
 import { encodePathParameter } from '../common/utils/encode-path-parameter';
 import { AutoPaginatable } from '../common/utils/pagination';
 import { fetchAndDeserialize } from '../common/utils/fetch-and-deserialize';
-import type { PostOptions } from '../common/interfaces/post-options.interface';
 import type { GetJwksOptions } from './interfaces/get-jwks-options.interface';
-import type { ListAuthkitOAuthResourcesOptions } from './interfaces/list-authkit-oauth-resources-options.interface';
-import type { CreateAuthkitOAuthResourceOptions } from './interfaces/create-authkit-oauth-resource-options.interface';
-import type { DeleteAuthkitOAuthResourceOptions } from './interfaces/delete-authkit-oauth-resource-options.interface';
+import type { CreateAuthenticateOptions } from './interfaces/create-authenticate-options.interface';
 import type { CreateDeviceOptions } from './interfaces/create-device-options.interface';
 import type { GetRadarChallengeOptions } from './interfaces/get-radar-challenge-options.interface';
 import type { RevokeSessionOptions } from './interfaces/revoke-session-options.interface';
-import type { ListCORSOriginsOptions } from './interfaces/list-cors-origins-options.interface';
+import type { CreateAuthkitOAuthResourceOptions } from './interfaces/create-authkit-oauth-resource-options.interface';
+import type { DeleteAuthkitOAuthResourceOptions } from './interfaces/delete-authkit-oauth-resource-options.interface';
 import type { CreateCORSOriginOptions } from './interfaces/create-cors-origin-options.interface';
 import type { DeleteCORSOriginOptions } from './interfaces/delete-cors-origin-options.interface';
 import type { GetEmailVerificationOptions } from './interfaces/get-email-verification-options.interface';
@@ -33,12 +31,10 @@ import type { AcceptInvitationOptions } from './interfaces/accept-invitation-opt
 import type { ResendInvitationOptions } from './interfaces/resend-invitation-options.interface';
 import type { RevokeInvitationOptions } from './interfaces/revoke-invitation-options.interface';
 import type { UpdateJWTTemplateOptions } from './interfaces/update-jwt-template-options.interface';
-import type { ListLogoutUrisOptions } from './interfaces/list-logout-uris-options.interface';
 import type { CreateLogoutUrisOptions } from './interfaces/create-logout-uris-options.interface';
 import type { DeleteLogoutUrisOptions } from './interfaces/delete-logout-uris-options.interface';
 import type { CreateMagicAuthOptions } from './interfaces/create-magic-auth-options.interface';
 import type { GetMagicAuthOptions } from './interfaces/get-magic-auth-options.interface';
-import type { ListRedirectUrisOptions } from './interfaces/list-redirect-uris-options.interface';
 import type { CreateRedirectUriOptions } from './interfaces/create-redirect-uri-options.interface';
 import type { GetRedirectUrisOptions } from './interfaces/get-redirect-uris-options.interface';
 import type { UpdateRedirectUrisOptions } from './interfaces/update-redirect-uris-options.interface';
@@ -57,9 +53,9 @@ import type {
   JwksResponseWire,
 } from './interfaces/jwks-response.interface';
 import type {
-  AuthkitOAuthResource,
-  AuthkitOAuthResourceResponse,
-} from './interfaces/authkit-oauth-resource.interface';
+  AuthenticateResponse,
+  AuthenticateResponseWire,
+} from './interfaces/authenticate-response.interface';
 import type {
   DeviceAuthorizationResponse,
   DeviceAuthorizationResponseWire,
@@ -68,6 +64,10 @@ import type {
   RadarChallenge,
   RadarChallengeResponse,
 } from './interfaces/radar-challenge.interface';
+import type {
+  AuthkitOAuthResource,
+  AuthkitOAuthResourceResponse,
+} from './interfaces/authkit-oauth-resource.interface';
 import type {
   CORSOriginResponse,
   CORSOriginResponseWire,
@@ -132,9 +132,20 @@ import type {
   UserApiKeyWithValue,
   SerializedUserApiKeyWithValue,
 } from './interfaces/user-api-key-with-value.interface';
-import type { CreateAuthkitOAuthResourceResponse } from './interfaces/create-authkit-oauth-resource.interface';
+import type { AuthorizationCodeSessionAuthenticateRequestResponse } from './interfaces/authorization-code-session-authenticate-request.interface';
+import type { PasswordSessionAuthenticateRequestResponse } from './interfaces/password-session-authenticate-request.interface';
+import type { RefreshTokenSessionAuthenticateRequestResponse } from './interfaces/refresh-token-session-authenticate-request.interface';
+import type { MagicAuthCodeSessionAuthenticateRequestResponse } from './interfaces/magic-auth-code-session-authenticate-request.interface';
+import type { EmailVerificationCodeSessionAuthenticateRequestResponse } from './interfaces/email-verification-code-session-authenticate-request.interface';
+import type { MFATotpSessionAuthenticateRequestResponse } from './interfaces/mfa-totp-session-authenticate-request.interface';
+import type { EmailCompletionSessionAuthenticateRequestResponse } from './interfaces/email-completion-session-authenticate-request.interface';
+import type { OrganizationSelectionSessionAuthenticateRequestResponse } from './interfaces/organization-selection-session-authenticate-request.interface';
+import type { RadarEmailChallengeCodeSessionAuthenticateRequestResponse } from './interfaces/radar-email-challenge-code-session-authenticate-request.interface';
+import type { RadarSmsChallengeCodeSessionAuthenticateRequestResponse } from './interfaces/radar-sms-challenge-code-session-authenticate-request.interface';
+import type { DeviceCodeSessionAuthenticateRequestResponse } from './interfaces/device-code-session-authenticate-request.interface';
 import type { SSODeviceAuthorizationRequestResponse } from './interfaces/sso-device-authorization-request.interface';
 import type { RevokeSessionResponse } from './interfaces/revoke-session.interface';
+import type { CreateAuthkitOAuthResourceResponse } from './interfaces/create-authkit-oauth-resource.interface';
 import type { CreateCORSOriginResponse } from './interfaces/create-cors-origin.interface';
 import type { UpdateUserResponse } from './interfaces/update-user.interface';
 import type { ConfirmEmailChangeResponse } from './interfaces/confirm-email-change.interface';
@@ -153,9 +164,10 @@ import type {
   SerializedUserApiKey,
 } from './interfaces/user-api-key.interface';
 import { deserializeJwksResponse } from './serializers/jwks-response.serializer';
-import { deserializeAuthkitOAuthResource } from './serializers/authkit-oauth-resource.serializer';
+import { deserializeAuthenticateResponse } from './serializers/authenticate-response.serializer';
 import { deserializeDeviceAuthorizationResponse } from './serializers/device-authorization-response.serializer';
 import { deserializeRadarChallenge } from './serializers/radar-challenge.serializer';
+import { deserializeAuthkitOAuthResource } from './serializers/authkit-oauth-resource.serializer';
 import { deserializeCORSOriginResponse } from './serializers/cors-origin-response.serializer';
 import { deserializeEmailVerification } from './serializers/email-verification.serializer';
 import { deserializePasswordReset } from './serializers/password-reset.serializer';
@@ -176,9 +188,20 @@ import { deserializeWaitlistListResponse } from './serializers/waitlist-list-res
 import { deserializeWaitlist } from './serializers/waitlist.serializer';
 import { deserializeUserApiKeyWithValue } from './serializers/user-api-key-with-value.serializer';
 import { deserializeUserApiKey } from './serializers/user-api-key.serializer';
-import { serializeCreateAuthkitOAuthResource } from './serializers/create-authkit-oauth-resource.serializer';
+import { serializeAuthorizationCodeSessionAuthenticateRequest } from './serializers/authorization-code-session-authenticate-request.serializer';
+import { serializePasswordSessionAuthenticateRequest } from './serializers/password-session-authenticate-request.serializer';
+import { serializeRefreshTokenSessionAuthenticateRequest } from './serializers/refresh-token-session-authenticate-request.serializer';
+import { serializeMagicAuthCodeSessionAuthenticateRequest } from './serializers/magic-auth-code-session-authenticate-request.serializer';
+import { serializeEmailVerificationCodeSessionAuthenticateRequest } from './serializers/email-verification-code-session-authenticate-request.serializer';
+import { serializeMFATotpSessionAuthenticateRequest } from './serializers/mfa-totp-session-authenticate-request.serializer';
+import { serializeEmailCompletionSessionAuthenticateRequest } from './serializers/email-completion-session-authenticate-request.serializer';
+import { serializeOrganizationSelectionSessionAuthenticateRequest } from './serializers/organization-selection-session-authenticate-request.serializer';
+import { serializeRadarEmailChallengeCodeSessionAuthenticateRequest } from './serializers/radar-email-challenge-code-session-authenticate-request.serializer';
+import { serializeRadarSmsChallengeCodeSessionAuthenticateRequest } from './serializers/radar-sms-challenge-code-session-authenticate-request.serializer';
+import { serializeDeviceCodeSessionAuthenticateRequest } from './serializers/device-code-session-authenticate-request.serializer';
 import { serializeSSODeviceAuthorizationRequest } from './serializers/sso-device-authorization-request.serializer';
 import { serializeRevokeSession } from './serializers/revoke-session.serializer';
+import { serializeCreateAuthkitOAuthResource } from './serializers/create-authkit-oauth-resource.serializer';
 import { serializeCreateCORSOrigin } from './serializers/create-cors-origin.serializer';
 import { serializeUpdateUser } from './serializers/update-user.serializer';
 import { serializeConfirmEmailChange } from './serializers/confirm-email-change.serializer';
@@ -391,6 +414,1363 @@ const serializeListUserApiKeysOptions = (
 export class UserManagement {
   // @oagen-ignore-start
   /**
+   * Approve a waitlist entry
+   *
+   * Approve a waitlist entry, create an invitation for its email address,
+   * and send the invitation email.
+   * @returns {Promise<WaitlistEntry>}
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async approveWaitlistEntry(waitlistEntryId: string): Promise<WaitlistEntry> {
+    const { data } = await this.workos.post<WaitlistEntryResponse, null>(
+      `/user_management/waitlist_entries/${encodePathParameter(waitlistEntryId)}/approve`,
+      null,
+    );
+
+    return deserializeWaitlistEntry(data);
+  }
+
+  /**
+   * Deny a waitlist entry
+   *
+   * Deny a pending waitlist entry.
+   * @returns {Promise<WaitlistEntry>}
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async denyWaitlistEntry(waitlistEntryId: string): Promise<WaitlistEntry> {
+    const { data } = await this.workos.post<WaitlistEntryResponse, null>(
+      `/user_management/waitlist_entries/${encodePathParameter(waitlistEntryId)}/deny`,
+      null,
+    );
+
+    return deserializeWaitlistEntry(data);
+  }
+  // @oagen-ignore-end
+  /**
+   * Get JWKS
+   *
+   * Returns the JSON Web Key Set (JWKS) containing the public keys used for verifying access tokens.
+   * @param options - The request options.
+   * @param options.clientId - Identifies the application making the request to the WorkOS server. You can find your client ID on the [Applications](https://dashboard.workos.com/applications) page in the dashboard.
+   * @example "client_01HXYZ123456789ABCDEFGHIJ"
+   * @returns {Promise<JwksResponse>}
+   * @throws {NotFoundException} 404
+   */
+  async getJwks(options: GetJwksOptions): Promise<JwksResponse> {
+    const { clientId } = options;
+    const { data } = await this.workos.get<JwksResponseWire>(
+      `/sso/jwks/${encodePathParameter(clientId)}`,
+    );
+    return deserializeJwksResponse(data);
+  }
+
+  /**
+   * Authenticate
+   *
+   * Authenticate a user with a specified [authentication method](https://workos.com/docs/reference/authkit/authentication).
+   * @returns {Promise<AuthenticateResponse>}
+   * @throws {BadRequestException} 400
+   * @throws {AuthorizationException} 403
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   * @throws {RateLimitExceededException} 429
+   */
+  async createAuthenticate(
+    options: CreateAuthenticateOptions,
+  ): Promise<AuthenticateResponse> {
+    const payload = options;
+    const { data } = await this.workos.post<
+      AuthenticateResponseWire,
+      | AuthorizationCodeSessionAuthenticateRequestResponse
+      | PasswordSessionAuthenticateRequestResponse
+      | RefreshTokenSessionAuthenticateRequestResponse
+      | MagicAuthCodeSessionAuthenticateRequestResponse
+      | EmailVerificationCodeSessionAuthenticateRequestResponse
+      | MFATotpSessionAuthenticateRequestResponse
+      | EmailCompletionSessionAuthenticateRequestResponse
+      | OrganizationSelectionSessionAuthenticateRequestResponse
+      | RadarEmailChallengeCodeSessionAuthenticateRequestResponse
+      | RadarSmsChallengeCodeSessionAuthenticateRequestResponse
+      | DeviceCodeSessionAuthenticateRequestResponse
+    >(
+      '/user_management/authenticate',
+      (() => {
+        switch (payload.grantType) {
+          case 'authorization_code':
+            return serializeAuthorizationCodeSessionAuthenticateRequest(
+              payload,
+            );
+          case 'password':
+            return serializePasswordSessionAuthenticateRequest(payload);
+          case 'refresh_token':
+            return serializeRefreshTokenSessionAuthenticateRequest(payload);
+          case 'urn:workos:oauth:grant-type:magic-auth:code':
+            return serializeMagicAuthCodeSessionAuthenticateRequest(payload);
+          case 'urn:workos:oauth:grant-type:email-verification:code':
+            return serializeEmailVerificationCodeSessionAuthenticateRequest(
+              payload,
+            );
+          case 'urn:workos:oauth:grant-type:mfa-totp':
+            return serializeMFATotpSessionAuthenticateRequest(payload);
+          case 'urn:workos:oauth:grant-type:email-completion':
+            return serializeEmailCompletionSessionAuthenticateRequest(payload);
+          case 'urn:workos:oauth:grant-type:organization-selection':
+            return serializeOrganizationSelectionSessionAuthenticateRequest(
+              payload,
+            );
+          case 'urn:workos:oauth:grant-type:radar-email-challenge:code':
+            return serializeRadarEmailChallengeCodeSessionAuthenticateRequest(
+              payload,
+            );
+          case 'urn:workos:oauth:grant-type:radar-sms-challenge:code':
+            return serializeRadarSmsChallengeCodeSessionAuthenticateRequest(
+              payload,
+            );
+          case 'urn:ietf:params:oauth:grant-type:device_code':
+            return serializeDeviceCodeSessionAuthenticateRequest(payload);
+          default: {
+            const _unknown: never = payload;
+            throw new Error(
+              `Unknown grantType: ${(_unknown as { grantType?: unknown }).grantType}`,
+            );
+          }
+        }
+      })(),
+    );
+    return deserializeAuthenticateResponse(data);
+  }
+
+  /**
+   * Authenticate with device code.
+   * @param deviceCode - The device verification code.
+   * @param ipAddress - The IP address of the user's request.
+   * @param deviceId - A unique identifier for the device.
+   * @param userAgent - The user agent string from the user's browser.
+   * @returns {Promise<AuthenticateResponse>}
+   */
+  async authenticateWithDeviceCode(
+    deviceCode: string,
+    ipAddress?: string,
+    deviceId?: string,
+    userAgent?: string,
+  ): Promise<AuthenticateResponse> {
+    const body: Record<string, unknown> = {
+      grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
+      client_id: this.workos.options.clientId,
+      device_code: deviceCode,
+    };
+    if (ipAddress !== undefined) body.ip_address = ipAddress;
+    if (deviceId !== undefined) body.device_id = deviceId;
+    if (userAgent !== undefined) body.user_agent = userAgent;
+    const { data } = await this.workos.post<AuthenticateResponseWire>(
+      '/user_management/authenticate',
+      body,
+    );
+    return deserializeAuthenticateResponse(data);
+  }
+
+  /**
+   * Get device authorization URL
+   *
+   * Initiates the CLI Auth flow by requesting a device code and verification URLs. This endpoint implements the OAuth 2.0 Device Authorization Flow ([RFC 8628](https://datatracker.ietf.org/doc/html/rfc8628)) and is designed for command-line applications or other devices with limited input capabilities.
+   * @param options - Object containing clientId.
+   * @param options.clientId - The WorkOS client ID for your application.
+   * @example "client_01HZBC6N1EB1ZY7KG32X"
+   * @returns {Promise<DeviceAuthorizationResponse>}
+   * @throws {BadRequestException} 400
+   * @throws {AuthorizationException} 403
+   */
+  async createDevice(
+    options: CreateDeviceOptions,
+  ): Promise<DeviceAuthorizationResponse> {
+    const payload = options;
+    const { data } = await this.workos.post<
+      DeviceAuthorizationResponseWire,
+      SSODeviceAuthorizationRequestResponse
+    >(
+      '/user_management/authorize/device',
+      serializeSSODeviceAuthorizationRequest(payload),
+    );
+    return deserializeDeviceAuthorizationResponse(data);
+  }
+
+  /**
+   * Get Radar Challenge details
+   *
+   * Get the details of an existing Radar Challenge, including the OTP code.
+   * @param options - The request options.
+   * @param options.id - The unique ID of the Radar Challenge.
+   * @example "radar_challenge_01HWZBQZY2M3AMQW166Q22K88F"
+   * @returns {Promise<RadarChallenge>}
+   * @throws {NotFoundException} 404
+   */
+  async getRadarChallenge(
+    options: GetRadarChallengeOptions,
+  ): Promise<RadarChallenge> {
+    const { id } = options;
+    const { data } = await this.workos.get<RadarChallengeResponse>(
+      `/user_management/radar_challenges/${encodePathParameter(id)}`,
+    );
+    return deserializeRadarChallenge(data);
+  }
+
+  /**
+   * Revoke Session
+   *
+   * Revoke a [user session](https://workos.com/docs/reference/authkit/session).
+   * @param options - Object containing sessionId.
+   * @param options.sessionId - The ID of the session to revoke. This can be extracted from the `sid` claim of the access token.
+   * @example "session_01H93ZY4F80QPBEZ1R5B2SHQG8"
+   * @returns {Promise<void>}
+   * @throws {BadRequestException} 400
+   */
+  async revokeSession(options: RevokeSessionOptions): Promise<void> {
+    const payload = options;
+    await this.workos.post<void, RevokeSessionResponse>(
+      '/user_management/sessions/revoke',
+      serializeRevokeSession(payload),
+    );
+  }
+
+  /**
+   * List MCP resource indicators
+   *
+   * Lists the MCP resource indicators configured for an environment.
+   * @param options - Pagination and filter options.
+   * @returns {Promise<AutoPaginatable<AuthkitOAuthResource, PaginationOptions>>}
+   * @throws {UnauthorizedException} 401
+   */
+  async listAuthkitOAuthResources(
+    options?: PaginationOptions,
+  ): Promise<AutoPaginatable<AuthkitOAuthResource, PaginationOptions>> {
+    const paginationOptions = options;
+    return new AutoPaginatable(
+      await fetchAndDeserialize<
+        AuthkitOAuthResourceResponse,
+        AuthkitOAuthResource
+      >(
+        this.workos,
+        '/user_management/authkit_oauth_resources',
+        deserializeAuthkitOAuthResource,
+        paginationOptions,
+      ),
+      (params) =>
+        fetchAndDeserialize<AuthkitOAuthResourceResponse, AuthkitOAuthResource>(
+          this.workos,
+          '/user_management/authkit_oauth_resources',
+          deserializeAuthkitOAuthResource,
+          params,
+        ),
+      paginationOptions,
+    );
+  }
+
+  /**
+   * Create an MCP resource indicator
+   *
+   * Adds an MCP resource indicator (RFC 8707) to an environment, leaving any others in place.
+   * @param options - Object containing uri.
+   * @param options.uri - The resource URI. May be a wildcard pattern with a single `*`, either in the leftmost hostname label or as the final path segment, where enabled for the environment.
+   * @example "https://api.example.com"
+   * @param options.default - Whether the resource being created becomes the environment default, clearing any previous default. Applies at creation only — this API has no update endpoint yet, so changing the default on an existing resource is done from the dashboard. A wildcard pattern cannot be the default.
+   * @example false
+   * @returns {Promise<AuthkitOAuthResource>}
+   * @throws {UnauthorizedException} 401
+   * @throws {UnprocessableEntityException} 422
+   */
+  async createAuthkitOAuthResource(
+    options: CreateAuthkitOAuthResourceOptions,
+  ): Promise<AuthkitOAuthResource> {
+    const payload = options;
+    const { data } = await this.workos.post<
+      AuthkitOAuthResourceResponse,
+      CreateAuthkitOAuthResourceResponse
+    >(
+      '/user_management/authkit_oauth_resources',
+      serializeCreateAuthkitOAuthResource(payload),
+    );
+    return deserializeAuthkitOAuthResource(data);
+  }
+
+  /**
+   * Delete an MCP resource indicator
+   *
+   * Removes an MCP resource indicator from an environment. Any application consents granted against it are removed too.
+   * @param options - The request options.
+   * @param options.id - The ID of the MCP resource indicator to delete.
+   * @example "authkit_oauth_resource_01EHZNVPK3SFK441A1RGBFSHRT"
+   * @returns {Promise<void>}
+   * @throws {UnauthorizedException} 401
+   * @throws {NotFoundException} 404
+   */
+  async deleteAuthkitOAuthResource(
+    options: DeleteAuthkitOAuthResourceOptions,
+  ): Promise<void> {
+    const { id } = options;
+    await this.workos.delete(
+      `/user_management/authkit_oauth_resources/${encodePathParameter(id)}`,
+    );
+  }
+
+  /**
+   * List CORS origins
+   *
+   * Lists the CORS origins for the current environment.
+   * @param options - Pagination and filter options.
+   * @returns {Promise<AutoPaginatable<CORSOriginResponse, PaginationOptions>>}
+   * @throws {UnauthorizedException} 401
+   */
+  async listCORSOrigins(
+    options?: PaginationOptions,
+  ): Promise<AutoPaginatable<CORSOriginResponse, PaginationOptions>> {
+    const paginationOptions = options;
+    return new AutoPaginatable(
+      await fetchAndDeserialize<CORSOriginResponseWire, CORSOriginResponse>(
+        this.workos,
+        '/user_management/cors_origins',
+        deserializeCORSOriginResponse,
+        paginationOptions,
+      ),
+      (params) =>
+        fetchAndDeserialize<CORSOriginResponseWire, CORSOriginResponse>(
+          this.workos,
+          '/user_management/cors_origins',
+          deserializeCORSOriginResponse,
+          params,
+        ),
+      paginationOptions,
+    );
+  }
+
+  /**
+   * Create a CORS origin
+   *
+   * Creates a new CORS origin for the API key's application. CORS origins allow browser-based applications to make requests to the WorkOS API.
+   * @param options - Object containing origin.
+   * @param options.origin - The origin URL to allow for CORS requests.
+   * @example "https://example.com"
+   * @returns {Promise<CORSOriginResponse>}
+   * @throws {ConflictException} 409
+   * @throws {UnprocessableEntityException} 422
+   */
+  async createCORSOrigin(
+    options: CreateCORSOriginOptions,
+  ): Promise<CORSOriginResponse> {
+    const payload = options;
+    const { data } = await this.workos.post<
+      CORSOriginResponseWire,
+      CreateCORSOriginResponse
+    >('/user_management/cors_origins', serializeCreateCORSOrigin(payload));
+    return deserializeCORSOriginResponse(data);
+  }
+
+  /**
+   * Delete a CORS origin
+   *
+   * Deletes a CORS origin from the API key's application.
+   * @param options - The request options.
+   * @param options.id - The ID of the CORS origin to delete.
+   * @example "cors_origin_01HXYZ123456789ABCDEFGHIJ"
+   * @returns {Promise<void>}
+   * @throws {UnauthorizedException} 401
+   * @throws {NotFoundException} 404
+   */
+  async deleteCORSOrigin(options: DeleteCORSOriginOptions): Promise<void> {
+    const { id } = options;
+    await this.workos.delete(
+      `/user_management/cors_origins/${encodePathParameter(id)}`,
+    );
+  }
+
+  /**
+   * Get an email verification code
+   *
+   * Get the details of an existing email verification code that can be used to send an email to a user for verification.
+   * @param options - The request options.
+   * @param options.id - The ID of the email verification code.
+   * @example "email_verification_01E4ZCR3C56J083X43JQXF3JK5"
+   * @returns {Promise<EmailVerification>}
+   * @throws {NotFoundException} 404
+   */
+  async getEmailVerification(
+    options: GetEmailVerificationOptions,
+  ): Promise<EmailVerification> {
+    const { id } = options;
+    const { data } = await this.workos.get<EmailVerificationResponse>(
+      `/user_management/email_verification/${encodePathParameter(id)}`,
+    );
+    return deserializeEmailVerification(data);
+  }
+
+  /**
+   * Get a password reset token
+   *
+   * Get the details of an existing password reset token that can be used to reset a user's password.
+   * @param options - The request options.
+   * @param options.id - The ID of the password reset token.
+   * @example "password_reset_01E4ZCR3C56J083X43JQXF3JK5"
+   * @returns {Promise<PasswordReset>}
+   * @throws {NotFoundException} 404
+   */
+  async getPasswordReset(
+    options: GetPasswordResetOptions,
+  ): Promise<PasswordReset> {
+    const { id } = options;
+    const { data } = await this.workos.get<PasswordResetResponse>(
+      `/user_management/password_reset/${encodePathParameter(id)}`,
+    );
+    return deserializePasswordReset(data);
+  }
+
+  /**
+   * List users
+   *
+   * Get a list of all of your existing users matching the criteria specified.
+   * @param options - Pagination and filter options.
+   * @returns {Promise<AutoPaginatable<User, PaginationOptions>>}
+   * @throws {UnprocessableEntityException} 422
+   */
+  async listUsers(
+    options?: ListUsersOptions,
+  ): Promise<AutoPaginatable<User, PaginationOptions>> {
+    return new AutoPaginatable(
+      await fetchAndDeserialize<UserResponse, User>(
+        this.workos,
+        '/user_management/users',
+        deserializeUser,
+        options ? serializeListUsersOptions(options) : undefined,
+      ),
+      (params) =>
+        fetchAndDeserialize<UserResponse, User>(
+          this.workos,
+          '/user_management/users',
+          deserializeUser,
+          params,
+        ),
+      options ? serializeListUsersOptions(options) : undefined,
+    );
+  }
+
+  /**
+   * Get a user by external ID
+   *
+   * Get the details of an existing user by an [external identifier](https://workos.com/docs/authkit/metadata/external-identifiers).
+   * @param options - The request options.
+   * @param options.externalId - The external ID of the user.
+   * @example "f1ffa2b2-c20b-4d39-be5c-212726e11222"
+   * @returns {Promise<User>}
+   * @throws {NotFoundException} 404
+   */
+  async getUserByExternalId(
+    options: GetUserByExternalIdOptions,
+  ): Promise<User> {
+    const { externalId } = options;
+    const { data } = await this.workos.get<UserResponse>(
+      `/user_management/users/external_id/${encodePathParameter(externalId)}`,
+    );
+    return deserializeUser(data);
+  }
+
+  /**
+   * Get a user by identity
+   *
+   * Get the user that holds an identity, by the identity's provider and its ID in that provider, as returned by [Get user identities](https://workos.com/docs/reference/authkit/identity/list).
+   * @param options - The request options.
+   * @param options.provider - The OAuth provider of the identity, the same value you pass as `provider` to [Get authorization URL](https://workos.com/docs/reference/authkit/authentication/get-authorization-url) (case-insensitive).
+   * @example "GitHubOAuth"
+   * @param options.idpId - The unique ID of the user in the external identity provider.
+   * @example "4F42ABDE-1E44-4B66-824A-5F733C037A6D"
+   * @returns {Promise<User>}
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async getIdentity(options: GetIdentityOptions): Promise<User> {
+    const { provider, idpId } = options;
+    const { data } = await this.workos.get<UserResponse>(
+      `/user_management/users/identities/${encodePathParameter(provider)}/${encodePathParameter(idpId)}`,
+    );
+    return deserializeUser(data);
+  }
+
+  /**
+   * Get a user
+   *
+   * Get the details of an existing user.
+   * @param options - The request options.
+   * @param options.id - The unique ID of the user.
+   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
+   * @returns {Promise<User>}
+   * @throws {NotFoundException} 404
+   */
+  async getUser(options: UserManagementGetUserOptions): Promise<User> {
+    const { id } = options;
+    const { data } = await this.workos.get<UserResponse>(
+      `/user_management/users/${encodePathParameter(id)}`,
+    );
+    return deserializeUser(data);
+  }
+
+  /**
+   * Update a user
+   *
+   * Updates properties of a user. The omitted properties will be left unchanged.
+   * @param options - The request body.
+   * @param options.id - The unique ID of the user.
+   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
+   * @param options.email - The email address of the user.
+   * @example "marcelina.davis@example.com"
+   * @param options.firstName - The first name of the user.
+   * @example "Marcelina"
+   * @param options.lastName - The last name of the user.
+   * @example "Davis"
+   * @param options.name - The user's full name.
+   * @example "Marcelina Davis"
+   * @param options.emailVerified - Whether the user's email has been verified.
+   * @example true
+   * @param options.metadata - Object containing metadata key/value pairs associated with the user.
+   * @example {"timezone":"America/New_York"}
+   * @param options.externalId - The external ID of the user.
+   * @example "f1ffa2b2-c20b-4d39-be5c-212726e11222"
+   * @param options.locale - The user's preferred locale.
+   * @example "en-US"
+   * @param options.password - The password to set for the user. Mutually exclusive with `password_hash`, `password_hash_type`, and `password_salt_position`.
+   * @example "strong_password_123!"
+   * @param options.passwordHash - The hashed password to set for the user. Required with `password_hash_type`. Mutually exclusive with `password`.
+   * @example "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy"
+   * @param options.passwordHashType - The algorithm originally used to hash the password, used when providing a `password_hash`. Required with `password_hash`. Mutually exclusive with `password`.
+   * @example "bcrypt"
+   * @param options.passwordSaltPosition - The position of the salt relative to the password when the `password_hash` digest was computed: `prefix` for `hash(salt + password)` or `suffix` for `hash(password + salt)`. Only supported with the `ssha256` hash type and only valid when a `password_hash` is provided. Defaults to `suffix`. Mutually exclusive with `password`.
+   * @example "prefix"
+   * @returns {Promise<User>}
+   * @throws {BadRequestException} 400
+   * @throws {UnprocessableEntityException} 422
+   */
+  async updateUser(options: UpdateUserOptions): Promise<User> {
+    const { id, ...payload } = options;
+    const { data } = await this.workos.put<UserResponse, UpdateUserResponse>(
+      `/user_management/users/${encodePathParameter(id)}`,
+      serializeUpdateUser(payload),
+    );
+    return deserializeUser(data);
+  }
+
+  /**
+   * Delete a user
+   *
+   * Permanently deletes a user in the current environment. It cannot be undone.
+   * @param options - The request options.
+   * @param options.id - The unique ID of the user.
+   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
+   * @returns {Promise<void>}
+   * @throws {NotFoundException} 404
+   */
+  async deleteUser(options: DeleteUserOptions): Promise<void> {
+    const { id } = options;
+    await this.workos.delete(
+      `/user_management/users/${encodePathParameter(id)}`,
+    );
+  }
+
+  /**
+   * Confirm email change
+   *
+   * Confirms an email change using the one-time code received by the user.
+   * @param options - Object containing code.
+   * @param options.id - The unique ID of the user.
+   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
+   * @param options.code - The one-time code used to confirm the email change.
+   * @example "123456"
+   * @returns {Promise<EmailChangeConfirmation>}
+   * @throws {BadRequestException} 400
+   * @throws {NotFoundException} 404
+   * @throws {ConflictException} 409
+   * @throws {UnprocessableEntityException} 422
+   * @throws {RateLimitExceededException} 429
+   */
+  async confirmEmailChange(
+    options: ConfirmEmailChangeOptions,
+  ): Promise<EmailChangeConfirmation> {
+    const { id, ...payload } = options;
+    const { data } = await this.workos.post<
+      EmailChangeConfirmationResponse,
+      ConfirmEmailChangeResponse
+    >(
+      `/user_management/users/${encodePathParameter(id)}/email_change/confirm`,
+      serializeConfirmEmailChange(payload),
+    );
+    return deserializeEmailChangeConfirmation(data);
+  }
+
+  /**
+   * Send email change code
+   *
+   * Sends an email that contains a one-time code used to change a user's email address.
+   * @param options - Object containing newEmail.
+   * @param options.id - The unique ID of the user.
+   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
+   * @param options.newEmail - The new email address to change to.
+   * @example "new.email@example.com"
+   * @param options.locale - The locale to use when rendering the email change email. Defaults to the environment's default locale. See [supported locales](https://workos.com/docs/authkit/hosted-ui#localization).
+   * @example "en"
+   * @returns {Promise<EmailChange>}
+   * @throws {NotFoundException} 404
+   * @throws {ConflictException} 409
+   * @throws {UnprocessableEntityException} 422
+   * @throws {RateLimitExceededException} 429
+   */
+  async sendEmailChange(options: SendEmailChangeOptions): Promise<EmailChange> {
+    const { id, ...payload } = options;
+    const { data } = await this.workos.post<
+      EmailChangeResponse,
+      SendEmailChangeResponse
+    >(
+      `/user_management/users/${encodePathParameter(id)}/email_change/send`,
+      serializeSendEmailChange(payload),
+    );
+    return deserializeEmailChange(data);
+  }
+
+  /**
+   * Get user identities
+   *
+   * Get a list of identities associated with the user. A user can have multiple associated identities after going through [identity linking](https://workos.com/docs/authkit/identity-linking). Currently only OAuth identities are supported. More provider types may be added in the future.
+   * @param options - The request options.
+   * @param options.id - The unique ID of the user.
+   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
+   * @returns {Promise<UserIdentitiesGetItem[]>}
+   * @throws {NotFoundException} 404
+   */
+  async getUserIdentities(
+    options: GetUserIdentitiesOptions,
+  ): Promise<UserIdentitiesGetItem[]> {
+    const { id } = options;
+    const { data } = await this.workos.get<UserIdentitiesGetItemResponse[]>(
+      `/user_management/users/${encodePathParameter(id)}/identities`,
+    );
+    return data.map(deserializeUserIdentitiesGetItem);
+  }
+
+  /**
+   * List invitations
+   *
+   * Get a list of all of invitations matching the criteria specified.
+   * @param options - Pagination and filter options.
+   * @returns {Promise<AutoPaginatable<Invitation, PaginationOptions>>}
+   * @throws {UnprocessableEntityException} 422
+   */
+  async listInvitations(
+    options: ListInvitationsOptions,
+  ): Promise<AutoPaginatable<Invitation, PaginationOptions>> {
+    return new AutoPaginatable(
+      await fetchAndDeserialize<InvitationResponse, Invitation>(
+        this.workos,
+        '/user_management/invitations',
+        deserializeInvitation,
+        options ? serializeListInvitationsOptions(options) : undefined,
+      ),
+      (params) =>
+        fetchAndDeserialize<InvitationResponse, Invitation>(
+          this.workos,
+          '/user_management/invitations',
+          deserializeInvitation,
+          params,
+        ),
+      options ? serializeListInvitationsOptions(options) : undefined,
+    );
+  }
+
+  /**
+   * Send an invitation
+   *
+   * Sends an invitation email to the recipient.
+   * @param options - Object containing email.
+   * @param options.email - The email address of the recipient.
+   * @example "marcelina.davis@example.com"
+   * @param options.organizationId - The ID of the [organization](https://workos.com/docs/reference/organization) that the recipient will join.
+   * @example "org_01E4ZCR3C56J083X43JQXF3JK5"
+   * @param options.roleSlug - The [role](https://workos.com/docs/authkit/roles) that the recipient will receive when they join the organization in the invitation.
+   * @example "admin"
+   * @param options.expiresInDays - How many days the invitations will be valid for. Must be between 1 and 30 days. Defaults to 7 days if not specified.
+   * @example 7
+   * @param options.inviterUserId - The ID of the [user](https://workos.com/docs/reference/authkit/user) who invites the recipient. The invitation email will mention the name of this user.
+   * @example "user_01HYGBX8ZGD19949T3BM4FW1C3"
+   * @param options.locale - The locale to use when rendering the invitation email. Defaults to the environment's default locale. See [supported locales](https://workos.com/docs/authkit/hosted-ui#localization).
+   * @example "en"
+   * @returns {Promise<UserInvite>}
+   * @throws {BadRequestException} 400
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async sendInvitation(options: SendInvitationOptions): Promise<UserInvite> {
+    const payload = options;
+    const { data } = await this.workos.post<
+      UserInviteResponse,
+      CreateUserInviteOptionsResponse
+    >(
+      '/user_management/invitations',
+      serializeCreateUserInviteOptions(payload),
+    );
+    return deserializeUserInvite(data);
+  }
+
+  /**
+   * Find an invitation by token
+   *
+   * Retrieve an existing invitation using the token.
+   * @param options - The request options.
+   * @param options.token - The token used to accept the invitation.
+   * @example "Z1uX3RbwcIl5fIGJJJCXXisdI"
+   * @returns {Promise<UserInvite>}
+   * @throws {NotFoundException} 404
+   */
+  async findInvitationByToken(
+    options: FindInvitationByTokenOptions,
+  ): Promise<UserInvite> {
+    const { token } = options;
+    const { data } = await this.workos.get<UserInviteResponse>(
+      `/user_management/invitations/by_token/${encodePathParameter(token)}`,
+    );
+    return deserializeUserInvite(data);
+  }
+
+  /**
+   * Get an invitation
+   *
+   * Get the details of an existing invitation.
+   * @param options - The request options.
+   * @param options.id - The unique ID of the invitation.
+   * @example "invitation_01E4ZCR3C56J083X43JQXF3JK5"
+   * @returns {Promise<UserInvite>}
+   * @throws {NotFoundException} 404
+   */
+  async getInvitation(options: GetInvitationOptions): Promise<UserInvite> {
+    const { id } = options;
+    const { data } = await this.workos.get<UserInviteResponse>(
+      `/user_management/invitations/${encodePathParameter(id)}`,
+    );
+    return deserializeUserInvite(data);
+  }
+
+  /**
+   * Accept an invitation
+   *
+   * Accepts an invitation and, if linked to an organization, activates the user's membership in that organization.
+   * @param options - The request options.
+   * @param options.id - The unique ID of the invitation.
+   * @example "invitation_01E4ZCR3C56J083X43JQXF3JK5"
+   * @returns {Promise<Invitation>}
+   * @throws {BadRequestException} 400
+   * @throws {NotFoundException} 404
+   */
+  async acceptInvitation(
+    options: AcceptInvitationOptions,
+  ): Promise<Invitation> {
+    const { id } = options;
+    const { data } = await this.workos.post<InvitationResponse>(
+      `/user_management/invitations/${encodePathParameter(id)}/accept`,
+      {},
+    );
+    return deserializeInvitation(data);
+  }
+
+  /**
+   * Resend an invitation
+   *
+   * Resends an invitation email to the recipient. The invitation must be in a pending state.
+   * @param options - The request body.
+   * @param options.id - The unique ID of the invitation.
+   * @example "invitation_01E4ZCR3C56J083X43JQXF3JK5"
+   * @param options.locale - The locale to use when rendering the invitation email. Defaults to the environment's default locale. See [supported locales](https://workos.com/docs/authkit/hosted-ui#localization).
+   * @example "en"
+   * @returns {Promise<UserInvite>}
+   * @throws {BadRequestException} 400
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async resendInvitation(
+    options: ResendInvitationOptions,
+  ): Promise<UserInvite> {
+    const { id, ...payload } = options;
+    const { data } = await this.workos.post<
+      UserInviteResponse,
+      ResendUserInviteOptionsResponse
+    >(
+      `/user_management/invitations/${encodePathParameter(id)}/resend`,
+      serializeResendUserInviteOptions(payload),
+    );
+    return deserializeUserInvite(data);
+  }
+
+  /**
+   * Revoke an invitation
+   *
+   * Revokes an existing invitation.
+   * @param options - The request options.
+   * @param options.id - The unique ID of the invitation.
+   * @example "invitation_01E4ZCR3C56J083X43JQXF3JK5"
+   * @returns {Promise<Invitation>}
+   * @throws {BadRequestException} 400
+   */
+  async revokeInvitation(
+    options: RevokeInvitationOptions,
+  ): Promise<Invitation> {
+    const { id } = options;
+    const { data } = await this.workos.post<InvitationResponse>(
+      `/user_management/invitations/${encodePathParameter(id)}/revoke`,
+      {},
+    );
+    return deserializeInvitation(data);
+  }
+
+  /**
+   * Get JWT template
+   *
+   * Get the JWT template for the current environment.
+   * @returns {Promise<JWTTemplateResponse>}
+   * @throws {NotFoundException} 404
+   */
+  async listJWTTemplate(): Promise<JWTTemplateResponse> {
+    const { data } = await this.workos.get<JWTTemplateResponseWire>(
+      '/user_management/jwt_template',
+    );
+    return deserializeJWTTemplateResponse(data);
+  }
+
+  /**
+   * Update JWT template
+   *
+   * Update the JWT template for the current environment.
+   * @param options - Object containing content.
+   * @param options.content - The JWT template content as a Liquid template string.
+   * @example "{\"urn:myapp:full_name\": \"{{user.first_name}} {{user.last_name}}\", \"urn:myapp:email\": \"{{user.email}}\"}"
+   * @returns {Promise<JWTTemplateResponse>}
+   * @throws {UnprocessableEntityException} 422
+   */
+  async updateJWTTemplate(
+    options: UpdateJWTTemplateOptions,
+  ): Promise<JWTTemplateResponse> {
+    const payload = options;
+    const { data } = await this.workos.put<
+      JWTTemplateResponseWire,
+      UpdateJWTTemplateResponse
+    >('/user_management/jwt_template', serializeUpdateJWTTemplate(payload));
+    return deserializeJWTTemplateResponse(data);
+  }
+
+  /**
+   * List logout URIs
+   *
+   * Lists the logout URIs of the API key's application.
+   * @param options - Pagination and filter options.
+   * @returns {Promise<AutoPaginatable<LogoutUri, PaginationOptions>>}
+   * @throws {UnauthorizedException} 401
+   */
+  async listLogoutUris(
+    options?: PaginationOptions,
+  ): Promise<AutoPaginatable<LogoutUri, PaginationOptions>> {
+    const paginationOptions = options;
+    return new AutoPaginatable(
+      await fetchAndDeserialize<LogoutUriResponse, LogoutUri>(
+        this.workos,
+        '/user_management/logout_uris',
+        deserializeLogoutUri,
+        paginationOptions,
+      ),
+      (params) =>
+        fetchAndDeserialize<LogoutUriResponse, LogoutUri>(
+          this.workos,
+          '/user_management/logout_uris',
+          deserializeLogoutUri,
+          params,
+        ),
+      paginationOptions,
+    );
+  }
+
+  /**
+   * Create a logout URI
+   *
+   * Creates a new logout URI for the API key's application. The first logout URI of an application becomes its default.
+   * @param options - The logout URI to add to the application.
+   * @param options.uri - The logout URI to create.
+   * @example "https://example.com/signed-out"
+   * @returns {Promise<LogoutUri>}
+   * @throws {UnauthorizedException} 401
+   * @throws {ConflictException} 409
+   * @throws {UnprocessableEntityException} 422
+   */
+  async createLogoutUris(options: CreateLogoutUrisOptions): Promise<LogoutUri> {
+    const payload = options;
+    const { data } = await this.workos.post<
+      LogoutUriResponse,
+      LogoutUrisCreateRequestResponse
+    >(
+      '/user_management/logout_uris',
+      serializeLogoutUrisCreateRequest(payload),
+    );
+    return deserializeLogoutUri(data);
+  }
+
+  /**
+   * Delete a logout URI
+   *
+   * Deletes a logout URI from the API key's application. If it was the default, the application's oldest remaining logout URI becomes the default.
+   * @param options - The request options.
+   * @param options.id - The ID of the logout URI to delete.
+   * @example "logout_uri_01EHZNVPK3SFK441A1RGBFSHRT"
+   * @returns {Promise<void>}
+   * @throws {UnauthorizedException} 401
+   * @throws {NotFoundException} 404
+   */
+  async deleteLogoutUris(options: DeleteLogoutUrisOptions): Promise<void> {
+    const { id } = options;
+    await this.workos.delete(
+      `/user_management/logout_uris/${encodePathParameter(id)}`,
+    );
+  }
+
+  /**
+   * Create a Magic Auth code
+   *
+   * Creates a one-time authentication code that can be sent to the user's email address. The code expires in 10 minutes. To verify the code, [authenticate the user with Magic Auth](https://workos.com/docs/reference/authkit/authentication/magic-auth).
+   * @param options - Object containing email.
+   * @param options.email - The email address to send the magic code to.
+   * @example "marcelina.davis@example.com"
+   * @param options.invitationToken - The invitation token to associate with this magic code.
+   * @example "Z1Y2X3W4V5U6T7S8R9Q0P1O2N3"
+   * @param options.ipAddress - The IP address of the user's request. Required when Radar is in Decision mode.
+   * @example "203.0.113.42"
+   * @param options.userAgent - The user agent string from the user's request.
+   * @example "Mozilla/5.0"
+   * @param options.radarAuthAttemptId - The ID of an existing Radar authentication attempt to associate with this request.
+   * @example "radar_auth_attempt_01HXYZ123456789ABCDEFGHIJ"
+   * @param options.signalsId - An optional Radar signals ID to correlate client-side signals with this request.
+   * @example "01JBS0GN92GC2RJQS4X9DBPQ2A"
+   * @param options.locale - The locale to use when rendering the Magic Auth email. Defaults to the environment's default locale. See [supported locales](https://workos.com/docs/authkit/hosted-ui#localization).
+   * @example "en"
+   * @returns {Promise<MagicAuthSendMagicAuthCodeAndReturnResponse>}
+   * @throws {BadRequestException} 400
+   * @throws {AuthorizationException} 403
+   * @throws {UnprocessableEntityException} 422
+   * @throws {RateLimitExceededException} 429
+   */
+  async createMagicAuth(
+    options: CreateMagicAuthOptions,
+  ): Promise<MagicAuthSendMagicAuthCodeAndReturnResponse> {
+    const payload = options;
+    const { data } = await this.workos.post<
+      MagicAuthSendMagicAuthCodeAndReturnResponseWire,
+      CreateMagicCodeAndReturnResponse
+    >(
+      '/user_management/magic_auth',
+      serializeCreateMagicCodeAndReturn(payload),
+    );
+    return deserializeMagicAuthSendMagicAuthCodeAndReturnResponse(data);
+  }
+
+  /**
+   * Get Magic Auth code details
+   *
+   * Get the details of an existing [Magic Auth](https://workos.com/docs/reference/authkit/magic-auth) code that can be used to send an email to a user for authentication.
+   * @param options - The request options.
+   * @param options.id - The unique ID of the Magic Auth code.
+   * @example "magic_auth_01HWZBQZY2M3AMQW166Q22K88F"
+   * @returns {Promise<MagicAuth>}
+   * @throws {NotFoundException} 404
+   */
+  async getMagicAuth(options: GetMagicAuthOptions): Promise<MagicAuth> {
+    const { id } = options;
+    const { data } = await this.workos.get<MagicAuthResponse>(
+      `/user_management/magic_auth/${encodePathParameter(id)}`,
+    );
+    return deserializeMagicAuth(data);
+  }
+
+  /**
+   * List redirect URIs
+   *
+   * Lists the redirect URIs for an environment.
+   * @param options - Pagination and filter options.
+   * @returns {Promise<AutoPaginatable<RedirectUri, PaginationOptions>>}
+   * @throws {UnauthorizedException} 401
+   */
+  async listRedirectUris(
+    options?: PaginationOptions,
+  ): Promise<AutoPaginatable<RedirectUri, PaginationOptions>> {
+    const paginationOptions = options;
+    return new AutoPaginatable(
+      await fetchAndDeserialize<RedirectUriResponse, RedirectUri>(
+        this.workos,
+        '/user_management/redirect_uris',
+        deserializeRedirectUri,
+        paginationOptions,
+      ),
+      (params) =>
+        fetchAndDeserialize<RedirectUriResponse, RedirectUri>(
+          this.workos,
+          '/user_management/redirect_uris',
+          deserializeRedirectUri,
+          params,
+        ),
+      paginationOptions,
+    );
+  }
+
+  /**
+   * Create a redirect URI
+   *
+   * Creates a new redirect URI for an application.
+   * @param options - Object containing uri.
+   * @param options.uri - The redirect URI to create.
+   * @example "https://example.com/callback"
+   * @returns {Promise<RedirectUri>}
+   * @throws {BadRequestException} 400
+   * @throws {UnauthorizedException} 401
+   * @throws {UnprocessableEntityException} 422
+   */
+  async createRedirectUri(
+    options: CreateRedirectUriOptions,
+  ): Promise<RedirectUri> {
+    const payload = options;
+    const { data } = await this.workos.post<
+      RedirectUriResponse,
+      CreateRedirectUriResponse
+    >('/user_management/redirect_uris', serializeCreateRedirectUri(payload));
+    return deserializeRedirectUri(data);
+  }
+
+  /**
+   * Get a redirect URI
+   *
+   * Gets a redirect URI of an application.
+   * @param options - The request options.
+   * @param options.id - The ID of the redirect URI.
+   * @example "redir_01EHZNVPK3SFK441A1RGBFSHRT"
+   * @returns {Promise<RedirectUri>}
+   * @throws {UnauthorizedException} 401
+   * @throws {NotFoundException} 404
+   */
+  async getRedirectUris(options: GetRedirectUrisOptions): Promise<RedirectUri> {
+    const { id } = options;
+    const { data } = await this.workos.get<RedirectUriResponse>(
+      `/user_management/redirect_uris/${encodePathParameter(id)}`,
+    );
+    return deserializeRedirectUri(data);
+  }
+
+  /**
+   * Update a redirect URI
+   *
+   * Updates a redirect URI. Setting `default` to `true` makes it the application's default redirect URI in place of the previous one. An application always has one default, so `default` cannot be set to `false` on the current default; set another redirect URI as the default instead.
+   * @param options - The request body.
+   * @param options.id - The ID of the redirect URI to update.
+   * @example "redir_01EHZNVPK3SFK441A1RGBFSHRT"
+   * @param options.default - Whether this is the application's default redirect URI. Setting it to `true` replaces the previous default.
+   * @example true
+   * @returns {Promise<RedirectUri>}
+   * @throws {UnauthorizedException} 401
+   * @throws {NotFoundException} 404
+   * @throws {ConflictException} 409
+   * @throws {UnprocessableEntityException} 422
+   */
+  async updateRedirectUris(
+    options: UpdateRedirectUrisOptions,
+  ): Promise<RedirectUri> {
+    const { id, ...payload } = options;
+    const { data } = await this.workos.patch<
+      RedirectUriResponse,
+      UpdateRedirectUriResponse
+    >(
+      `/user_management/redirect_uris/${encodePathParameter(id)}`,
+      serializeUpdateRedirectUri(payload),
+    );
+    return deserializeRedirectUri(data);
+  }
+
+  /**
+   * Delete a redirect URI
+   *
+   * Deletes a redirect URI from an application.
+   * @param options - The request options.
+   * @param options.id - The ID of the redirect URI to delete.
+   * @example "redir_01EHZNVPK3SFK441A1RGBFSHRT"
+   * @returns {Promise<void>}
+   * @throws {UnauthorizedException} 401
+   * @throws {NotFoundException} 404
+   * @throws {ConflictException} 409
+   */
+  async deleteRedirectUris(options: DeleteRedirectUrisOptions): Promise<void> {
+    const { id } = options;
+    await this.workos.delete(
+      `/user_management/redirect_uris/${encodePathParameter(id)}`,
+    );
+  }
+
+  /**
+   * List authorized applications
+   *
+   * Get a list of all Connect applications that the user has authorized.
+   * @param options - Pagination and filter options.
+   * @param options.userId - The ID of the user.
+   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
+   * @returns {Promise<AutoPaginatable<AuthorizedConnectApplicationListData, PaginationOptions>>}
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async listUserAuthorizedApplications(
+    options: ListUserAuthorizedApplicationsOptions,
+  ): Promise<
+    AutoPaginatable<AuthorizedConnectApplicationListData, PaginationOptions>
+  > {
+    const { userId } = options;
+    return new AutoPaginatable(
+      await fetchAndDeserialize<
+        AuthorizedConnectApplicationListDataResponse,
+        AuthorizedConnectApplicationListData
+      >(
+        this.workos,
+        `/user_management/users/${encodePathParameter(userId)}/authorized_applications`,
+        deserializeAuthorizedConnectApplicationListData,
+        options
+          ? serializeListUserAuthorizedApplicationsOptions(options)
+          : undefined,
+      ),
+      (params) =>
+        fetchAndDeserialize<
+          AuthorizedConnectApplicationListDataResponse,
+          AuthorizedConnectApplicationListData
+        >(
+          this.workos,
+          `/user_management/users/${encodePathParameter(userId)}/authorized_applications`,
+          deserializeAuthorizedConnectApplicationListData,
+          params,
+        ),
+      options
+        ? serializeListUserAuthorizedApplicationsOptions(options)
+        : undefined,
+    );
+  }
+
+  /**
+   * Delete an authorized application
+   *
+   * Revoke an authorized Connect application for a user. Passing an authorized application ID (`authorized_connect_app_...`) revokes that authorization (along with any sibling authorizations sharing consent through the same OAuth resource template); passing an application ID or client ID revokes all authorizations for the user and application.
+   * @param options - The request options.
+   * @param options.applicationId - The ID of the authorized application, or the ID or client ID of the application.
+   * @example "conn_app_01HXYZ123456789ABCDEFGHIJ"
+   * @param options.userId - The ID of the user.
+   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
+   * @returns {Promise<void>}
+   * @throws {NotFoundException} 404
+   */
+  async deleteUserAuthorizedApplication(
+    options: DeleteUserAuthorizedApplicationOptions,
+  ): Promise<void> {
+    const { applicationId, userId } = options;
+    await this.workos.delete(
+      `/user_management/users/${encodePathParameter(userId)}/authorized_applications/${encodePathParameter(applicationId)}`,
+    );
+  }
+
+  /**
+   * Delete a waitlist entry
+   *
+   * Remove the entry from the waitlist. Its email address can join again unless a user with that email now exists in the environment. Deleting the entry does not revoke an invitation created by approving it — [revoke that invitation](https://workos.com/docs/reference/authkit/invitation/revoke) separately to withdraw access.
+   * @param options - The request options.
+   * @param options.id - The unique ID of the waitlist entry.
+   * @example "wl_user_01E4ZCR3C56J083X43JQXF3JK5"
+   * @returns {Promise<void>}
+   * @throws {NotFoundException} 404
+   */
+  async deleteWaitlistEntry(
+    options: DeleteWaitlistEntryOptions,
+  ): Promise<void> {
+    const { id } = options;
+    await this.workos.delete(
+      `/user_management/waitlist_entries/${encodePathParameter(id)}`,
+    );
+  }
+
+  /**
+   * Approve a waitlist entry
+   *
+   * Approve a waitlist entry, create an invitation for its email address, and send the invitation email. Approving a denied entry reverses the denial. The approval is saved even when the invitation steps fail, so instead of retrying the approval, recover based on the outcome:
+   *
+   * - `200` — the entry is approved. If invitation creation failed, no invitation exists yet; [send](https://workos.com/docs/reference/authkit/invitation/send) one.
+   * - `422` with code `invitation_email_not_sent` — the entry is approved and an invitation exists, but its email was not sent; [resend](https://workos.com/docs/reference/authkit/invitation/resend) it.
+   * - `422` with code `invalid_state` — the entry was already approved.
+   * @param options - The request options.
+   * @param options.id - The unique ID of the waitlist entry.
+   * @example "wl_user_01E4ZCR3C56J083X43JQXF3JK5"
+   * @returns {Promise<WaitlistEntry>}
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async createWaitlistEntryApprove(
+    options: CreateWaitlistEntryApproveOptions,
+  ): Promise<WaitlistEntry> {
+    const { id } = options;
+    const { data } = await this.workos.post<WaitlistEntryResponse>(
+      `/user_management/waitlist_entries/${encodePathParameter(id)}/approve`,
+      {},
+    );
+    return deserializeWaitlistEntry(data);
+  }
+
+  /**
+   * Deny a waitlist entry
+   *
+   * Deny a pending waitlist entry. Denying an entry that is not pending fails with the code `invalid_state`. A denial can be reversed by approving the entry.
+   * @param options - The request options.
+   * @param options.id - The unique ID of the waitlist entry.
+   * @example "wl_user_01E4ZCR3C56J083X43JQXF3JK5"
+   * @returns {Promise<WaitlistEntry>}
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async createWaitlistEntryDeny(
+    options: CreateWaitlistEntryDenyOptions,
+  ): Promise<WaitlistEntry> {
+    const { id } = options;
+    const { data } = await this.workos.post<WaitlistEntryResponse>(
+      `/user_management/waitlist_entries/${encodePathParameter(id)}/deny`,
+      {},
+    );
+    return deserializeWaitlistEntry(data);
+  }
+
+  /**
+   * List waitlists
+   *
+   * Get a list of the waitlists in the environment. All waitlists are returned in a single response — this endpoint is not paginated, so the `list_metadata` cursors are always `null`.
+   * @returns {Promise<WaitlistListResponse>}
+   */
+  async listWaitlists(): Promise<WaitlistListResponse> {
+    const { data } = await this.workos.get<WaitlistListResponseWire>(
+      '/user_management/waitlists',
+    );
+    return deserializeWaitlistListResponse(data);
+  }
+
+  /**
+   * Get a waitlist
+   *
+   * Get the details of an existing waitlist.
+   * @param options - The request options.
+   * @param options.id - The unique ID of the waitlist, or the literal `default` for the environment's default waitlist. The default waitlist is created when its first entry is added, so read requests for `default` return a `404` until then.
+   * @example "waitlist_01E4ZCR3C56J083X43JQXF3JK5"
+   * @returns {Promise<Waitlist>}
+   * @throws {NotFoundException} 404
+   */
+  async getWaitlist(options: GetWaitlistOptions): Promise<Waitlist> {
+    const { id } = options;
+    const { data } = await this.workos.get<WaitlistResponse>(
+      `/user_management/waitlists/${encodePathParameter(id)}`,
+    );
+    return deserializeWaitlist(data);
+  }
+
+  /**
+   * Create a waitlist entry
+   *
+   * Add an email address to the waitlist. Email addresses are normalized and unique per environment: a request for an email address already on the waitlist returns the existing entry unchanged (still with status `201`) and does not send another confirmation email. If a user with the email address already exists in the environment, the request fails with the code `user_already_exists`.
+   * @param options - Object containing email.
+   * @param options.id - The unique ID of the waitlist, or the literal `default` for the environment's default waitlist. Use `default` when adding the first entry — the default waitlist is created automatically.
+   * @example "default"
+   * @param options.email - The email address of the user joining the waitlist.
+   * @example "marcelina.davis@example.com"
+   * @param options.additionalFields - Object containing additional key/value pairs collected with the waitlist entry. Supports up to 50 string pairs, with keys up to 40 characters and values up to 600 characters. Values are user-provided — treat them as untrusted input when rendering or exporting.
+   * @example {"company":"Example Corp"}
+   * @param options.sendConfirmationEmail - Whether to send the waitlist confirmation email to the user. Defaults to `false`. No email is sent when the waitlist confirmation email is disabled in the environment, even if `send_confirmation_email` is `true`.
+   * @example false
+   * @returns {Promise<WaitlistEntry>}
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async createWaitlistEntry(
+    options: CreateWaitlistEntryOptions,
+  ): Promise<WaitlistEntry> {
+    const { id, ...payload } = options;
+    const { data } = await this.workos.post<
+      WaitlistEntryResponse,
+      CreateWaitlistEntryResponse
+    >(
+      `/user_management/waitlists/${encodePathParameter(id)}/entries`,
+      serializeCreateWaitlistEntry(payload),
+    );
+    return deserializeWaitlistEntry(data);
+  }
+
+  /**
+   * List API keys for a user
+   *
+   * Get a list of API keys owned by a specific user.
+   * @param options - Pagination and filter options.
+   * @param options.userId - Unique identifier of the user.
+   * @example "user_01EHZNVPK3SFK441A1RGBFSHRT"
+   * @returns {Promise<AutoPaginatable<UserApiKey, PaginationOptions>>}
+   * @throws {NotFoundException} 404
+   */
+  async listUserApiKeys(
+    options: ListUserApiKeysOptions,
+  ): Promise<AutoPaginatable<UserApiKey, PaginationOptions>> {
+    const { userId } = options;
+    return new AutoPaginatable(
+      await fetchAndDeserialize<SerializedUserApiKey, UserApiKey>(
+        this.workos,
+        `/user_management/users/${encodePathParameter(userId)}/api_keys`,
+        deserializeUserApiKey,
+        options ? serializeListUserApiKeysOptions(options) : undefined,
+      ),
+      (params) =>
+        fetchAndDeserialize<SerializedUserApiKey, UserApiKey>(
+          this.workos,
+          `/user_management/users/${encodePathParameter(userId)}/api_keys`,
+          deserializeUserApiKey,
+          params,
+        ),
+      options ? serializeListUserApiKeysOptions(options) : undefined,
+    );
+  }
+
+  /**
+   * Create an API key for a user
+   *
+   * Create a new API key owned by a user. The user must have an active membership in the specified organization.
+   * @param options - Object containing name, organizationId.
+   * @param options.userId - Unique identifier of the user.
+   * @example "user_01EHZNVPK3SFK441A1RGBFSHRT"
+   * @param options.name - A descriptive name for the API key.
+   * @example "Production API Key"
+   * @param options.organizationId - The ID of the organization the user API key is associated with. The user must have an active membership in this organization.
+   * @example "org_01EHZNVPK3SFK441A1RGBFSHRT"
+   * @param options.permissions - The permission slugs to assign to the API key. Each permission must be enabled for user API keys.
+   * @example ["posts:read","posts:write"]
+   * @param options.expiresAt - The timestamp when the API key should expire. Must be a future timestamp. If omitted, the key does not expire.
+   * @example "2030-01-01T00:00:00.000Z"
+   * @returns {Promise<UserApiKeyWithValue>}
+   * @throws {BadRequestException} 400
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async createUserApiKey(
+    options: CreateUserApiKeyOptions,
+  ): Promise<UserApiKeyWithValue> {
+    const { userId, ...payload } = options;
+    const { data } = await this.workos.post<
+      SerializedUserApiKeyWithValue,
+      CreateUserApiKeyResponse
+    >(
+      `/user_management/users/${encodePathParameter(userId)}/api_keys`,
+      serializeCreateUserApiKey(payload),
+    );
+    return deserializeUserApiKeyWithValue(data);
+  }
+
+  // @oagen-ignore-start
+  /**
    * Loads a sealed session using the provided session data and cookie password.
    *
    * @param options - The options for loading the sealed session.
@@ -405,6 +1785,7 @@ export class UserManagement {
     return new CookieSession(this, options.sessionData, options.cookiePassword);
   }
   // @oagen-ignore-end
+
   // @oagen-ignore-start
   async authenticateWithSessionCookie({
     sessionData,
@@ -644,6 +2025,7 @@ export class UserManagement {
     return undefined;
   }
   // @oagen-ignore-end
+
   // @oagen-ignore-start
   /**
    * Send verification email
@@ -665,6 +2047,7 @@ export class UserManagement {
     return { user: deserializeUser(data.user) };
   }
   // @oagen-ignore-end
+
   // @oagen-ignore-start
   /**
    * Verify email
@@ -693,6 +2076,7 @@ export class UserManagement {
     return { user: deserializeUser(data.user) };
   }
   // @oagen-ignore-end
+
   // @oagen-ignore-start
   async createPasswordReset(
     options: CreatePasswordResetOptions,
@@ -735,6 +2119,7 @@ export class UserManagement {
     return { user: deserializeUser(data.user) };
   }
   // @oagen-ignore-end
+
   // @oagen-ignore-start
   /**
    * List sessions
@@ -815,6 +2200,7 @@ export class UserManagement {
     );
   }
   // @oagen-ignore-end
+
   // @oagen-ignore-start
   /**
    * List waitlist entries
@@ -852,1192 +2238,6 @@ export class UserManagement {
     );
   }
   // @oagen-ignore-end
-  // @oagen-ignore-start
-  /**
-   * Approve a waitlist entry
-   *
-   * Approve a waitlist entry, create an invitation for its email address,
-   * and send the invitation email.
-   * @returns {Promise<WaitlistEntry>}
-   * @throws {NotFoundException} 404
-   * @throws {UnprocessableEntityException} 422
-   */
-  async approveWaitlistEntry(waitlistEntryId: string): Promise<WaitlistEntry> {
-    const { data } = await this.workos.post<WaitlistEntryResponse, null>(
-      `/user_management/waitlist_entries/${encodePathParameter(waitlistEntryId)}/approve`,
-      null,
-    );
-
-    return deserializeWaitlistEntry(data);
-  }
-
-  /**
-   * Deny a waitlist entry
-   *
-   * Deny a pending waitlist entry.
-   * @returns {Promise<WaitlistEntry>}
-   * @throws {NotFoundException} 404
-   * @throws {UnprocessableEntityException} 422
-   */
-  async denyWaitlistEntry(waitlistEntryId: string): Promise<WaitlistEntry> {
-    const { data } = await this.workos.post<WaitlistEntryResponse, null>(
-      `/user_management/waitlist_entries/${encodePathParameter(waitlistEntryId)}/deny`,
-      null,
-    );
-
-    return deserializeWaitlistEntry(data);
-  }
-  // @oagen-ignore-end
-  /**
-   * Get JWKS
-   *
-   * Returns the JSON Web Key Set (JWKS) containing the public keys used for verifying access tokens.
-   * @param options - The request options.
-   * @param options.clientId - Identifies the application making the request to the WorkOS server. You can find your client ID on the [Applications](https://dashboard.workos.com/applications) page in the dashboard.
-   * @example "client_01HXYZ123456789ABCDEFGHIJ"
-   * @returns {Promise<JwksResponse>}
-   * @throws {NotFoundException} 404
-   */
-  async getJwks(options: GetJwksOptions): Promise<JwksResponse> {
-    const { clientId } = options;
-    const { data } = await this.workos.get<JwksResponseWire>(
-      `/sso/jwks/${encodePathParameter(clientId)}`,
-    );
-    return deserializeJwksResponse(data);
-  }
-
-  /**
-   * List MCP resource indicators
-   *
-   * Lists the MCP resource indicators configured for an environment.
-   * @param options - Pagination and filter options.
-   * @returns {Promise<AutoPaginatable<AuthkitOAuthResource>>}
-   * @throws {UnauthorizedException} 401
-   */
-  async listAuthkitOAuthResources(
-    options?: ListAuthkitOAuthResourcesOptions,
-  ): Promise<
-    AutoPaginatable<AuthkitOAuthResource, ListAuthkitOAuthResourcesOptions>
-  > {
-    const paginationOptions = options;
-    return new AutoPaginatable(
-      await fetchAndDeserialize<
-        AuthkitOAuthResourceResponse,
-        AuthkitOAuthResource
-      >(
-        this.workos,
-        '/user_management/authkit_oauth_resources',
-        deserializeAuthkitOAuthResource,
-        paginationOptions,
-      ),
-      (params) =>
-        fetchAndDeserialize<AuthkitOAuthResourceResponse, AuthkitOAuthResource>(
-          this.workos,
-          '/user_management/authkit_oauth_resources',
-          deserializeAuthkitOAuthResource,
-          params,
-        ),
-      paginationOptions,
-    );
-  }
-
-  /**
-   * Create an MCP resource indicator
-   *
-   * Adds an MCP resource indicator (RFC 8707) to an environment, leaving any others in place.
-   * @returns {Promise<AuthkitOAuthResource>}
-   * @throws {UnauthorizedException} 401
-   * @throws {UnprocessableEntityException} 422
-   */
-  async createAuthkitOAuthResource(
-    options: CreateAuthkitOAuthResourceOptions,
-  ): Promise<AuthkitOAuthResource> {
-    const payload = options;
-    const { data } = await this.workos.post<
-      AuthkitOAuthResourceResponse,
-      CreateAuthkitOAuthResourceResponse
-    >(
-      '/user_management/authkit_oauth_resources',
-      serializeCreateAuthkitOAuthResource(payload),
-    );
-    return deserializeAuthkitOAuthResource(data);
-  }
-
-  /**
-   * Delete an MCP resource indicator
-   *
-   * Removes an MCP resource indicator from an environment. Any application consents granted against it are removed too.
-   * @param options - The request options.
-   * @param options.id - The ID of the MCP resource indicator to delete.
-   * @example "authkit_oauth_resource_01EHZNVPK3SFK441A1RGBFSHRT"
-   * @returns {Promise<void>}
-   * @throws {UnauthorizedException} 401
-   * @throws {NotFoundException} 404
-   */
-  async deleteAuthkitOAuthResource(
-    options: DeleteAuthkitOAuthResourceOptions,
-  ): Promise<void> {
-    const { id } = options;
-    await this.workos.delete(
-      `/user_management/authkit_oauth_resources/${encodePathParameter(id)}`,
-    );
-  }
-
-  /**
-   * Get device authorization URL
-   *
-   * Initiates the CLI Auth flow by requesting a device code and verification URLs. This endpoint implements the OAuth 2.0 Device Authorization Flow ([RFC 8628](https://datatracker.ietf.org/doc/html/rfc8628)) and is designed for command-line applications or other devices with limited input capabilities.
-   * @returns {Promise<DeviceAuthorizationResponse>}
-   * @throws {BadRequestException} 400
-   * @throws {AuthorizationException} 403
-   */
-  async createDevice(
-    options: CreateDeviceOptions,
-  ): Promise<DeviceAuthorizationResponse> {
-    const payload = options;
-    const { data } = await this.workos.post<
-      DeviceAuthorizationResponseWire,
-      SSODeviceAuthorizationRequestResponse
-    >(
-      '/user_management/authorize/device',
-      serializeSSODeviceAuthorizationRequest(payload),
-    );
-    return deserializeDeviceAuthorizationResponse(data);
-  }
-
-  /**
-   * Get Radar Challenge details
-   *
-   * Get the details of an existing Radar Challenge, including the OTP code.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the Radar Challenge.
-   * @example "radar_challenge_01HWZBQZY2M3AMQW166Q22K88F"
-   * @returns {Promise<RadarChallenge>}
-   * @throws {NotFoundException} 404
-   */
-  async getRadarChallenge(
-    options: GetRadarChallengeOptions,
-  ): Promise<RadarChallenge> {
-    const { id } = options;
-    const { data } = await this.workos.get<RadarChallengeResponse>(
-      `/user_management/radar_challenges/${encodePathParameter(id)}`,
-    );
-    return deserializeRadarChallenge(data);
-  }
-
-  /**
-   * Revoke Session
-   *
-   * Revoke a [user session](https://workos.com/docs/reference/authkit/session).
-   * @param options - The request options.
-   * @returns {Promise<void>}
-   * @throws {BadRequestException} 400
-   */
-  async revokeSession(options: RevokeSessionOptions): Promise<void> {
-    const payload = options;
-    await this.workos.post<void, RevokeSessionResponse>(
-      '/user_management/sessions/revoke',
-      serializeRevokeSession(payload),
-    );
-  }
-
-  /**
-   * List CORS origins
-   *
-   * Lists the CORS origins for the current environment.
-   * @param options - Pagination and filter options.
-   * @returns {Promise<AutoPaginatable<CORSOriginResponse>>}
-   * @throws {UnauthorizedException} 401
-   */
-  async listCORSOrigins(
-    options?: ListCORSOriginsOptions,
-  ): Promise<AutoPaginatable<CORSOriginResponse, ListCORSOriginsOptions>> {
-    const paginationOptions = options;
-    return new AutoPaginatable(
-      await fetchAndDeserialize<CORSOriginResponseWire, CORSOriginResponse>(
-        this.workos,
-        '/user_management/cors_origins',
-        deserializeCORSOriginResponse,
-        paginationOptions,
-      ),
-      (params) =>
-        fetchAndDeserialize<CORSOriginResponseWire, CORSOriginResponse>(
-          this.workos,
-          '/user_management/cors_origins',
-          deserializeCORSOriginResponse,
-          params,
-        ),
-      paginationOptions,
-    );
-  }
-
-  /**
-   * Create a CORS origin
-   *
-   * Creates a new CORS origin for the API key's application. CORS origins allow browser-based applications to make requests to the WorkOS API.
-   * @returns {Promise<CORSOriginResponse>}
-   * @throws {ConflictException} 409
-   * @throws {UnprocessableEntityException} 422
-   */
-  async createCORSOrigin(
-    options: CreateCORSOriginOptions,
-  ): Promise<CORSOriginResponse> {
-    const payload = options;
-    const { data } = await this.workos.post<
-      CORSOriginResponseWire,
-      CreateCORSOriginResponse
-    >('/user_management/cors_origins', serializeCreateCORSOrigin(payload));
-    return deserializeCORSOriginResponse(data);
-  }
-
-  /**
-   * Delete a CORS origin
-   *
-   * Deletes a CORS origin from the API key's application.
-   * @param options - The request options.
-   * @param options.id - The ID of the CORS origin to delete.
-   * @example "cors_origin_01HXYZ123456789ABCDEFGHIJ"
-   * @returns {Promise<void>}
-   * @throws {UnauthorizedException} 401
-   * @throws {NotFoundException} 404
-   */
-  async deleteCORSOrigin(options: DeleteCORSOriginOptions): Promise<void> {
-    const { id } = options;
-    await this.workos.delete(
-      `/user_management/cors_origins/${encodePathParameter(id)}`,
-    );
-  }
-
-  /**
-   * Get an email verification code
-   *
-   * Get the details of an existing email verification code that can be used to send an email to a user for verification.
-   * @param options - The request options.
-   * @param options.id - The ID of the email verification code.
-   * @example "email_verification_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<EmailVerification>}
-   * @throws {NotFoundException} 404
-   */
-  async getEmailVerification(
-    options: GetEmailVerificationOptions,
-  ): Promise<EmailVerification> {
-    const { id } = options;
-    const { data } = await this.workos.get<EmailVerificationResponse>(
-      `/user_management/email_verification/${encodePathParameter(id)}`,
-    );
-    return deserializeEmailVerification(data);
-  }
-
-  /**
-   * Get a password reset token
-   *
-   * Get the details of an existing password reset token that can be used to reset a user's password.
-   * @param options - The request options.
-   * @param options.id - The ID of the password reset token.
-   * @example "password_reset_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<PasswordReset>}
-   * @throws {NotFoundException} 404
-   */
-  async getPasswordReset(
-    options: GetPasswordResetOptions,
-  ): Promise<PasswordReset> {
-    const { id } = options;
-    const { data } = await this.workos.get<PasswordResetResponse>(
-      `/user_management/password_reset/${encodePathParameter(id)}`,
-    );
-    return deserializePasswordReset(data);
-  }
-
-  /**
-   * List users
-   *
-   * Get a list of all of your existing users matching the criteria specified.
-   * @param options - Pagination and filter options.
-   * @returns {Promise<AutoPaginatable<User, SerializedListUsersOptions>>}
-   * @throws {UnprocessableEntityException} 422
-   */
-  async listUsers(
-    options?: ListUsersOptions,
-  ): Promise<AutoPaginatable<User, PaginationOptions>> {
-    return new AutoPaginatable(
-      await fetchAndDeserialize<UserResponse, User>(
-        this.workos,
-        '/user_management/users',
-        deserializeUser,
-        options ? serializeListUsersOptions(options) : undefined,
-      ),
-      (params) =>
-        fetchAndDeserialize<UserResponse, User>(
-          this.workos,
-          '/user_management/users',
-          deserializeUser,
-          params,
-        ),
-      options ? serializeListUsersOptions(options) : undefined,
-    );
-  }
-
-  /**
-   * Get a user by external ID
-   *
-   * Get the details of an existing user by an [external identifier](https://workos.com/docs/authkit/metadata/external-identifiers).
-   * @param options - The request options.
-   * @param options.externalId - The external ID of the user.
-   * @example "f1ffa2b2-c20b-4d39-be5c-212726e11222"
-   * @returns {Promise<User>}
-   * @throws {NotFoundException} 404
-   */
-  async getUserByExternalId(
-    options: GetUserByExternalIdOptions,
-  ): Promise<User> {
-    const { externalId } = options;
-    const { data } = await this.workos.get<UserResponse>(
-      `/user_management/users/external_id/${encodePathParameter(externalId)}`,
-    );
-    return deserializeUser(data);
-  }
-
-  /**
-   * Get a user by identity
-   *
-   * Get the user that holds an identity, by the identity's provider and its ID in that provider, as returned by [Get user identities](https://workos.com/docs/reference/authkit/identity/list).
-   * @param options - The request options.
-   * @param options.provider - The OAuth provider of the identity, the same value you pass as `provider` to [Get authorization URL](https://workos.com/docs/reference/authkit/authentication/get-authorization-url) (case-insensitive).
-   * @example "GitHubOAuth"
-   * @param options.idpId - The unique ID of the user in the external identity provider.
-   * @example "4F42ABDE-1E44-4B66-824A-5F733C037A6D"
-   * @returns {Promise<User>}
-   * @throws {NotFoundException} 404
-   * @throws {UnprocessableEntityException} 422
-   */
-  async getIdentity(options: GetIdentityOptions): Promise<User> {
-    const { provider, idpId } = options;
-    const { data } = await this.workos.get<UserResponse>(
-      `/user_management/users/identities/${encodePathParameter(provider)}/${encodePathParameter(idpId)}`,
-    );
-    return deserializeUser(data);
-  }
-
-  /**
-   * Get a user
-   *
-   * Get the details of an existing user.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the user.
-   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<User>}
-   * @throws {NotFoundException} 404
-   */
-  async getUser(options: UserManagementGetUserOptions): Promise<User> {
-    const { id } = options;
-    const { data } = await this.workos.get<UserResponse>(
-      `/user_management/users/${encodePathParameter(id)}`,
-    );
-    return deserializeUser(data);
-  }
-
-  /**
-   * Update a user
-   *
-   * Updates properties of a user. The omitted properties will be left unchanged.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the user.
-   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<User>}
-   * @throws {BadRequestException} 400
-   * @throws {UnprocessableEntityException} 422
-   */
-  async updateUser(options: UpdateUserOptions): Promise<User> {
-    const { id, ...payload } = options;
-    const { data } = await this.workos.put<UserResponse, UpdateUserResponse>(
-      `/user_management/users/${encodePathParameter(id)}`,
-      serializeUpdateUser(payload),
-    );
-    return deserializeUser(data);
-  }
-
-  /**
-   * Delete a user
-   *
-   * Permanently deletes a user in the current environment. It cannot be undone.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the user.
-   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<void>}
-   * @throws {NotFoundException} 404
-   */
-  async deleteUser(options: DeleteUserOptions): Promise<void> {
-    const { id } = options;
-    await this.workos.delete(
-      `/user_management/users/${encodePathParameter(id)}`,
-    );
-  }
-
-  /**
-   * Confirm email change
-   *
-   * Confirms an email change using the one-time code received by the user.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the user.
-   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<EmailChangeConfirmation>}
-   * @throws {BadRequestException} 400
-   * @throws {NotFoundException} 404
-   * @throws {ConflictException} 409
-   * @throws {UnprocessableEntityException} 422
-   * @throws {RateLimitExceededException} 429
-   */
-  async confirmEmailChange(
-    options: ConfirmEmailChangeOptions,
-  ): Promise<EmailChangeConfirmation> {
-    const { id, ...payload } = options;
-    const { data } = await this.workos.post<
-      EmailChangeConfirmationResponse,
-      ConfirmEmailChangeResponse
-    >(
-      `/user_management/users/${encodePathParameter(id)}/email_change/confirm`,
-      serializeConfirmEmailChange(payload),
-    );
-    return deserializeEmailChangeConfirmation(data);
-  }
-
-  /**
-   * Send email change code
-   *
-   * Sends an email that contains a one-time code used to change a user's email address.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the user.
-   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<EmailChange>}
-   * @throws {NotFoundException} 404
-   * @throws {ConflictException} 409
-   * @throws {UnprocessableEntityException} 422
-   * @throws {RateLimitExceededException} 429
-   */
-  async sendEmailChange(options: SendEmailChangeOptions): Promise<EmailChange> {
-    const { id, ...payload } = options;
-    const { data } = await this.workos.post<
-      EmailChangeResponse,
-      SendEmailChangeResponse
-    >(
-      `/user_management/users/${encodePathParameter(id)}/email_change/send`,
-      serializeSendEmailChange(payload),
-    );
-    return deserializeEmailChange(data);
-  }
-
-  /**
-   * Get user identities
-   *
-   * Get a list of identities associated with the user. A user can have multiple associated identities after going through [identity linking](https://workos.com/docs/authkit/identity-linking). Currently only OAuth identities are supported. More provider types may be added in the future.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the user.
-   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<UserIdentitiesGetItem[]>}
-   * @throws {NotFoundException} 404
-   */
-  async getUserIdentities(
-    options: GetUserIdentitiesOptions,
-  ): Promise<UserIdentitiesGetItem[]> {
-    const { id } = options;
-    const { data } = await this.workos.get<UserIdentitiesGetItemResponse[]>(
-      `/user_management/users/${encodePathParameter(id)}/identities`,
-    );
-    return data.map(deserializeUserIdentitiesGetItem);
-  }
-
-  /**
-   * List invitations
-   *
-   * Get a list of all of invitations matching the criteria specified.
-   * @param options - Pagination and filter options.
-   * @returns {Promise<AutoPaginatable<Invitation, SerializedListInvitationsOptions>>}
-   * @throws {UnprocessableEntityException} 422
-   */
-  async listInvitations(
-    options: ListInvitationsOptions,
-  ): Promise<AutoPaginatable<Invitation, PaginationOptions>> {
-    return new AutoPaginatable(
-      await fetchAndDeserialize<InvitationResponse, Invitation>(
-        this.workos,
-        '/user_management/invitations',
-        deserializeInvitation,
-        options ? serializeListInvitationsOptions(options) : undefined,
-      ),
-      (params) =>
-        fetchAndDeserialize<InvitationResponse, Invitation>(
-          this.workos,
-          '/user_management/invitations',
-          deserializeInvitation,
-          params,
-        ),
-      options ? serializeListInvitationsOptions(options) : undefined,
-    );
-  }
-
-  /**
-   * Send an invitation
-   *
-   * Sends an invitation email to the recipient.
-   * @param options - The request options.
-   * @returns {Promise<UserInvite>}
-   * @throws {BadRequestException} 400
-   * @throws {NotFoundException} 404
-   * @throws {UnprocessableEntityException} 422
-   */
-  async sendInvitation(options: SendInvitationOptions): Promise<UserInvite> {
-    const payload = options;
-    const { data } = await this.workos.post<
-      UserInviteResponse,
-      CreateUserInviteOptionsResponse
-    >(
-      '/user_management/invitations',
-      serializeCreateUserInviteOptions(payload),
-    );
-    return deserializeUserInvite(data);
-  }
-
-  /**
-   * Find an invitation by token
-   *
-   * Retrieve an existing invitation using the token.
-   * @param options - The request options.
-   * @param options.token - The token used to accept the invitation.
-   * @example "Z1uX3RbwcIl5fIGJJJCXXisdI"
-   * @returns {Promise<UserInvite>}
-   * @throws {NotFoundException} 404
-   */
-  async findInvitationByToken(
-    options: FindInvitationByTokenOptions,
-  ): Promise<UserInvite> {
-    const { token } = options;
-    const { data } = await this.workos.get<UserInviteResponse>(
-      `/user_management/invitations/by_token/${encodePathParameter(token)}`,
-    );
-    return deserializeUserInvite(data);
-  }
-
-  /**
-   * Get an invitation
-   *
-   * Get the details of an existing invitation.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the invitation.
-   * @example "invitation_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<UserInvite>}
-   * @throws {NotFoundException} 404
-   */
-  async getInvitation(options: GetInvitationOptions): Promise<UserInvite> {
-    const { id } = options;
-    const { data } = await this.workos.get<UserInviteResponse>(
-      `/user_management/invitations/${encodePathParameter(id)}`,
-    );
-    return deserializeUserInvite(data);
-  }
-
-  /**
-   * Accept an invitation
-   *
-   * Accepts an invitation and, if linked to an organization, activates the user's membership in that organization.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the invitation.
-   * @example "invitation_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<Invitation>}
-   * @throws {BadRequestException} 400
-   * @throws {NotFoundException} 404
-   */
-  async acceptInvitation(
-    options: AcceptInvitationOptions,
-  ): Promise<Invitation> {
-    const { id } = options;
-    const { data } = await this.workos.post<InvitationResponse>(
-      `/user_management/invitations/${encodePathParameter(id)}/accept`,
-      {},
-    );
-    return deserializeInvitation(data);
-  }
-
-  /**
-   * Resend an invitation
-   *
-   * Resends an invitation email to the recipient. The invitation must be in a pending state.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the invitation.
-   * @example "invitation_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<UserInvite>}
-   * @throws {BadRequestException} 400
-   * @throws {NotFoundException} 404
-   * @throws {UnprocessableEntityException} 422
-   */
-  async resendInvitation(
-    options: ResendInvitationOptions,
-  ): Promise<UserInvite> {
-    const { id, ...payload } = options;
-    const { data } = await this.workos.post<
-      UserInviteResponse,
-      ResendUserInviteOptionsResponse
-    >(
-      `/user_management/invitations/${encodePathParameter(id)}/resend`,
-      serializeResendUserInviteOptions(payload),
-    );
-    return deserializeUserInvite(data);
-  }
-
-  /**
-   * Revoke an invitation
-   *
-   * Revokes an existing invitation.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the invitation.
-   * @example "invitation_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<Invitation>}
-   * @throws {BadRequestException} 400
-   */
-  async revokeInvitation(
-    options: RevokeInvitationOptions,
-  ): Promise<Invitation> {
-    const { id } = options;
-    const { data } = await this.workos.post<InvitationResponse>(
-      `/user_management/invitations/${encodePathParameter(id)}/revoke`,
-      {},
-    );
-    return deserializeInvitation(data);
-  }
-
-  /**
-   * Get JWT template
-   *
-   * Get the JWT template for the current environment.
-   * @returns {Promise<JWTTemplateResponse>}
-   * @throws {NotFoundException} 404
-   */
-  async listJWTTemplate(): Promise<JWTTemplateResponse> {
-    const { data } = await this.workos.get<JWTTemplateResponseWire>(
-      '/user_management/jwt_template',
-    );
-    return deserializeJWTTemplateResponse(data);
-  }
-
-  /**
-   * Update JWT template
-   *
-   * Update the JWT template for the current environment.
-   * @returns {Promise<JWTTemplateResponse>}
-   * @throws {UnprocessableEntityException} 422
-   */
-  async updateJWTTemplate(
-    options: UpdateJWTTemplateOptions,
-  ): Promise<JWTTemplateResponse> {
-    const payload = options;
-    const { data } = await this.workos.put<
-      JWTTemplateResponseWire,
-      UpdateJWTTemplateResponse
-    >('/user_management/jwt_template', serializeUpdateJWTTemplate(payload));
-    return deserializeJWTTemplateResponse(data);
-  }
-
-  /**
-   * List logout URIs
-   *
-   * Lists the logout URIs of the API key's application.
-   * @param options - Pagination and filter options.
-   * @returns {Promise<AutoPaginatable<LogoutUri>>}
-   * @throws {UnauthorizedException} 401
-   */
-  async listLogoutUris(
-    options?: ListLogoutUrisOptions,
-  ): Promise<AutoPaginatable<LogoutUri, ListLogoutUrisOptions>> {
-    const paginationOptions = options;
-    return new AutoPaginatable(
-      await fetchAndDeserialize<LogoutUriResponse, LogoutUri>(
-        this.workos,
-        '/user_management/logout_uris',
-        deserializeLogoutUri,
-        paginationOptions,
-      ),
-      (params) =>
-        fetchAndDeserialize<LogoutUriResponse, LogoutUri>(
-          this.workos,
-          '/user_management/logout_uris',
-          deserializeLogoutUri,
-          params,
-        ),
-      paginationOptions,
-    );
-  }
-
-  /**
-   * Create a logout URI
-   *
-   * Creates a new logout URI for the API key's application. The first logout URI of an application becomes its default.
-   * @returns {Promise<LogoutUri>}
-   * @throws {UnauthorizedException} 401
-   * @throws {ConflictException} 409
-   * @throws {UnprocessableEntityException} 422
-   */
-  async createLogoutUris(options: CreateLogoutUrisOptions): Promise<LogoutUri> {
-    const payload = options;
-    const { data } = await this.workos.post<
-      LogoutUriResponse,
-      LogoutUrisCreateRequestResponse
-    >(
-      '/user_management/logout_uris',
-      serializeLogoutUrisCreateRequest(payload),
-    );
-    return deserializeLogoutUri(data);
-  }
-
-  /**
-   * Delete a logout URI
-   *
-   * Deletes a logout URI from the API key's application. If it was the default, the application's oldest remaining logout URI becomes the default.
-   * @param options - The request options.
-   * @param options.id - The ID of the logout URI to delete.
-   * @example "logout_uri_01EHZNVPK3SFK441A1RGBFSHRT"
-   * @returns {Promise<void>}
-   * @throws {UnauthorizedException} 401
-   * @throws {NotFoundException} 404
-   */
-  async deleteLogoutUris(options: DeleteLogoutUrisOptions): Promise<void> {
-    const { id } = options;
-    await this.workos.delete(
-      `/user_management/logout_uris/${encodePathParameter(id)}`,
-    );
-  }
-
-  /**
-   * Create a Magic Auth code
-   *
-   * Creates a one-time authentication code that can be sent to the user's email address. The code expires in 10 minutes. To verify the code, [authenticate the user with Magic Auth](https://workos.com/docs/reference/authkit/authentication/magic-auth).
-   * @param options - Object containing email.
-   * @param options.email - The email address to send the magic code to.
-   * @example "marcelina.davis@example.com"
-   * @param options.invitationToken - The invitation token to associate with this magic code.
-   * @example "Z1Y2X3W4V5U6T7S8R9Q0P1O2N3"
-   * @param options.ipAddress - The IP address of the user's request. Required when Radar is in Decision mode.
-   * @example "203.0.113.42"
-   * @param options.userAgent - The user agent string from the user's request.
-   * @example "Mozilla/5.0"
-   * @param options.radarAuthAttemptId - The ID of an existing Radar authentication attempt to associate with this request.
-   * @example "radar_auth_attempt_01HXYZ123456789ABCDEFGHIJ"
-   * @param options.signalsId - An optional Radar signals ID to correlate client-side signals with this request.
-   * @example "01JBS0GN92GC2RJQS4X9DBPQ2A"
-   * @param options.locale - The locale to use when rendering the Magic Auth email. Defaults to the environment's default locale. See [supported locales](https://workos.com/docs/authkit/hosted-ui#localization).
-   * @example "en"
-   * @returns {Promise<MagicAuthSendMagicAuthCodeAndReturnResponse>}
-   * @throws {BadRequestException} 400
-   * @throws {AuthorizationException} 403
-   * @throws {UnprocessableEntityException} 422
-   * @throws {RateLimitExceededException} 429
-   */
-  async createMagicAuth(
-    options: CreateMagicAuthOptions,
-  ): Promise<MagicAuthSendMagicAuthCodeAndReturnResponse> {
-    const payload = options;
-    const { data } = await this.workos.post<
-      MagicAuthSendMagicAuthCodeAndReturnResponseWire,
-      CreateMagicCodeAndReturnResponse
-    >(
-      '/user_management/magic_auth',
-      serializeCreateMagicCodeAndReturn(payload),
-    );
-    return deserializeMagicAuthSendMagicAuthCodeAndReturnResponse(data);
-  }
-
-  /**
-   * Get Magic Auth code details
-   *
-   * Get the details of an existing [Magic Auth](https://workos.com/docs/reference/authkit/magic-auth) code that can be used to send an email to a user for authentication.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the Magic Auth code.
-   * @example "magic_auth_01HWZBQZY2M3AMQW166Q22K88F"
-   * @returns {Promise<MagicAuth>}
-   * @throws {NotFoundException} 404
-   */
-  async getMagicAuth(options: GetMagicAuthOptions): Promise<MagicAuth> {
-    const { id } = options;
-    const { data } = await this.workos.get<MagicAuthResponse>(
-      `/user_management/magic_auth/${encodePathParameter(id)}`,
-    );
-    return deserializeMagicAuth(data);
-  }
-
-  /**
-   * List redirect URIs
-   *
-   * Lists the redirect URIs for an environment.
-   * @param options - Pagination and filter options.
-   * @returns {Promise<AutoPaginatable<RedirectUri>>}
-   * @throws {UnauthorizedException} 401
-   */
-  async listRedirectUris(
-    options?: ListRedirectUrisOptions,
-  ): Promise<AutoPaginatable<RedirectUri, ListRedirectUrisOptions>> {
-    const paginationOptions = options;
-    return new AutoPaginatable(
-      await fetchAndDeserialize<RedirectUriResponse, RedirectUri>(
-        this.workos,
-        '/user_management/redirect_uris',
-        deserializeRedirectUri,
-        paginationOptions,
-      ),
-      (params) =>
-        fetchAndDeserialize<RedirectUriResponse, RedirectUri>(
-          this.workos,
-          '/user_management/redirect_uris',
-          deserializeRedirectUri,
-          params,
-        ),
-      paginationOptions,
-    );
-  }
-
-  /**
-   * Create a redirect URI
-   *
-   * Creates a new redirect URI for an application.
-   * @returns {Promise<RedirectUri>}
-   * @throws {BadRequestException} 400
-   * @throws {UnauthorizedException} 401
-   * @throws {UnprocessableEntityException} 422
-   */
-  async createRedirectUri(
-    options: CreateRedirectUriOptions,
-  ): Promise<RedirectUri> {
-    const payload = options;
-    const { data } = await this.workos.post<
-      RedirectUriResponse,
-      CreateRedirectUriResponse
-    >('/user_management/redirect_uris', serializeCreateRedirectUri(payload));
-    return deserializeRedirectUri(data);
-  }
-
-  /**
-   * Get a redirect URI
-   *
-   * Gets a redirect URI of an application.
-   * @param options - The request options.
-   * @param options.id - The ID of the redirect URI.
-   * @example "redir_01EHZNVPK3SFK441A1RGBFSHRT"
-   * @returns {Promise<RedirectUri>}
-   * @throws {UnauthorizedException} 401
-   * @throws {NotFoundException} 404
-   */
-  async getRedirectUris(options: GetRedirectUrisOptions): Promise<RedirectUri> {
-    const { id } = options;
-    const { data } = await this.workos.get<RedirectUriResponse>(
-      `/user_management/redirect_uris/${encodePathParameter(id)}`,
-    );
-    return deserializeRedirectUri(data);
-  }
-
-  /**
-   * Update a redirect URI
-   *
-   * Updates a redirect URI. Setting `default` to `true` makes it the application's default redirect URI in place of the previous one. An application always has one default, so `default` cannot be set to `false` on the current default; set another redirect URI as the default instead.
-   * @param options - The request options.
-   * @param options.id - The ID of the redirect URI to update.
-   * @example "redir_01EHZNVPK3SFK441A1RGBFSHRT"
-   * @returns {Promise<RedirectUri>}
-   * @throws {UnauthorizedException} 401
-   * @throws {NotFoundException} 404
-   * @throws {ConflictException} 409
-   * @throws {UnprocessableEntityException} 422
-   */
-  async updateRedirectUris(
-    options: UpdateRedirectUrisOptions,
-  ): Promise<RedirectUri> {
-    const { id, ...payload } = options;
-    const { data } = await this.workos.patch<
-      RedirectUriResponse,
-      UpdateRedirectUriResponse
-    >(
-      `/user_management/redirect_uris/${encodePathParameter(id)}`,
-      serializeUpdateRedirectUri(payload),
-    );
-    return deserializeRedirectUri(data);
-  }
-
-  /**
-   * Delete a redirect URI
-   *
-   * Deletes a redirect URI from an application.
-   * @param options - The request options.
-   * @param options.id - The ID of the redirect URI to delete.
-   * @example "redir_01EHZNVPK3SFK441A1RGBFSHRT"
-   * @returns {Promise<void>}
-   * @throws {UnauthorizedException} 401
-   * @throws {NotFoundException} 404
-   * @throws {ConflictException} 409
-   */
-  async deleteRedirectUris(options: DeleteRedirectUrisOptions): Promise<void> {
-    const { id } = options;
-    await this.workos.delete(
-      `/user_management/redirect_uris/${encodePathParameter(id)}`,
-    );
-  }
-
-  /**
-   * List authorized applications
-   *
-   * Get a list of all Connect applications that the user has authorized.
-   * @param options - Pagination and filter options.
-   * @param options.userId - The ID of the user.
-   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<AutoPaginatable<AuthorizedConnectApplicationListData>>}
-   * @throws {NotFoundException} 404
-   * @throws {UnprocessableEntityException} 422
-   */
-  async listUserAuthorizedApplications(
-    options: ListUserAuthorizedApplicationsOptions,
-  ): Promise<
-    AutoPaginatable<AuthorizedConnectApplicationListData, PaginationOptions>
-  > {
-    const { userId } = options;
-    return new AutoPaginatable(
-      await fetchAndDeserialize<
-        AuthorizedConnectApplicationListDataResponse,
-        AuthorizedConnectApplicationListData
-      >(
-        this.workos,
-        `/user_management/users/${encodePathParameter(userId)}/authorized_applications`,
-        deserializeAuthorizedConnectApplicationListData,
-        options
-          ? serializeListUserAuthorizedApplicationsOptions(options)
-          : undefined,
-      ),
-      (params) =>
-        fetchAndDeserialize<
-          AuthorizedConnectApplicationListDataResponse,
-          AuthorizedConnectApplicationListData
-        >(
-          this.workos,
-          `/user_management/users/${encodePathParameter(userId)}/authorized_applications`,
-          deserializeAuthorizedConnectApplicationListData,
-          params,
-        ),
-      options
-        ? serializeListUserAuthorizedApplicationsOptions(options)
-        : undefined,
-    );
-  }
-
-  /**
-   * Delete an authorized application
-   *
-   * Revoke an authorized Connect application for a user. Passing an authorized application ID (`authorized_connect_app_...`) revokes that authorization (along with any sibling authorizations sharing consent through the same OAuth resource template); passing an application ID or client ID revokes all authorizations for the user and application.
-   * @param options - The request options.
-   * @param options.applicationId - The ID of the authorized application, or the ID or client ID of the application.
-   * @example "conn_app_01HXYZ123456789ABCDEFGHIJ"
-   * @param options.userId - The ID of the user.
-   * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<void>}
-   * @throws {NotFoundException} 404
-   */
-  async deleteUserAuthorizedApplication(
-    options: DeleteUserAuthorizedApplicationOptions,
-  ): Promise<void> {
-    const { applicationId, userId } = options;
-    await this.workos.delete(
-      `/user_management/users/${encodePathParameter(userId)}/authorized_applications/${encodePathParameter(applicationId)}`,
-    );
-  }
-
-  /**
-   * Delete a waitlist entry
-   *
-   * Remove the entry from the waitlist. Its email address can join again unless a user with that email now exists in the environment. Deleting the entry does not revoke an invitation created by approving it — [revoke that invitation](https://workos.com/docs/reference/authkit/invitation/revoke) separately to withdraw access.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the waitlist entry.
-   * @example "wl_user_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<void>}
-   * @throws {NotFoundException} 404
-   */
-  async deleteWaitlistEntry(
-    options: DeleteWaitlistEntryOptions,
-  ): Promise<void> {
-    const { id } = options;
-    await this.workos.delete(
-      `/user_management/waitlist_entries/${encodePathParameter(id)}`,
-    );
-  }
-
-  /**
-   * Approve a waitlist entry
-   *
-   * Approve a waitlist entry, create an invitation for its email address, and send the invitation email. Approving a denied entry reverses the denial. The approval is saved even when the invitation steps fail, so instead of retrying the approval, recover based on the outcome:
-   *
-   * - `200` — the entry is approved. If invitation creation failed, no invitation exists yet; [send](https://workos.com/docs/reference/authkit/invitation/send) one.
-   * - `422` with code `invitation_email_not_sent` — the entry is approved and an invitation exists, but its email was not sent; [resend](https://workos.com/docs/reference/authkit/invitation/resend) it.
-   * - `422` with code `invalid_state` — the entry was already approved.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the waitlist entry.
-   * @example "wl_user_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<WaitlistEntry>}
-   * @throws {NotFoundException} 404
-   * @throws {UnprocessableEntityException} 422
-   */
-  async createWaitlistEntryApprove(
-    options: CreateWaitlistEntryApproveOptions,
-  ): Promise<WaitlistEntry> {
-    const { id } = options;
-    const { data } = await this.workos.post<WaitlistEntryResponse>(
-      `/user_management/waitlist_entries/${encodePathParameter(id)}/approve`,
-      {},
-    );
-    return deserializeWaitlistEntry(data);
-  }
-
-  /**
-   * Deny a waitlist entry
-   *
-   * Deny a pending waitlist entry. Denying an entry that is not pending fails with the code `invalid_state`. A denial can be reversed by approving the entry.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the waitlist entry.
-   * @example "wl_user_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<WaitlistEntry>}
-   * @throws {NotFoundException} 404
-   * @throws {UnprocessableEntityException} 422
-   */
-  async createWaitlistEntryDeny(
-    options: CreateWaitlistEntryDenyOptions,
-  ): Promise<WaitlistEntry> {
-    const { id } = options;
-    const { data } = await this.workos.post<WaitlistEntryResponse>(
-      `/user_management/waitlist_entries/${encodePathParameter(id)}/deny`,
-      {},
-    );
-    return deserializeWaitlistEntry(data);
-  }
-
-  /**
-   * List waitlists
-   *
-   * Get a list of the waitlists in the environment. All waitlists are returned in a single response — this endpoint is not paginated, so the `list_metadata` cursors are always `null`.
-   * @returns {Promise<WaitlistListResponse>}
-   */
-  async listWaitlists(): Promise<WaitlistListResponse> {
-    const { data } = await this.workos.get<WaitlistListResponseWire>(
-      '/user_management/waitlists',
-    );
-    return deserializeWaitlistListResponse(data);
-  }
-
-  /**
-   * Get a waitlist
-   *
-   * Get the details of an existing waitlist.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the waitlist, or the literal `default` for the environment's default waitlist. The default waitlist is created when its first entry is added, so read requests for `default` return a `404` until then.
-   * @example "waitlist_01E4ZCR3C56J083X43JQXF3JK5"
-   * @returns {Promise<Waitlist>}
-   * @throws {NotFoundException} 404
-   */
-  async getWaitlist(options: GetWaitlistOptions): Promise<Waitlist> {
-    const { id } = options;
-    const { data } = await this.workos.get<WaitlistResponse>(
-      `/user_management/waitlists/${encodePathParameter(id)}`,
-    );
-    return deserializeWaitlist(data);
-  }
-
-  /**
-   * Create a waitlist entry
-   *
-   * Add an email address to the waitlist. Email addresses are normalized and unique per environment: a request for an email address already on the waitlist returns the existing entry unchanged (still with status `201`) and does not send another confirmation email. If a user with the email address already exists in the environment, the request fails with the code `user_already_exists`.
-   * @param options - The request options.
-   * @param options.id - The unique ID of the waitlist, or the literal `default` for the environment's default waitlist. Use `default` when adding the first entry — the default waitlist is created automatically.
-   * @example "default"
-   * @returns {Promise<WaitlistEntry>}
-   * @throws {NotFoundException} 404
-   * @throws {UnprocessableEntityException} 422
-   */
-  async createWaitlistEntry(
-    options: CreateWaitlistEntryOptions,
-  ): Promise<WaitlistEntry> {
-    const { id, ...payload } = options;
-    const { data } = await this.workos.post<
-      WaitlistEntryResponse,
-      CreateWaitlistEntryResponse
-    >(
-      `/user_management/waitlists/${encodePathParameter(id)}/entries`,
-      serializeCreateWaitlistEntry(payload),
-    );
-    return deserializeWaitlistEntry(data);
-  }
-
-  /**
-   * List API keys for a user
-   *
-   * Get a list of API keys owned by a specific user.
-   * @param options - Pagination and filter options.
-   * @param options.userId - Unique identifier of the user.
-   * @example "user_01EHZNVPK3SFK441A1RGBFSHRT"
-   * @returns {Promise<AutoPaginatable<UserApiKey, SerializedListUserApiKeysOptions>>}
-   * @throws {NotFoundException} 404
-   */
-  async listUserApiKeys(
-    options: ListUserApiKeysOptions,
-  ): Promise<AutoPaginatable<UserApiKey, PaginationOptions>> {
-    const { userId } = options;
-    return new AutoPaginatable(
-      await fetchAndDeserialize<SerializedUserApiKey, UserApiKey>(
-        this.workos,
-        `/user_management/users/${encodePathParameter(userId)}/api_keys`,
-        deserializeUserApiKey,
-        options ? serializeListUserApiKeysOptions(options) : undefined,
-      ),
-      (params) =>
-        fetchAndDeserialize<SerializedUserApiKey, UserApiKey>(
-          this.workos,
-          `/user_management/users/${encodePathParameter(userId)}/api_keys`,
-          deserializeUserApiKey,
-          params,
-        ),
-      options ? serializeListUserApiKeysOptions(options) : undefined,
-    );
-  }
-
-  /**
-   * Create an API key for a user
-   *
-   * Create a new API key owned by a user. The user must have an active membership in the specified organization.
-   * @param options - Object containing name, organizationId.
-   * @param options.userId - Unique identifier of the user.
-   * @example "user_01EHZNVPK3SFK441A1RGBFSHRT"
-   * @param options.name - A descriptive name for the API key.
-   * @example "Production API Key"
-   * @param options.organizationId - The ID of the organization the user API key is associated with. The user must have an active membership in this organization.
-   * @example "org_01EHZNVPK3SFK441A1RGBFSHRT"
-   * @param options.permissions - The permission slugs to assign to the API key. Each permission must be enabled for user API keys.
-   * @example ["posts:read","posts:write"]
-   * @param options.expiresAt - The timestamp when the API key should expire. Must be a future timestamp. If omitted, the key does not expire.
-   * @example "2030-01-01T00:00:00.000Z"
-   * @returns {Promise<UserApiKeyWithValue>}
-   * @throws {BadRequestException} 400
-   * @throws {NotFoundException} 404
-   * @throws {UnprocessableEntityException} 422
-   */
-  async createUserApiKey(
-    options: CreateUserApiKeyOptions,
-    requestOptions: PostOptions = {},
-  ): Promise<UserApiKeyWithValue> {
-    const { userId, ...payload } = options;
-    const { data } = await this.workos.post<
-      SerializedUserApiKeyWithValue,
-      CreateUserApiKeyResponse
-    >(
-      `/user_management/users/${encodePathParameter(userId)}/api_keys`,
-      serializeCreateUserApiKey(payload),
-      {
-        ...requestOptions,
-        idempotencyKey:
-          requestOptions.idempotencyKey ??
-          `workos-node-${globalThis.crypto.randomUUID()}`,
-      },
-    );
-    return deserializeUserApiKeyWithValue(data);
-  }
 
   // @oagen-ignore-start
   private _jwks:

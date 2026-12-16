@@ -6,9 +6,9 @@ export interface JWTTemplateResponse {
   /** The JWT template content as a Liquid template string. */
   content: string;
   /** The timestamp when the JWT template was created. */
-  createdAt: string;
+  createdAt: Date;
   /** The timestamp when the JWT template was last updated. */
-  updatedAt: string;
+  updatedAt: Date;
 }
 
 export interface JWTTemplateResponseWire {
