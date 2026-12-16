@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 import { PaginationOptions } from '../../common/interfaces/pagination-options.interface';
 
 /** How an agent instance was minted. */

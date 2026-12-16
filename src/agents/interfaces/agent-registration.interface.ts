@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 /** The lifecycle status of an agent registration. */
 export type AgentRegistrationStatus =
   'unverified' | 'verified' | 'expired' | 'revoked';
