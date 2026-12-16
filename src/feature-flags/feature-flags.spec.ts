@@ -48,6 +48,14 @@ describe('FeatureFlags', () => {
       expect(data.length).toBeGreaterThan(0);
       expectFeatureFlag(data[0]);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.featureFlags.listFeatureFlags({ order: 'desc' }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('getFeatureFlag', () => {
@@ -63,6 +71,14 @@ describe('FeatureFlags', () => {
         '/feature-flags/test_slug',
       );
       expectFeatureFlag(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.featureFlags.getFeatureFlag({ slug: 'test_slug' }),
+      ).rejects.toThrow();
     });
   });
 
@@ -80,6 +96,14 @@ describe('FeatureFlags', () => {
       );
       expectFeatureFlag(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.featureFlags.disableFeatureFlag({ slug: 'test_slug' }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('enableFeatureFlag', () => {
@@ -95,6 +119,14 @@ describe('FeatureFlags', () => {
         '/feature-flags/test_slug/enable',
       );
       expectFeatureFlag(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.featureFlags.enableFeatureFlag({ slug: 'test_slug' }),
+      ).rejects.toThrow();
     });
   });
 
@@ -112,6 +144,17 @@ describe('FeatureFlags', () => {
         '/feature-flags/test_slug/targets/test_resourceId',
       );
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.featureFlags.addFlagTarget({
+          targetId: 'test_resourceId',
+          slug: 'test_slug',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('removeFlagTarget', () => {
@@ -127,6 +170,17 @@ describe('FeatureFlags', () => {
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/feature-flags/test_slug/targets/test_resourceId',
       );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.featureFlags.removeFlagTarget({
+          targetId: 'test_resourceId',
+          slug: 'test_slug',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -150,6 +204,17 @@ describe('FeatureFlags', () => {
       expect(data.length).toBeGreaterThan(0);
       expectFeatureFlag(data[0]);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.featureFlags.listOrganizationFeatureFlags({
+          organizationId: 'test_organizationId',
+          order: 'desc',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('listUserFeatureFlags', () => {
@@ -171,6 +236,17 @@ describe('FeatureFlags', () => {
       expect(listMetadata).toBeDefined();
       expect(data.length).toBeGreaterThan(0);
       expectFeatureFlag(data[0]);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.featureFlags.listUserFeatureFlags({
+          userId: 'test_userId',
+          order: 'desc',
+        }),
+      ).rejects.toThrow();
     });
   });
 });

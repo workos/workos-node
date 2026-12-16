@@ -10,3 +10,4 @@ export * from './rate-limit-exceeded.exception';
 export * from './signature-verification.exception';
 export * from './unauthorized.exception';
 export * from './unprocessable-entity.exception';
+export * from './webhook-event-validation.exception';

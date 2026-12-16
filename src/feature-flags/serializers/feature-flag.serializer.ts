@@ -15,7 +15,9 @@ export const deserializeFeatureFlag = (
   name: response.name,
   description: response.description ?? null,
   owner:
-    response.owner != null ? deserializeFeatureFlagOwner(response.owner) : null,
+    response.owner != null
+      ? deserializeFeatureFlagOwner(response.owner)
+      : response.owner,
   tags: response.tags,
   enabled: response.enabled,
   defaultValue: response.default_value,
