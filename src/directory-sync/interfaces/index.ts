@@ -6,8 +6,11 @@ export * from './directory-metadata-user.interface';
 export * from './directory-metadata.interface';
 export * from './directory-state.interface';
 export * from './directory-sync-get-group-options.interface';
+export * from './directory-sync-response.interface';
 export * from './directory-token.interface';
 export * from './directory-type.interface';
+export * from './directory-user-email.interface';
+export * from './directory-user-state.interface';
 export * from './directory-user-with-groups-email.interface';
 export * from './directory-user-with-groups-state.interface';
 export * from './directory-user.interface';
@@ -23,8 +26,4 @@ export * from './list-groups-in-directory-options.interface';
 export * from './list-groups-options.interface';
 export * from './list-users-in-directory-options.interface';
 export * from './slim-role.interface';
-export type {
-  DefaultCustomAttributes,
-  DirectoryUser,
-  DirectoryUserResponse,
-} from './directory-user.interface';
+export * from './sync-directory-options.interface';

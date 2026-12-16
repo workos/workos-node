@@ -11,6 +11,7 @@ import { WorkOS } from '../workos';
 
 import listDirectoryFixture from './fixtures/list-directory.json';
 import directoryFixture from './fixtures/directory.json';
+import directorySyncResponseFixture from './fixtures/directory-sync-response.json';
 import listDirectoryGroupFixture from './fixtures/list-directory-group.json';
 import directoryGroupFixture from './fixtures/directory-group.json';
 // @oagen-ignore-start
@@ -115,6 +116,30 @@ describe('DirectorySync', () => {
 
       await expect(
         workos.directorySync.deleteDirectory({ id: 'test_id' }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('syncDirectory', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(directorySyncResponseFixture);
+
+      const result = await workos.directorySync.syncDirectory({
+        id: 'test_id',
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/directories/test_id/sync',
+      );
+      expect(result.status).toBe('queued');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.directorySync.syncDirectory({ id: 'test_id' }),
       ).rejects.toThrow();
     });
   });
@@ -351,7 +376,7 @@ describe('DirectorySync', () => {
 
     it('rejects a dot-only segment before sending a request', async () => {
       await expect(workos.directorySync.getGroup({ id: '..' })).rejects.toThrow(
-        'a path segment must not be "." or ".."',
+        'a path parameter must not be "." or ".."',
       );
 
       expect(fetch).not.toHaveBeenCalled();

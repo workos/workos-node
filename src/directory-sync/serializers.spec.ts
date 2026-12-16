@@ -2,20 +2,26 @@
 
 import { deserializeSlimRole } from './serializers/slim-role.serializer';
 import { deserializeDirectory } from './serializers/directory.serializer';
+import { deserializeDirectorySyncResponse } from './serializers/directory-sync-response.serializer';
 import { deserializeDirectoryGroup } from './serializers/directory-group.serializer';
 import { deserializeDirectoryUserWithGroupsEmail } from './serializers/directory-user-with-groups-email.serializer';
+import { deserializeDirectoryUserEmail } from './serializers/directory-user-email.serializer';
 import { deserializeDirectoryMetadata } from './serializers/directory-metadata.serializer';
 import { deserializeDirectoryMetadataUser } from './serializers/directory-metadata-user.serializer';
 import type { SlimRoleResponse } from './interfaces/slim-role.interface';
 import type { DirectoryResponse } from './interfaces/directory.interface';
+import type { DirectorySyncResponseWire } from './interfaces/directory-sync-response.interface';
 import type { DirectoryGroupResponse } from './interfaces/directory-group.interface';
 import type { DirectoryUserWithGroupsEmailResponse } from './interfaces/directory-user-with-groups-email.interface';
+import type { DirectoryUserEmailResponse } from './interfaces/directory-user-email.interface';
 import type { DirectoryMetadataResponse } from './interfaces/directory-metadata.interface';
 import type { DirectoryMetadataUserResponse } from './interfaces/directory-metadata-user.interface';
 import slimRoleFixture from './fixtures/slim-role.json';
 import directoryFixture from './fixtures/directory.json';
+import directorySyncResponseFixture from './fixtures/directory-sync-response.json';
 import directoryGroupFixture from './fixtures/directory-group.json';
 import directoryUserWithGroupsEmailFixture from './fixtures/directory-user-with-groups-email.json';
+import directoryUserEmailFixture from './fixtures/directory-user-email.json';
 import directoryMetadataFixture from './fixtures/directory-metadata.json';
 import directoryMetadataUserFixture from './fixtures/directory-metadata-user.json';
 
@@ -49,6 +55,14 @@ describe('DirectorySerializer', () => {
   });
 });
 
+describe('DirectorySyncResponseSerializer', () => {
+  it('deserializes correctly', () => {
+    const fixture = directorySyncResponseFixture as DirectorySyncResponseWire;
+    const deserialized = deserializeDirectorySyncResponse(fixture);
+    expect(deserialized.status).toEqual(fixture.status);
+  });
+});
+
 describe('DirectoryGroupSerializer', () => {
   it('deserializes correctly', () => {
     const fixture = directoryGroupFixture as DirectoryGroupResponse;
@@ -69,6 +83,14 @@ describe('DirectoryUserWithGroupsEmailSerializer', () => {
     const fixture =
       directoryUserWithGroupsEmailFixture as DirectoryUserWithGroupsEmailResponse;
     const deserialized = deserializeDirectoryUserWithGroupsEmail(fixture);
+    expect(deserialized).toBeDefined();
+  });
+});
+
+describe('DirectoryUserEmailSerializer', () => {
+  it('deserializes correctly', () => {
+    const fixture = directoryUserEmailFixture as DirectoryUserEmailResponse;
+    const deserialized = deserializeDirectoryUserEmail(fixture);
     expect(deserialized).toBeDefined();
   });
 });
