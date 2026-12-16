@@ -9,7 +9,7 @@ import type { VerifyChallengeOptions } from './interfaces/verify-challenge-optio
 import type { EnrollFactorOptions } from './interfaces/enroll-factor-options';
 import type { GetFactorOptions } from './interfaces/get-factor-options.interface';
 import type { DeleteFactorOptions } from './interfaces/delete-factor-options.interface';
-import type { ChallengeFactorOptions } from './interfaces/challenge-factor-options';
+import type { ChallengeFactorOptions } from './interfaces/challenge-factor-options.interface';
 import type { ListAuthFactorsOptions } from '../user-management/interfaces/list-auth-factors-options.interface';
 import type { CreateUserAuthFactorOptions } from './interfaces/create-user-auth-factor-options.interface';
 import type {
@@ -211,9 +211,17 @@ export class MultiFactorAuth {
    * Enroll an authentication factor
    *
    * Enrolls a user in a new [authentication factor](https://workos.com/docs/reference/authkit/mfa/authentication-factor).
-   * @param options - The request options.
+   * @param options - Object containing type.
    * @param options.userlandUserId - The ID of the [user](https://workos.com/docs/reference/authkit/user).
    * @example "user_01E4ZCR3C56J083X43JQXF3JK5"
+   * @param options.type - The type of the factor to enroll.
+   * @example "totp"
+   * @param options.totpIssuer - Your application or company name displayed in the user's authenticator app.
+   * @example "WorkOS"
+   * @param options.totpUser - The user's account name displayed in their authenticator app.
+   * @example "user@example.com"
+   * @param options.totpSecret - The Base32-encoded shared secret for TOTP factors. This can be provided when creating the auth factor, otherwise it will be generated. The algorithm used to derive TOTP codes is SHA-1, the code length is 6 digits, and the timestep is 30 seconds – the secret must be compatible with these parameters.
+   * @example "JBSWY3DPEHPK3PXP"
    * @returns {Promise<UserAuthenticationFactorEnrollResponse>}
    * @throws {UnprocessableEntityException} 422
    */
