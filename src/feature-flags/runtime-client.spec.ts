@@ -65,19 +65,6 @@ describe('FeatureFlagsRuntimeClient', () => {
 
       client.close();
     });
-
-    it('schedules subsequent polls', async () => {
-      const client = createClientAndWait();
-      await jest.advanceTimersByTimeAsync(0);
-
-      // Queue up second poll response
-      fetchOnce(pollResponse);
-      await jest.advanceTimersByTimeAsync(35_000);
-
-      expect(fetch.mock.calls.length).toBe(2);
-
-      client.close();
-    });
   });
 
   describe('waitUntilReady', () => {
@@ -147,6 +134,53 @@ describe('FeatureFlagsRuntimeClient', () => {
 
       // Only the initial poll should have happened
       expect(fetch.mock.calls.length).toBe(1);
+    });
+
+    it('aborts the in-flight poll request', async () => {
+      fetch.mockResponseOnce(() => new Promise(() => {}));
+      const client = workos.featureFlags.createRuntimeClient();
+      await jest.advanceTimersByTimeAsync(0);
+      const signal = fetch.mock.calls[0][1]?.signal;
+      expect(signal?.aborted).toBe(false);
+
+      client.close();
+
+      expect(signal?.aborted).toBe(true);
+    });
+  });
+
+  describe('requestTimeoutMs', () => {
+    it('emits a timeout error when a poll takes too long', async () => {
+      fetch.mockResponseOnce(() => new Promise(() => {}));
+      const client = workos.featureFlags.createRuntimeClient({
+        requestTimeoutMs: 50,
+      });
+      const errors: Error[] = [];
+      client.on('error', (err) => errors.push(err));
+
+      await jest.advanceTimersByTimeAsync(50);
+
+      expect(errors).toHaveLength(1);
+      expect(errors[0].message).toBe('Request timed out');
+
+      client.close();
+    });
+
+    it('aborts the request of a poll that takes too long', async () => {
+      fetch.mockResponseOnce(() => new Promise(() => {}));
+      const client = workos.featureFlags.createRuntimeClient({
+        requestTimeoutMs: 50,
+      });
+      client.on('error', () => {});
+
+      await jest.advanceTimersByTimeAsync(49);
+      const signal = fetch.mock.calls[0][1]?.signal;
+      expect(signal?.aborted).toBe(false);
+
+      await jest.advanceTimersByTimeAsync(1);
+      expect(signal?.aborted).toBe(true);
+
+      client.close();
     });
   });
 
@@ -222,6 +256,30 @@ describe('FeatureFlagsRuntimeClient', () => {
   });
 
   describe('options', () => {
+    it.each([NaN, Infinity, -Infinity])(
+      'rejects pollingIntervalMs %s before scheduling a poll',
+      (pollingIntervalMs) => {
+        expect(() =>
+          workos.featureFlags.createRuntimeClient({ pollingIntervalMs }),
+        ).toThrow('pollingIntervalMs must be a finite number');
+        expect(jest.getTimerCount()).toBe(0);
+        expect(fetch).not.toHaveBeenCalled();
+      },
+    );
+
+    it('defaults to a 30-second polling interval with 10% jitter', async () => {
+      const client = createClientAndWait();
+      await jest.advanceTimersByTimeAsync(0);
+
+      fetchOnce(pollResponse);
+      await jest.advanceTimersByTimeAsync(26_999);
+      expect(fetch).toHaveBeenCalledTimes(1);
+      await jest.advanceTimersByTimeAsync(6_001);
+      expect(fetch).toHaveBeenCalledTimes(2);
+
+      client.close();
+    });
+
     it('clamps pollingIntervalMs to minimum of 5000', async () => {
       const client = createClientAndWait({ pollingIntervalMs: 1000 });
       await jest.advanceTimersByTimeAsync(0);

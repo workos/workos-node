@@ -14,9 +14,17 @@ import listWebhookEndpointFixture from './fixtures/list-webhook-endpoint.json';
 import webhookEndpointFixture from './fixtures/webhook-endpoint.json';
 import crypto from 'crypto';
 import mockWebhook from './fixtures/webhook.json';
-import { SignatureVerificationException } from '../common/exceptions';
+import {
+  SignatureVerificationException,
+  WebhookEventValidationException,
+} from '../common/exceptions';
 
 // @oagen-ignore-start
+import type {
+  OrganizationMembership,
+  OrganizationMembershipResponse,
+} from '../user-management/interfaces';
+
 describe('Webhook signatures', () => {
   let payload: any;
   let secret: string;
@@ -84,6 +92,65 @@ describe('Webhook signatures', () => {
   });
 
   describe('constructEvent', () => {
+    describe.each([
+      'organization_membership.created',
+      'organization_membership.updated',
+      'organization_membership.deleted',
+    ])('%s', (event) => {
+      it.each([undefined, 'Example Organization'])(
+        'accepts an organization name of %s',
+        async (organizationName) => {
+          const membership: OrganizationMembershipResponse = {
+            object: 'organization_membership',
+            id: 'om_123',
+            organization_id: 'org_123',
+            user_id: 'user_123',
+            status: 'active',
+            role: { slug: 'member' },
+            created_at: '2023-11-16T21:32:25.235Z',
+            updated_at: '2023-11-16T21:32:25.235Z',
+            ...(organizationName && { organization_name: organizationName }),
+          };
+          const expected: OrganizationMembership = {
+            object: 'organization_membership',
+            id: 'om_123',
+            organizationId: 'org_123',
+            userId: 'user_123',
+            status: 'active',
+            role: { slug: 'member' },
+            directoryManaged: false,
+            customAttributes: {},
+            createdAt: new Date(membership.created_at),
+            updatedAt: new Date(membership.updated_at),
+            ...(organizationName && { organizationName }),
+          };
+          const rawBody = JSON.stringify({
+            id: 'event_123',
+            event,
+            data: membership,
+            created_at: membership.created_at,
+          });
+          const hash = crypto
+            .createHmac('sha256', secret)
+            .update(`${timestamp}.${rawBody}`)
+            .digest('hex');
+
+          const webhook = await workos.webhooks.constructEvent({
+            payload: rawBody,
+            sigHeader: `t=${timestamp}, v1=${hash}`,
+            secret,
+          });
+
+          expect(webhook.event).toBe(event);
+          expect(webhook.data).toEqual(expected);
+          expect(webhook.data).toHaveProperty(
+            'organizationName',
+            organizationName,
+          );
+        },
+      );
+    });
+
     describe('with the correct payload, sig_header, and secret', () => {
       it('returns a webhook event', async () => {
         const sigHeader = `t=${timestamp}, v1=${signatureHash}`;
@@ -382,6 +449,81 @@ describe('Webhook signatures', () => {
       });
 
       expect(webhook.id).toEqual('wh_123');
+    });
+
+    it.each([
+      ['null', 'null'],
+      ['array', '[]'],
+      ['number', '42'],
+      ['missing id', JSON.stringify({ event: 'user.created', data: {} })],
+      ['missing event', JSON.stringify({ id: 'wh_1', data: {} })],
+      [
+        'non-object data',
+        JSON.stringify({ id: 'wh_1', event: 'user.created', data: null }),
+      ],
+    ])('rejects invalid verified JSON shape (%s)', async (_label, rawBody) => {
+      const hash = signRaw(rawBody, timestamp, secret);
+      const sigHeader = `t=${timestamp}, v1=${hash}`;
+
+      await expect(
+        workos.webhooks.constructEvent({
+          payload: rawBody,
+          sigHeader,
+          secret,
+        }),
+      ).rejects.toThrow(/Webhook payload must/);
+    });
+
+    it('rejects a verified payload with an unparseable data timestamp, naming the event and field', async () => {
+      const broken = JSON.parse(JSON.stringify(mockWebhook));
+      broken.data.updated_at = 'not-a-timestamp';
+      const rawBody = JSON.stringify(broken);
+      const hash = signRaw(rawBody, timestamp, secret);
+      const sigHeader = `t=${timestamp}, v1=${hash}`;
+
+      const error = await workos.webhooks
+        .constructEvent({ payload: rawBody, sigHeader, secret })
+        .catch((e) => e);
+
+      expect(error).toBeInstanceOf(WebhookEventValidationException);
+      expect(error.eventType).toBe('dsync.user.created');
+      expect(error.field).toBe('data.updatedAt');
+      expect(error.message).toContain('dsync.user.created');
+      expect(error.message).toContain('data.updatedAt');
+    });
+
+    it('rejects a verified payload with an unparseable created_at', async () => {
+      const broken = JSON.parse(JSON.stringify(mockWebhook));
+      broken.created_at = 'not-a-timestamp';
+      const rawBody = JSON.stringify(broken);
+      const hash = signRaw(rawBody, timestamp, secret);
+      const sigHeader = `t=${timestamp}, v1=${hash}`;
+
+      const error = await workos.webhooks
+        .constructEvent({ payload: rawBody, sigHeader, secret })
+        .catch((e) => e);
+
+      expect(error).toBeInstanceOf(WebhookEventValidationException);
+      expect(error.field).toBe('createdAt');
+    });
+
+    it('rejects a verified payload whose nested data shape breaks deserialization', async () => {
+      const rawBody = JSON.stringify({
+        id: 'wh_1',
+        event: 'dsync.group.user_added',
+        created_at: '2021-06-25T19:07:33.155Z',
+        data: { directory_id: 'directory_1' },
+      });
+      const hash = signRaw(rawBody, timestamp, secret);
+      const sigHeader = `t=${timestamp}, v1=${hash}`;
+
+      const error = await workos.webhooks
+        .constructEvent({ payload: rawBody, sigHeader, secret })
+        .catch((e) => e);
+
+      expect(error).toBeInstanceOf(WebhookEventValidationException);
+      expect(error.eventType).toBe('dsync.group.user_added');
+      expect(error.cause).toBeInstanceOf(Error);
     });
   });
 });

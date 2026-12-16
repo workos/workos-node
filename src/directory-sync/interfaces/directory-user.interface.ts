@@ -13,7 +13,7 @@ export interface DirectoryUser<
   object: 'directory_user';
   id: string;
   directoryId: string;
-  organizationId: string | null;
+  organizationId: string;
   rawAttributes: TRawAttributes;
   customAttributes: TCustomAttributes;
   idpId: string;
@@ -36,7 +36,7 @@ export interface DirectoryUserResponse<
   object: 'directory_user';
   id: string;
   directory_id: string;
-  organization_id: string | null;
+  organization_id: string;
   raw_attributes: TRawAttributes;
   custom_attributes: TCustomAttributes;
   idp_id: string;

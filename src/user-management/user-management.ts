@@ -3,7 +3,7 @@ import {
   deserializeSessionCookieData,
   SealedSessionCookieData,
 } from './serializers/session-cookie-data.serializer';
-import { List, ListResponse } from '../common/interfaces';
+import { List, ListResponse, PaginationOptions } from '../common/interfaces';
 import { deserializeList } from '../common/serializers';
 import { fetchAndDeserialize } from '../common/utils/fetch-and-deserialize';
 import { AutoPaginatable } from '../common/utils/pagination';
@@ -20,6 +20,8 @@ import {
   AuthenticateWithTotpOptions,
   AuthenticationResponse,
   AuthenticationResponseResponse,
+  AuthorizedConnectApplication,
+  AuthorizedConnectApplicationResponse,
   CreateMagicAuthOptions,
   CreateMagicAuthResponse,
   CreateMagicAuthResponseResponse,
@@ -152,6 +154,7 @@ import {
 } from './interfaces/update-organization-membership-options.interface';
 import {
   deserializeAuthenticationResponse,
+  deserializeAuthorizedConnectApplication,
   deserializeEmailVerification,
   deserializeMagicAuth,
   deserializePasswordReset,
@@ -195,7 +198,7 @@ import { deserializeWaitlistEntry } from './serializers/waitlist-entry.serialize
 import { serializeCreateWaitlistEntryOptions } from './serializers/create-waitlist-entry-options.serializer';
 import { serializeListWaitlistEntriesOptions } from './serializers/list-waitlist-entries-options.serializer';
 import { CookieSession } from './session';
-import { getJose } from '../utils/jose';
+import { getJose, isJwtValidationError } from '../utils/jose';
 import { AccessTokenClaims } from './interfaces/access-token-claims.interface';
 import { Group, GroupResponse } from '../groups/interfaces';
 import { deserializeGroup } from '../groups/serializers';
@@ -225,6 +228,19 @@ export class UserManagement {
       );
     }
     return resolved;
+  }
+
+  /**
+   * Called first by every method that sends the API key as the client secret.
+   * A client built with credentials has no API key to send, so the method
+   * throws before any request is made.
+   * @throws ApiKeyRequiredException when the client was built with credentials
+   */
+  private requireApiKeyAsClientSecret(methodName: string): void {
+    this.workos.requireApiKeyAsClientSecret(
+      methodName,
+      '/user_management/authenticate',
+    );
   }
   // @oagen-ignore-end
 
@@ -357,6 +373,8 @@ export class UserManagement {
   async authenticateWithMagicAuth(
     payload: AuthenticateWithMagicAuthOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithMagicAuth');
+
     const { session, clientId, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
 
@@ -382,6 +400,8 @@ export class UserManagement {
   async authenticateWithPassword(
     payload: AuthenticateWithPasswordOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithPassword');
+
     const { session, clientId, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
 
@@ -414,11 +434,17 @@ export class UserManagement {
    * Using PKCE with confidential clients is recommended by OAuth 2.1 for defense
    * in depth and provides additional CSRF protection on the authorization flow.
    *
+   * A client built with credentials has no API key and is not a public client,
+   * so this method throws on it whether or not a codeVerifier is given.
+   *
    * @throws Error if neither codeVerifier nor API key is available
+   * @throws ApiKeyRequiredException if the client was built with credentials
    */
   async authenticateWithCode(
     payload: AuthenticateWithCodeOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithCode');
+
     const { session, clientId, codeVerifier, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
 
@@ -499,10 +525,17 @@ export class UserManagement {
    * Refresh an access token using a refresh token.
    * Automatically detects public client mode - if no API key is configured,
    * omits client_secret from the request.
+   *
+   * A client built with credentials has no API key and is not a public client,
+   * so this method throws on it.
+   *
+   * @throws ApiKeyRequiredException if the client was built with credentials
    */
   async authenticateWithRefreshToken(
     payload: AuthenticateWithRefreshTokenOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithRefreshToken');
+
     const { session, clientId, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
     const isPublicClient = !this.workos.key;
@@ -536,6 +569,8 @@ export class UserManagement {
   async authenticateWithTotp(
     payload: AuthenticateWithTotpOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithTotp');
+
     const { session, clientId, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
 
@@ -561,6 +596,8 @@ export class UserManagement {
   async authenticateWithEmailVerification(
     payload: AuthenticateWithEmailVerificationOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithEmailVerification');
+
     const { session, clientId, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
 
@@ -586,6 +623,8 @@ export class UserManagement {
   async authenticateWithOrganizationSelection(
     payload: AuthenticateWithOrganizationSelectionOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithOrganizationSelection');
+
     const { session, clientId, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
 
@@ -630,6 +669,8 @@ export class UserManagement {
   async authenticateWithRadarSmsChallenge(
     payload: AuthenticateWithRadarSmsChallengeOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithRadarSmsChallenge');
+
     const { session, clientId, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
 
@@ -655,6 +696,8 @@ export class UserManagement {
   async authenticateWithRadarEmailChallenge(
     payload: AuthenticateWithRadarEmailChallengeOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithRadarEmailChallenge');
+
     const { session, clientId, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
 
@@ -689,14 +732,6 @@ export class UserManagement {
       throw new Error('Cookie password is required');
     }
 
-    const jwks = await this.getJWKS();
-
-    if (!jwks) {
-      throw new Error('Must provide clientId to initialize JWKS');
-    }
-
-    const { decodeJwt } = await getJose();
-
     if (!sessionData) {
       return {
         authenticated: false,
@@ -719,7 +754,9 @@ export class UserManagement {
       };
     }
 
-    if (!(await this.isValidJwt(session.accessToken))) {
+    const claims = await this.verifyAccessToken(session.accessToken);
+
+    if (!claims) {
       return {
         authenticated: false,
         reason: AuthenticateWithSessionCookieFailureReason.INVALID_JWT,
@@ -734,7 +771,7 @@ export class UserManagement {
       permissions,
       entitlements,
       feature_flags: featureFlags,
-    } = decodeJwt<UserManagementAccessToken>(session.accessToken);
+    } = claims;
 
     return {
       authenticated: true,
@@ -826,6 +863,11 @@ export class UserManagement {
     }
 
     try {
+      // No `algorithms` allowlist: WorkOS decides which signing algorithms are
+      // valid by publishing keys in the JWKS. jose only matches a token to a
+      // JWKS key of the right type, so `none` and HS* tokens still fail.
+      // ML-DSA signatures put a sealed session cookie over 4 KiB. Support for
+      // larger cookies must land before WorkOS signs session tokens with ML-DSA.
       const { payload } = await jwtVerify(
         accessToken,
         jwks,
@@ -833,42 +875,11 @@ export class UserManagement {
       );
       return payload;
     } catch (e) {
-      if (UserManagement.isJwtValidationError(e)) {
+      if (isJwtValidationError(e)) {
         return null;
       }
       throw e;
     }
-  }
-
-  /**
-   * Whether a jose error means the presented token is invalid, as opposed to
-   * a failure to verify it at all. Network errors, JWKS timeouts and crypto
-   * failures propagate so they surface as errors rather than as rejected
-   * tokens.
-   */
-  private static isJwtValidationError(e: unknown): boolean {
-    if (!(e instanceof Error) || !('code' in e) || typeof e.code !== 'string') {
-      return false;
-    }
-
-    return (
-      // Malformed tokens, bad signatures and failed claim checks.
-      e.code.startsWith('ERR_JWT_') ||
-      e.code.startsWith('ERR_JWS_') ||
-      // Signed by a key the environment's JWKS does not have, for example a
-      // token from another environment.
-      e.code === 'ERR_JWKS_NO_MATCHING_KEY' ||
-      // No `kid` to pick between the keys of a JWKS mid-rotation. WorkOS
-      // always sets `kid` and the API rejects tokens without one.
-      e.code === 'ERR_JWKS_MULTIPLE_MATCHING_KEYS' ||
-      // An `alg` a JWKS cannot verify, such as `none` or HS256.
-      e.code === 'ERR_JOSE_NOT_SUPPORTED' ||
-      e.code === 'ERR_JOSE_ALG_NOT_ALLOWED'
-    );
-  }
-
-  private async isValidJwt(accessToken: string): Promise<boolean> {
-    return (await this.verifyJwt(accessToken)) !== null;
   }
 
   private async prepareAuthenticationResponse({
@@ -1162,6 +1173,54 @@ export class UserManagement {
           params,
         ),
       options ? serializeListSessionsOptions(options) : undefined,
+    );
+  }
+
+  /**
+   * List authorized applications
+   *
+   * Get a list of Connect applications that the user has authorized.
+   * @param userId - The ID of the user.
+   * @param options - Pagination options.
+   * @returns {Promise<AutoPaginatable<AuthorizedConnectApplication>>}
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async listAuthorizedApplications(
+    userId: string,
+    options?: PaginationOptions,
+  ): Promise<AutoPaginatable<AuthorizedConnectApplication>> {
+    const path = `/user_management/users/${encodePathParameter(userId)}/authorized_applications`;
+
+    return new AutoPaginatable(
+      await fetchAndDeserialize<
+        AuthorizedConnectApplicationResponse,
+        AuthorizedConnectApplication
+      >(this.workos, path, deserializeAuthorizedConnectApplication, options),
+      (params) =>
+        fetchAndDeserialize<
+          AuthorizedConnectApplicationResponse,
+          AuthorizedConnectApplication
+        >(this.workos, path, deserializeAuthorizedConnectApplication, params),
+      options,
+    );
+  }
+
+  /**
+   * Delete an authorized application
+   *
+   * Removes a user's authorization without deleting the Connect application.
+   * @param userId - The ID of the user.
+   * @param applicationId - The ID or client ID of the application.
+   * @returns {Promise<void>}
+   * @throws {NotFoundException} 404
+   */
+  async deleteAuthorizedApplication(
+    userId: string,
+    applicationId: string,
+  ): Promise<void> {
+    await this.workos.delete(
+      `/user_management/users/${encodePathParameter(userId)}/authorized_applications/${encodePathParameter(applicationId)}`,
     );
   }
 

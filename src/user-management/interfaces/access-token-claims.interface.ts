@@ -1,3 +1,4 @@
+import { SubjectProfile } from '../../common/interfaces/subject-profile.interface';
 import { UserManagementAccessToken } from './authenticate-with-session-cookie.interface';
 
 /**
@@ -20,5 +21,7 @@ export interface AccessTokenClaims extends UserManagementAccessToken {
   iat: number;
   /** When the user last actively authenticated, in seconds since the Unix epoch. */
   auth_time: number;
+  /** The subject the token classifies itself as. User access tokens carry `user` or omit it. */
+  sub_profile?: SubjectProfile;
   [claim: string]: unknown;
 }

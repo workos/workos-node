@@ -15,6 +15,7 @@ import invitationFixture from './fixtures/invitation.json';
 import listInvitationsFixture from './fixtures/list-invitations.json';
 import listOrganizationMembershipsFixture from './fixtures/list-organization-memberships.json';
 import listSessionsFixture from './fixtures/list-sessions.json';
+import listAuthorizedApplicationsFixture from './fixtures/list-authorized-applications.json';
 import listUserApiKeysFixture from './fixtures/list-user-api-keys.json';
 import listUsersFixture from './fixtures/list-users.json';
 import magicAuthFixture from './fixtures/magic_auth.json';
@@ -35,6 +36,27 @@ jest.mock('jose', () => ({
   jwtVerify: jest.fn(),
   createRemoteJWKSet: jest.fn(),
 }));
+
+const verifiedUserAccessToken = {
+  payload: {
+    iss: 'https://api.workos.com/user_management/client_123',
+    sub: 'user_01H5JQDV7R7ATEYZDEG0W5PRYS',
+    sid: 'session_123',
+    exp: 1735684500,
+    iat: 1735683600,
+    auth_time: 1735683600,
+  },
+} as unknown as jose.JWTVerifyResult & jose.ResolvedKey;
+
+function verifiedAccessToken(accessToken: string) {
+  return {
+    ...verifiedUserAccessToken,
+    payload: {
+      ...verifiedUserAccessToken.payload,
+      ...jose.decodeJwt(accessToken),
+    },
+  };
+}
 
 const userId = 'user_01H5JQDV7R7ATEYZDEG0W5PRYS';
 const organizationMembershipId = 'om_01H5JQDV7R7ATEYZDEG0W5PRYS';
@@ -1614,6 +1636,43 @@ describe('UserManagement', () => {
       ).resolves.toEqual({ authenticated: false, reason: 'invalid_jwt' });
     });
 
+    it.each([
+      [
+        'an agent access token',
+        { sub: 'agent_01H5JQDV7R7ATEYZDEG0W5PRYS', sub_profile: 'ai_agent' },
+      ],
+      ['a widget session token', { sub_type: 'authkit' }],
+    ])(
+      'returns authenticated = false when the JWT is %s',
+      async (_family, familyClaims) => {
+        jest.mocked(jose.jwtVerify).mockResolvedValue({
+          ...verifiedUserAccessToken,
+          payload: { ...verifiedUserAccessToken.payload, ...familyClaims },
+        });
+
+        const cookiePassword = 'alongcookiesecretmadefortestingsessions';
+        const sessionData = await sealData(
+          {
+            accessToken: 'abc123',
+            refreshToken: 'def456',
+            user: {
+              object: 'user',
+              id: 'user_01H5JQDV7R7ATEYZDEG0W5PRYS',
+              email: 'test@example.com',
+            },
+          },
+          { password: cookiePassword },
+        );
+
+        await expect(
+          workos.userManagement.authenticateWithSessionCookie({
+            sessionData,
+            cookiePassword,
+          }),
+        ).resolves.toEqual({ authenticated: false, reason: 'invalid_jwt' });
+      },
+    );
+
     it('rethrows non-JWT errors (e.g., network failures)', async () => {
       jest.mocked(jose.jwtVerify).mockImplementationOnce(() => {
         // Simulate a network error (no jose error code)
@@ -1643,13 +1702,13 @@ describe('UserManagement', () => {
     });
 
     it('returns the JWT claims when provided a valid JWT', async () => {
-      jest
-        .mocked(jose.jwtVerify)
-        .mockResolvedValue({} as jose.JWTVerifyResult & jose.ResolvedKey);
-
       const cookiePassword = 'alongcookiesecretmadefortestingsessions';
       const accessToken =
         'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhdXRoZW50aWNhdGVkIjp0cnVlLCJpbXBlcnNvbmF0b3IiOnsiZW1haWwiOiJhZG1pbkBleGFtcGxlLmNvbSIsInJlYXNvbiI6InRlc3QifSwic2lkIjoic2Vzc2lvbl8xMjMiLCJvcmdfaWQiOiJvcmdfMTIzIiwicm9sZSI6Im1lbWJlciIsInBlcm1pc3Npb25zIjpbInBvc3RzOmNyZWF0ZSIsInBvc3RzOmRlbGV0ZSJdLCJlbnRpdGxlbWVudHMiOlsiYXVkaXQtbG9ncyJdLCJmZWF0dXJlX2ZsYWdzIjpbImRhcmstbW9kZSIsImJldGEtZmVhdHVyZXMiXSwidXNlciI6eyJvYmplY3QiOiJ1c2VyIiwiaWQiOiJ1c2VyXzAxSDVKUURWN1I3QVRFWVpERUcwVzVQUllTIiwiZW1haWwiOiJ0ZXN0QGV4YW1wbGUuY29tIn19.YVNjR8S2xGn2jAoLuEcBQNJ1_xY3OzjRE1-BK0zjfQE';
+
+      jest
+        .mocked(jose.jwtVerify)
+        .mockResolvedValue(verifiedAccessToken(accessToken));
 
       const sessionData = await sealData(
         {
@@ -1685,13 +1744,13 @@ describe('UserManagement', () => {
     });
 
     it('returns the JWT claims when provided a valid JWT with multiple roles', async () => {
-      jest
-        .mocked(jose.jwtVerify)
-        .mockResolvedValue({} as jose.JWTVerifyResult & jose.ResolvedKey);
-
       const cookiePassword = 'alongcookiesecretmadefortestingsessions';
       const accessToken =
         'eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhdXRoZW50aWNhdGVkIjp0cnVlLCJpbXBlcnNvbmF0b3IiOnsiZW1haWwiOiJhZG1pbkBleGFtcGxlLmNvbSIsInJlYXNvbiI6InRlc3QifSwic2lkIjoic2Vzc2lvbl8xMjMiLCJvcmdfaWQiOiJvcmdfMTIzIiwicm9sZSI6ImFkbWluIiwicm9sZXMiOlsiYWRtaW4iLCJtZW1iZXIiXSwicGVybWlzc2lvbnMiOlsicG9zdHM6Y3JlYXRlIiwicG9zdHM6ZGVsZXRlIl0sImVudGl0bGVtZW50cyI6WyJhdWRpdC1sb2dzIl0sImZlYXR1cmVfZmxhZ3MiOlsiZGFyay1tb2RlIiwiYmV0YS1mZWF0dXJlcyJdLCJ1c2VyIjp7Im9iamVjdCI6InVzZXIiLCJpZCI6InVzZXJfMDFINUpRRFY3UjdBVEVZWkRFRzBXNVBSWVMiLCJlbWFpbCI6InRlc3RAZXhhbXBsZS5jb20ifX0.hsMptIB7PmbF5pxxtgTtCdUyOAhA11ZIAP-JY5zU5fE';
+
+      jest
+        .mocked(jose.jwtVerify)
+        .mockResolvedValue(verifiedAccessToken(accessToken));
 
       const sessionData = await sealData(
         {
@@ -1752,7 +1811,7 @@ describe('UserManagement', () => {
         jest
           .mocked(jose.jwtVerify)
           .mockReset()
-          .mockResolvedValue({} as jose.JWTVerifyResult & jose.ResolvedKey);
+          .mockResolvedValue(verifiedUserAccessToken);
       });
 
       it('does not validate the issuer claim by default', async () => {
@@ -2178,6 +2237,172 @@ describe('UserManagement', () => {
             workosWithKeys.userManagement.verifyAccessToken(token),
           ).resolves.toBeNull();
         });
+      });
+
+      describe('when the JWKS mixes RS256, EC, Ed25519, and post-quantum keys', () => {
+        const keyEntries = new Map<
+          string,
+          { alg: string; kid: string; privateKey: PrivateKey; jwk: jose.JWK }
+        >();
+        let rsaNoAlgPrivateKey: PrivateKey;
+        let mlDsaPrivateKey: PrivateKey | undefined;
+        let mixedJwks: ReturnType<typeof jose.createLocalJWKSet>;
+        // WebCrypto has ML-DSA from Node 24.7.0.
+        const [nodeMajor, nodeMinor] = process.versions.node
+          .split('.')
+          .map(Number);
+        const runtimeHasMlDsa =
+          nodeMajor > 24 || (nodeMajor === 24 && nodeMinor >= 7);
+
+        beforeAll(async () => {
+          const specs = [
+            { alg: 'RS256', kid: 'mixed-rs256' },
+            { alg: 'ES256', kid: 'mixed-es256' },
+            { alg: 'ES384', kid: 'mixed-es384' },
+            { alg: 'ES512', kid: 'mixed-es512' },
+            { alg: 'EdDSA', kid: 'mixed-eddsa' },
+            { alg: 'Ed25519', kid: 'mixed-ed25519' },
+          ];
+          for (const { alg, kid: entryKid } of specs) {
+            const pair = await jose.generateKeyPair(alg);
+            keyEntries.set(alg, {
+              alg,
+              kid: entryKid,
+              privateKey: pair.privateKey,
+              jwk: {
+                ...(await jose.exportJWK(pair.publicKey)),
+                kid: entryKid,
+                alg,
+                use: 'sig',
+              },
+            });
+          }
+
+          const rsaNoAlg = await jose.generateKeyPair('PS256');
+          rsaNoAlgPrivateKey = rsaNoAlg.privateKey;
+          const rsaNoAlgJwk: jose.JWK = {
+            ...(await jose.exportJWK(rsaNoAlg.publicKey)),
+            kid: 'mixed-rsa-no-alg',
+            use: 'sig',
+          };
+
+          let mlDsaJwk: jose.JWK | undefined;
+          if (runtimeHasMlDsa) {
+            const mlDsa = await jose.generateKeyPair('ML-DSA-65');
+            mlDsaPrivateKey = mlDsa.privateKey;
+            mlDsaJwk = {
+              ...(await jose.exportJWK(mlDsa.publicKey)),
+              kid: 'mixed-ml-dsa-65',
+              alg: 'ML-DSA-65',
+              use: 'sig',
+            };
+          }
+
+          mixedJwks = jose.createLocalJWKSet({
+            keys: [
+              ...Array.from(keyEntries.values(), (entry) => entry.jwk),
+              rsaNoAlgJwk,
+              // The same RSA key pinned to RS256 by its JWK `alg`.
+              { ...rsaNoAlgJwk, kid: 'mixed-rsa-pinned-rs256', alg: 'RS256' },
+              ...(mlDsaJwk ? [mlDsaJwk] : []),
+              // Include a future post-quantum key to ensure mixed JWKS parsing does not fail.
+              {
+                kty: 'AKP',
+                alg: 'ML-DSA-87',
+                kid: 'mixed-future-pq',
+                use: 'sig',
+                pub: 'AAAA',
+              } as jose.JWK,
+            ],
+          });
+        });
+
+        beforeEach(() => {
+          jest
+            .mocked(jose.createRemoteJWKSet)
+            .mockReturnValue(
+              mixedJwks as unknown as ReturnType<
+                typeof jose.createRemoteJWKSet
+              >,
+            );
+        });
+
+        it.each(['RS256', 'ES256', 'ES384', 'ES512', 'EdDSA', 'Ed25519'])(
+          'verifies %s tokens alongside non-RSA and PQ keys',
+          async (alg) => {
+            const entry = keyEntries.get(alg)!;
+            const token = await sign(entry.privateKey, {
+              alg: entry.alg,
+              kid: entry.kid,
+            });
+
+            await expect(
+              workosWithKeys.userManagement.verifyAccessToken(token),
+            ).resolves.toMatchObject({ ...claims, iss: issuer });
+          },
+        );
+
+        it('verifies PS256 tokens signed by an RSA JWK without alg', async () => {
+          const token = await sign(rsaNoAlgPrivateKey, {
+            alg: 'PS256',
+            kid: 'mixed-rsa-no-alg',
+          });
+
+          await expect(
+            workosWithKeys.userManagement.verifyAccessToken(token),
+          ).resolves.toMatchObject({ ...claims, iss: issuer });
+        });
+
+        it('returns null for a PS256 token when the matching RSA JWK pins alg to RS256', async () => {
+          // A JWK's `alg` pins the key to one algorithm (ERR_JWKS_NO_MATCHING_KEY),
+          // which lets WorkOS restrict algorithms per key without an SDK allowlist.
+          const token = await sign(rsaNoAlgPrivateKey, {
+            alg: 'PS256',
+            kid: 'mixed-rsa-pinned-rs256',
+          });
+
+          await expect(
+            workosWithKeys.userManagement.verifyAccessToken(token),
+          ).resolves.toBeNull();
+        });
+
+        (runtimeHasMlDsa ? describe : describe.skip)(
+          'on runtimes with ML-DSA',
+          () => {
+            it('verifies ML-DSA-65 tokens', async () => {
+              const token = await sign(mlDsaPrivateKey!, {
+                alg: 'ML-DSA-65',
+                kid: 'mixed-ml-dsa-65',
+              });
+
+              await expect(
+                workosWithKeys.userManagement.verifyAccessToken(token),
+              ).resolves.toMatchObject({ ...claims, iss: issuer });
+            });
+          },
+        );
+
+        (runtimeHasMlDsa ? describe.skip : describe)(
+          'on runtimes without ML-DSA',
+          () => {
+            it('propagates the WebCrypto error for ML-DSA tokens', async () => {
+              // Not a jose validation error, so it propagates instead of reading as an invalid token.
+              const encode = (value: object) =>
+                jose.base64url.encode(JSON.stringify(value));
+              const token = `${encode({ alg: 'ML-DSA-87', kid: 'mixed-future-pq' })}.${encode(
+                {
+                  ...claims,
+                  iss: issuer,
+                  exp: Math.floor(Date.now() / 1000) + 3600,
+                },
+              )}.AAAA`;
+
+              await expect(
+                workosWithKeys.userManagement.verifyAccessToken(token),
+              ).rejects.toMatchObject({ name: 'NotSupportedError' });
+            });
+          },
+        );
       });
 
       it('rethrows when the JWKS cannot be fetched', async () => {
@@ -2617,6 +2842,160 @@ describe('UserManagement', () => {
         },
       });
     });
+  });
+
+  describe('listAuthorizedApplications', () => {
+    it('lists and deserializes user authorizations and nested applications', async () => {
+      fetchOnce(listAuthorizedApplicationsFixture);
+
+      const result =
+        await workos.userManagement.listAuthorizedApplications(userId);
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        `/user_management/users/${userId}/authorized_applications`,
+      );
+      expect(fetchSearchParams()).toEqual({ order: 'desc' });
+      expect(result.object).toBe('list');
+      expect(result.listMetadata).toEqual({ before: null, after: null });
+      expect(result.data).toEqual([
+        {
+          object: 'authorized_connect_application',
+          id: 'authorized_connect_app_123',
+          grantedScopes: ['openid', 'email'],
+          oauthResource: 'https://api.example.com/resource',
+          application: {
+            object: 'connect_application',
+            id: 'conn_app_123',
+            clientId: 'client_123',
+            description: null,
+            name: 'My Application',
+            scopes: ['openid', 'profile', 'email'],
+            createdAt: new Date('2026-01-15T12:00:00.000Z'),
+            updatedAt: new Date('2026-01-15T12:00:00.000Z'),
+            applicationType: 'oauth',
+            redirectUris: [
+              { uri: 'https://example.com/callback', default: true },
+            ],
+            usesPkce: true,
+            isFirstParty: true,
+          },
+        },
+      ]);
+    });
+
+    it.each(['desc', 'asc'] as const)(
+      'passes pagination parameters with %s order',
+      async (order) => {
+        fetchOnce(listAuthorizedApplicationsFixture);
+
+        await workos.userManagement.listAuthorizedApplications(userId, {
+          before: 'authorized_before',
+          after: 'authorized_after',
+          limit: 5,
+          order,
+        });
+
+        expect(fetchSearchParams()).toEqual({
+          before: 'authorized_before',
+          after: 'authorized_after',
+          limit: '5',
+          order,
+        });
+      },
+    );
+
+    it('preserves the encoded user ID and order on subsequent pages and drops before', async () => {
+      fetchOnce({
+        ...listAuthorizedApplicationsFixture,
+        list_metadata: { before: 'previous', after: 'next' },
+      });
+      fetchOnce({
+        ...listAuthorizedApplicationsFixture,
+        data: [
+          {
+            ...listAuthorizedApplicationsFixture.data[0],
+            id: 'authorized_connect_app_456',
+          },
+        ],
+      });
+
+      const encodedUserId = 'user/with ?#%';
+      const result = await workos.userManagement.listAuthorizedApplications(
+        encodedUserId,
+        { before: 'previous', order: 'asc' },
+      );
+      const data = await result.autoPagination();
+
+      expect(data.map((authorization) => authorization.id)).toEqual([
+        'authorized_connect_app_123',
+        'authorized_connect_app_456',
+      ]);
+      expect(fetch).toHaveBeenCalledTimes(2);
+      for (const [url, options] of fetch.mock.calls) {
+        expect(new URL(String(url)).pathname).toBe(
+          `/user_management/users/${encodeURIComponent(encodedUserId)}/authorized_applications`,
+        );
+        expect(options?.method).toBe('GET');
+      }
+      expect(
+        Object.fromEntries(
+          new URL(String(fetch.mock.calls[1][0])).searchParams,
+        ),
+      ).toEqual({ after: 'next', limit: '100', order: 'asc' });
+    });
+
+    it('does not fetch subsequent pages when an explicit limit is provided', async () => {
+      fetchOnce({
+        ...listAuthorizedApplicationsFixture,
+        list_metadata: { before: null, after: 'next' },
+      });
+
+      const result = await workos.userManagement.listAuthorizedApplications(
+        userId,
+        { limit: 1 },
+      );
+
+      expect(await result.autoPagination()).toEqual(result.data);
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns an empty list without fetching another page', async () => {
+      fetchOnce({
+        ...listAuthorizedApplicationsFixture,
+        data: [],
+      });
+
+      const result =
+        await workos.userManagement.listAuthorizedApplications(userId);
+
+      expect(await result.autoPagination()).toEqual([]);
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('deleteAuthorizedApplication', () => {
+    it.each(['conn_app_123', 'client_123', 'app/with ?#%'])(
+      'deletes only the user authorization for %s and accepts an empty response',
+      async (applicationId) => {
+        fetch.mockResponseOnce('', { status: 204 });
+        const encodedUserId = 'user/with ?#%';
+
+        await expect(
+          workos.userManagement.deleteAuthorizedApplication(
+            encodedUserId,
+            applicationId,
+          ),
+        ).resolves.toBeUndefined();
+
+        expect(fetchMethod()).toBe('DELETE');
+        expect(new URL(String(fetchURL())).pathname).toBe(
+          `/user_management/users/${encodeURIComponent(encodedUserId)}/authorized_applications/${encodeURIComponent(applicationId)}`,
+        );
+        expect(fetch).toHaveBeenCalledTimes(1);
+        expect(fetchBody({ raw: true })).toBeUndefined();
+      },
+    );
   });
 
   describe('deleteUser', () => {

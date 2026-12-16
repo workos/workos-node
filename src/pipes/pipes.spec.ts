@@ -18,6 +18,8 @@ import dataIntegrationAuthorizeUrlResponseFixture from './fixtures/data-integrat
 import dataIntegrationCredentialsResponseFixture from './fixtures/data-integration-credentials-response.json';
 import dataIntegrationAccessTokenResponseFixture from './fixtures/data-integration-access-token-response.json';
 import dataIntegrationsListResponseFixture from './fixtures/data-integrations-list-response.json';
+import dataIntegrationConfigurationListResponseFixture from './fixtures/data-integration-configuration-list-response.json';
+import dataIntegrationConfigurationResponseFixture from './fixtures/data-integration-configuration-response.json';
 
 const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
 
@@ -478,6 +480,60 @@ describe('Pipes', () => {
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/organizations/test_organizationId/connected_accounts/test_slug',
       );
+    });
+  });
+
+  describe('listOrganizationDataIntegrationConfigurations', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(dataIntegrationConfigurationListResponseFixture);
+
+      const result =
+        await workos.pipes.listOrganizationDataIntegrationConfigurations({
+          organizationId: 'test_organizationId',
+          ownership: 'user',
+        });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/data_integration_configurations',
+      );
+      expect(result.object).toBe('list');
+    });
+  });
+
+  describe('updateOrganizationDataIntegrationConfiguration', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(dataIntegrationConfigurationResponseFixture);
+
+      const result =
+        await workos.pipes.updateOrganizationDataIntegrationConfiguration({
+          organizationId: 'test_organizationId',
+          slug: 'test_slug',
+          ownership: 'user',
+          enabled: true,
+          clientId: 'client_id_01234',
+        });
+
+      expect(fetchMethod()).toBe('PUT');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/data_integration_configurations/test_slug',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          enabled: true,
+          client_id: 'client_id_01234',
+        }),
+      );
+      expect(result.object).toBe('data_integration_configuration');
+      expect(result.id).toBe('data_integration_01EHZNVPK3SFK441A1RGBFSHRT');
+      expect(result.organizationId).toBe('org_01EHZNVPK3SFK441A1RGBFSHRT');
+      expect(result.slug).toBe('github');
+      expect(result.name).toBe('GitHub');
+      expect(result.enabled).toBe(true);
+      expect(result.scopes).toEqual(['repo', 'user:email']);
+      expect(result.config).toEqual({ account: 'myorg-myaccount' });
+      expect(result.createdAt).toBe('2024-01-15T10:30:00.000Z');
+      expect(result.updatedAt).toBe('2024-01-15T10:30:00.000Z');
     });
   });
 

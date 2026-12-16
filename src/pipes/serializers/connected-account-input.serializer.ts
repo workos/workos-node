@@ -10,6 +10,7 @@ export const serializeConnectedAccountInput = (
 ): ConnectedAccountInputResponse => ({
   account_display_name: model.accountDisplayName,
   account_identifier: model.accountIdentifier,
+  config: model.config,
   access_token: model.accessToken,
   refresh_token: model.refreshToken,
   expires_at:

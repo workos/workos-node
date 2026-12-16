@@ -1,5 +1,93 @@
 # Changelog
 
+## [12.6.0](https://github.com/workos/workos-node/compare/v12.5.0...v12.6.0) (2026-12-14)
+
+
+### Features
+
+* export the SubjectProfile type for the sub_profile claim ([#1798](https://github.com/workos/workos-node/issues/1798)) ([cfc010a](https://github.com/workos/workos-node/commit/cfc010afa7e8c735614d5a515a5262cb8890fed8))
+
+
+### Bug Fixes
+
+* **webhooks:** validate the deserialized event shape in constructEvent ([#1800](https://github.com/workos/workos-node/issues/1800)) ([1c62227](https://github.com/workos/workos-node/commit/1c622273c87fdd6fc08ef788dc40baec8a80cf34))
+
+## [12.5.0](https://github.com/workos/workos-node/compare/v12.4.2...v12.5.0) (2026-12-10)
+
+
+### Features
+
+* add deleteWithResponse for a DELETE endpoint that returns a body ([#1786](https://github.com/workos/workos-node/issues/1786)) ([74948dc](https://github.com/workos/workos-node/commit/74948dcafd1afd025e842a83a96a32db0e890553))
+* **connect:** Add getAuthorizationUrl and getAuthorizationUrlWithPKCE ([#1770](https://github.com/workos/workos-node/issues/1770)) ([0702485](https://github.com/workos/workos-node/commit/07024856952820d3d4df2b718c22b45fb6319612))
+* **pipes:** Support provider configuration and OAuth updates ([#1783](https://github.com/workos/workos-node/issues/1783)) ([61f4f43](https://github.com/workos/workos-node/commit/61f4f4325426ccaa1cdf9888b9203dd5eb8b182e))
+* **radar:** Add signalsId to createAttempt ([#1785](https://github.com/workos/workos-node/issues/1785)) ([f3c52d0](https://github.com/workos/workos-node/commit/f3c52d088b90382ed5b00d3a59907d766b4315bd))
+* Read API host from WORKOS_API_HOSTNAME, WORKOS_API_PORT and WORKOS_API_HTTPS ([#1767](https://github.com/workos/workos-node/issues/1767)) ([0859aaf](https://github.com/workos/workos-node/commit/0859aaf5a5c70ef380c287625189038a9576d539))
+* **workload-identity:** Add workload identity federation ([#1772](https://github.com/workos/workos-node/issues/1772)) ([42316d2](https://github.com/workos/workos-node/commit/42316d2cb56f141a4f16a10103c85d675693e1bb))
+
+
+### Bug Fixes
+
+* **directory-sync:** Type organizationId as non-nullable ([#1784](https://github.com/workos/workos-node/issues/1784)) ([795c386](https://github.com/workos/workos-node/commit/795c386a755fdc8e8124f597f7e693aa2a9df015))
+* **feature-flags:** reject non-finite polling intervals ([#1774](https://github.com/workos/workos-node/issues/1774)) ([fd752de](https://github.com/workos/workos-node/commit/fd752de3c71758c0935da712f80cffc97cab5b54))
+* **webhooks:** validate decoded payload shape in constructEvent ([#1771](https://github.com/workos/workos-node/issues/1771)) ([7819469](https://github.com/workos/workos-node/commit/78194695f254bb69b233f5fdf2bb4f9d12a807cb))
+
+## [12.4.2](https://github.com/workos/workos-node/compare/v12.4.1...v12.4.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* accept any JWT algorithm the JWKS can verify ([#1780](https://github.com/workos/workos-node/issues/1780)) ([71033fc](https://github.com/workos/workos-node/commit/71033fcb31e6ea796436793ca383026348da35f9))
+* add Google OIDC connection type ([#1782](https://github.com/workos/workos-node/issues/1782)) ([744a19d](https://github.com/workos/workos-node/commit/744a19db858f3aa706c393fae389a800667c500a))
+
+## [12.4.1](https://github.com/workos/workos-node/compare/v12.4.0...v12.4.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* enforce explicit JWT algorithm allowlist in token verification ([#1775](https://github.com/workos/workos-node/issues/1775)) ([0689c06](https://github.com/workos/workos-node/commit/0689c0627c9bdae88eed925c4db6e899b5013235))
+
+## [12.4.0](https://github.com/workos/workos-node/compare/v12.3.0...v12.4.0) (2026-11-19)
+
+
+### Features
+
+* **sso:** Add authorizeLogout for RP-initiated Single Logout ([#1769](https://github.com/workos/workos-node/issues/1769)) ([629b3f0](https://github.com/workos/workos-node/commit/629b3f08338d1f9d997aecfc93f79f8772fe53db))
+* **sso:** Add state filter to listConnections ([#1763](https://github.com/workos/workos-node/issues/1763)) ([f85e8be](https://github.com/workos/workos-node/commit/f85e8be8a6bd97bc875a596b19b5c3875f72ed9f))
+
+## [12.3.0](https://github.com/workos/workos-node/compare/v12.2.0...v12.3.0) (2026-11-13)
+
+
+### Features
+
+* **admin-portal:** Add revokeLink and externalUserId on generateLink ([#1727](https://github.com/workos/workos-node/issues/1727)) ([0bb0f74](https://github.com/workos/workos-node/commit/0bb0f7442f79f4db43aa433a2b2e85b73da3cc91))
+* **directory-sync:** Add directory-scoped user and group reads ([#1759](https://github.com/workos/workos-node/issues/1759)) ([6e536f1](https://github.com/workos/workos-node/commit/6e536f1134e91eab6b8d354ae788e6400b525f9b))
+* **feature-flags:** Align rule and target management with API contracts ([#1719](https://github.com/workos/workos-node/issues/1719)) ([95dd36d](https://github.com/workos/workos-node/commit/95dd36dbfbc5b0f112e34c1465b5294800654c2a))
+* **user-management:** Add authorized application endpoints ([#1755](https://github.com/workos/workos-node/issues/1755)) ([9cf0d47](https://github.com/workos/workos-node/commit/9cf0d47e757c54c4410bde7577720cd8541e9022))
+
+
+### Bug Fixes
+
+* Add expiresAt support to createOrganizationApiKey ([#1761](https://github.com/workos/workos-node/issues/1761)) ([1e10145](https://github.com/workos/workos-node/commit/1e101454337a4118ba02d155c8d3b67c6e57dd79))
+* don't follow redirects on API requests ([#1752](https://github.com/workos/workos-node/issues/1752)) ([0721b48](https://github.com/workos/workos-node/commit/0721b485d414f00101cca5d003080c52debe2570))
+* **feature-flags:** Report poll timeouts and cancel abandoned requests ([#1754](https://github.com/workos/workos-node/issues/1754)) ([5934756](https://github.com/workos/workos-node/commit/593475687487797ad4a5b2c41181d79db7da2d7d))
+* **user-management:** Build logout URLs for expired sessions; `getLogoutUrl()` no longer throws `invalid_jwt` when the access token has expired ([#1756](https://github.com/workos/workos-node/issues/1756)) ([a54e4e0](https://github.com/workos/workos-node/commit/a54e4e0674101ef4749b03e33d1e8696068af596))
+* **user-management:** Make membership organization names optional; TypeScript code that reads `organizationName` as a `string` must now handle `undefined` ([#1757](https://github.com/workos/workos-node/issues/1757)) ([7792588](https://github.com/workos/workos-node/commit/7792588021cecd6cc182bbd3e244ff4a5077cc52))
+
+## [12.2.0](https://github.com/workos/workos-node/compare/v12.1.0...v12.2.0) (2026-11-04)
+
+
+### Features
+
+* **connect:** add exchangeToken for RFC 8693 token exchange ([#1741](https://github.com/workos/workos-node/issues/1741)) ([fbb9a06](https://github.com/workos/workos-node/commit/fbb9a06fb9632f1fa547f244b8175be32a0b02dc))
+* **pipes:** Return state from authorizeDataIntegration ([#1750](https://github.com/workos/workos-node/issues/1750)) ([fcc2777](https://github.com/workos/workos-node/commit/fcc2777e3e086182d3264373f1dd305da5c38c29))
+
+
+### Bug Fixes
+
+* **events:** Remove the unsupported order option from listEvents ([#1747](https://github.com/workos/workos-node/issues/1747)) ([0222f79](https://github.com/workos/workos-node/commit/0222f79c343f60706fb5c35059a089e65537d175))
+* Reuse the first page in autoPagination ([#1748](https://github.com/workos/workos-node/issues/1748)) ([51b6f0b](https://github.com/workos/workos-node/commit/51b6f0b736fde81faccfbcde757e6d2f341c7a52))
+* **user-management:** Reject non-user access tokens in session cookies ([#1753](https://github.com/workos/workos-node/issues/1753)) ([fab1ea5](https://github.com/workos/workos-node/commit/fab1ea594ba78bb8558eebc47a6c5da809da1082))
+
 ## [12.1.0](https://github.com/workos/workos-node/compare/v12.0.0...v12.1.0) (2026-10-30)
 
 

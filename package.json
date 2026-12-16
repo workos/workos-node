@@ -1,6 +1,6 @@
 {
   "name": "@workos-inc/node",
-  "version": "12.1.0",
+  "version": "12.6.0",
   "description": "A Node wrapper for the WorkOS API",
   "keywords": [
     "workos"
@@ -45,6 +45,9 @@
   "files": [
     "lib/",
     "package.json"
+  ],
+  "workspaces": [
+    "packages/*"
   ],
   "scripts": {
     "build": "tsdown",

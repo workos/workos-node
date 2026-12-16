@@ -1,5 +1,12 @@
 import fetch from 'jest-fetch-mock';
-import { fetchOnce, fetchHeaders, fetchBody } from './common/utils/test-utils';
+import {
+  fetchOnce,
+  fetchHeaders,
+  fetchBody,
+  fetchMethod,
+  fetchSearchParams,
+  fetchURL,
+} from './common/utils/test-utils';
 import {
   ApiKeyRequiredException,
   AuthenticationException,
@@ -127,6 +134,43 @@ describe('WorkOS', () => {
           port: 4000,
         });
         expect(workos.baseURL).toEqual('https://localhost:4000');
+      });
+    });
+
+    describe('with API host environment variables', () => {
+      it('sets baseURL from WORKOS_API_HOSTNAME, WORKOS_API_PORT and WORKOS_API_HTTPS', () => {
+        process.env.WORKOS_API_HOSTNAME = 'localhost';
+        process.env.WORKOS_API_PORT = '4100';
+        process.env.WORKOS_API_HTTPS = 'false';
+        const workos = new WorkOS('foo');
+        expect(workos.baseURL).toEqual('http://localhost:4100');
+      });
+
+      it('uses https when WORKOS_API_HTTPS is "true"', () => {
+        process.env.WORKOS_API_HOSTNAME = 'localhost';
+        process.env.WORKOS_API_HTTPS = 'true';
+        const workos = new WorkOS('foo');
+        expect(workos.baseURL).toEqual('https://localhost');
+      });
+
+      it('prefers constructor options over environment variables', () => {
+        process.env.WORKOS_API_HOSTNAME = 'localhost';
+        process.env.WORKOS_API_PORT = '4100';
+        process.env.WORKOS_API_HTTPS = 'false';
+        const workos = new WorkOS('foo', {
+          apiHostname: 'api.example.com',
+          port: 8443,
+          https: true,
+        });
+        expect(workos.baseURL).toEqual('https://api.example.com:8443');
+      });
+
+      it('defaults to https://api.workos.com when unset', () => {
+        delete process.env.WORKOS_API_HOSTNAME;
+        delete process.env.WORKOS_API_PORT;
+        delete process.env.WORKOS_API_HTTPS;
+        const workos = new WorkOS('foo');
+        expect(workos.baseURL).toEqual('https://api.workos.com');
       });
     });
 
@@ -391,6 +435,56 @@ describe('WorkOS', () => {
       }, 20000);
     });
 
+    describe('when the api responds with a redirect', () => {
+      it('throws a GenericServerException that names the redirect', async () => {
+        const fetchFn = jest.fn(
+          async () =>
+            new Response(null, {
+              status: 301,
+              headers: { Location: 'https://api.workos.com/path' },
+            }),
+        );
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU', {
+          fetchFn,
+        });
+
+        await expect(workos.post('/path', {})).rejects.toMatchObject({
+          name: 'GenericServerException',
+          status: 301,
+          message: expect.stringContaining(
+            'redirect (301 to https://api.workos.com/path)',
+          ),
+        });
+        expect(fetchFn).toHaveBeenCalledTimes(1);
+      });
+
+      it('throws a GenericServerException for an opaque redirect from a browser fetch', async () => {
+        // Browsers hide the status and Location of a manual redirect behind
+        // an opaque response. The Response constructor rejects status 0, so
+        // this is a bare fake.
+        const fetchFn = jest.fn(
+          async () =>
+            ({
+              type: 'opaqueredirect',
+              status: 0,
+              ok: false,
+              headers: new Headers(),
+              body: null,
+            }) as unknown as Response,
+        );
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU', {
+          fetchFn,
+        });
+
+        await expect(workos.post('/path', {})).rejects.toMatchObject({
+          name: 'GenericServerException',
+          status: 0,
+          message: expect.stringContaining('an opaque redirect'),
+        });
+        expect(fetchFn).toHaveBeenCalledTimes(1);
+      });
+    });
+
     describe('when the api responds with a 500 and no error/error_description', () => {
       it('throws an GenericServerException', async () => {
         fetchOnce(
@@ -614,6 +708,54 @@ describe('WorkOS', () => {
         expect(error.requestID).toBe('a-request-id');
       });
     });
+
+    describe('when the signal aborts', () => {
+      it('aborts the request and rejects with the signal reason', async () => {
+        const pendingFetch = jest.fn(
+          (_url: any, init: any) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () => {
+                const abortError = new Error('Aborted');
+                abortError.name = 'AbortError';
+                reject(abortError);
+              });
+            }) as any,
+        );
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU', {
+          fetchFn: pendingFetch as any,
+        });
+        const controller = new AbortController();
+        const reason = new Error('Stop');
+
+        const request = workos.get('/path', { signal: controller.signal });
+        controller.abort(reason);
+
+        await expect(request).rejects.toBe(reason);
+        expect(pendingFetch.mock.calls[0][1].signal.aborted).toBe(true);
+      });
+
+      it('rejects with a null signal reason', async () => {
+        const pendingFetch = jest.fn(
+          (_url: any, init: any) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () => {
+                const abortError = new Error('Aborted');
+                abortError.name = 'AbortError';
+                reject(abortError);
+              });
+            }) as any,
+        );
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU', {
+          fetchFn: pendingFetch as any,
+        });
+        const controller = new AbortController();
+
+        const request = workos.get('/path', { signal: controller.signal });
+        controller.abort(null);
+
+        await expect(request).rejects.toBeNull();
+      });
+    });
   });
 
   describe('put', () => {
@@ -639,6 +781,135 @@ describe('WorkOS', () => {
         expect(error).toBeInstanceOf(ParseError);
         expect(error.rawBody).toBe('broken json[');
         expect(error.requestID).toBe('a-request-id');
+      });
+    });
+  });
+
+  describe('deleteWithResponse', () => {
+    it('sends a DELETE request with the query and returns the parsed body', async () => {
+      const body = {
+        success: true,
+        scheduled_deletion: '2024-06-22T10:30:00.000Z',
+      };
+      fetchOnce(body);
+      const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+
+      const { data } = await workos.deleteWithResponse('/path', {
+        version_check: 'v1',
+        skipped: undefined,
+      });
+
+      expect(data).toEqual(body);
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe('/path');
+      expect(fetchSearchParams()).toEqual({ version_check: 'v1' });
+    });
+
+    it('returns null data when the response has no JSON body', async () => {
+      fetch.once('', { status: 204 });
+      const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+
+      await expect(workos.deleteWithResponse('/path')).resolves.toEqual({
+        data: null,
+      });
+    });
+
+    describe('when no API key is provided (public client mode)', () => {
+      it('throws ApiKeyRequiredException', async () => {
+        delete process.env.WORKOS_API_KEY;
+        const workos = new WorkOS({ clientId: 'client_123' });
+
+        await expect(workos.deleteWithResponse('/path')).rejects.toThrow(
+          ApiKeyRequiredException,
+        );
+      });
+    });
+
+    describe('when the api responds with a 404', () => {
+      it('throws the NotFoundException that delete() throws', async () => {
+        const message = 'Not Found';
+        const response = [
+          { message },
+          { status: 404, headers: { 'X-Request-ID': 'a-request-id' } },
+        ] as const;
+        fetchOnce(...response);
+        fetchOnce(...response);
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+
+        const fromDelete = await workos.delete('/path').catch((e) => e);
+        const fromDeleteWithResponse = await workos
+          .deleteWithResponse('/path')
+          .catch((e) => e);
+
+        expect(fromDeleteWithResponse).toStrictEqual(
+          new NotFoundException({
+            message,
+            path: '/path',
+            requestID: 'a-request-id',
+          }),
+        );
+        expect(fromDeleteWithResponse).toStrictEqual(fromDelete);
+      });
+    });
+
+    describe('when the api responds with invalid JSON', () => {
+      it('throws a ParseError', async () => {
+        const mockResponse = {
+          ok: true,
+          status: 200,
+          headers: new Headers({
+            'X-Request-ID': 'a-request-id',
+            'content-type': 'application/json',
+          }),
+          text: () => Promise.resolve('broken json{'),
+          json: () => Promise.reject(new SyntaxError('Invalid JSON')),
+        };
+
+        fetch.mockResolvedValueOnce(mockResponse as any);
+
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+
+        const error = await workos.deleteWithResponse('/path').catch((e) => e);
+
+        expect(error).toBeInstanceOf(ParseError);
+        expect(error.rawBody).toBe('broken json{');
+        expect(error.requestID).toBe('a-request-id');
+      });
+    });
+
+    describe('when the response body stalls', () => {
+      it('surfaces the timeout, because it reads the body and delete() does not', async () => {
+        const fetchFn = jest.fn(async (_url: any, init: any) => {
+          const signal = init.signal as AbortSignal;
+          return {
+            ok: true,
+            status: 200,
+            headers: new Headers({
+              'X-Request-ID': 'req_body',
+              'content-type': 'application/json',
+            }),
+            text: () =>
+              new Promise<string>((_resolve, reject) => {
+                signal.addEventListener('abort', () => {
+                  const error = new Error('Aborted');
+                  error.name = 'AbortError';
+                  reject(error);
+                });
+              }),
+          };
+        });
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU', {
+          timeout: 20,
+          fetchFn: fetchFn as any,
+        });
+
+        await expect(workos.deleteWithResponse('/path')).rejects.toMatchObject({
+          name: 'OauthException',
+          status: 408,
+          requestID: 'req_body',
+          message: 'Error: Request timeout',
+        });
+        expect(fetchFn).toHaveBeenCalledTimes(1);
       });
     });
   });
@@ -778,6 +1049,43 @@ describe('WorkOS', () => {
         // tslint:disable-next-line
         workos.actions['signatureProvider']['cryptoProvider'],
       ).toBeInstanceOf(SubtleCryptoProvider);
+    });
+
+    it('uses the provided fetchFn', async () => {
+      const fetchFn = jest.fn(
+        async () =>
+          new Response('{}', {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          }),
+      );
+      const workos = new WorkOSWorker('sk_test_key', { fetchFn });
+
+      await workos.get('/path');
+
+      expect(fetchFn).toHaveBeenCalledTimes(1);
+    });
+
+    it('honors the timeout option', async () => {
+      const neverResolvingFetch = jest.fn(
+        (_url: any, init: any) =>
+          new Promise((_resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              const abortError = new Error('Aborted');
+              abortError.name = 'AbortError';
+              reject(abortError);
+            });
+          }) as any,
+      );
+      const workos = new WorkOSWorker('sk_test_key', {
+        timeout: 1,
+        maxRetries: 0,
+        fetchFn: neverResolvingFetch as any,
+      });
+
+      await expect(workos.post('/path', {})).rejects.toMatchObject({
+        status: 408,
+      });
     });
 
     it('uses console.warn to emit warnings', () => {

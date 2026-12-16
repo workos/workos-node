@@ -1,3 +1,5 @@
+import { SubjectProfile } from '../../common/interfaces/subject-profile.interface';
+
 /** The type of agent credential to validate. */
 export type AgentCredentialType = 'api_key' | 'access_token';
 
@@ -61,6 +63,8 @@ export interface AgentAccessTokenClaims {
   scope?: string;
   /** The actor the token acts on behalf of, if any (`act`). */
   actor?: { sub: string };
+  /** The subject the token classifies itself as (`sub_profile`), `ai_agent` for agent tokens. */
+  subProfile?: SubjectProfile;
   /** The time the token expires, in seconds since the epoch (`exp`). */
   expiresAt: number;
   /** The time the token was issued, in seconds since the epoch (`iat`). */
@@ -83,6 +87,7 @@ export interface SerializedAgentAccessTokenClaims {
   iat: number;
   scope?: string;
   act?: { sub: string };
+  sub_profile?: SubjectProfile;
   // A JWT payload may carry additional standard or custom claims.
   [claim: string]: unknown;
 }

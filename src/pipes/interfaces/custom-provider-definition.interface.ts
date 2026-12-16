@@ -23,7 +23,7 @@ export interface CustomProviderDefinition {
   additionalAuthorizationParameters?: Record<string, string>;
   /** The Content-Type used when exchanging the token request. */
   tokenBodyContentType?: string;
-  /** How client credentials are sent when exchanging authorization codes and refreshing tokens. */
+  /** How client credentials are sent when exchanging authorization codes and refreshing tokens. Use `none` for public OAuth clients with PKCE and no client secret. */
   authenticateVia?: CustomProviderDefinitionAuthenticateVia;
 }
 

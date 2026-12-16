@@ -4,6 +4,9 @@ import { AutoPaginatable } from '../common/utils/pagination';
 import { toQueryString } from '../common/utils/query-string';
 import { WorkOS } from '../workos';
 import {
+  AuthorizeLogout,
+  AuthorizeLogoutOptions,
+  AuthorizeLogoutResponse,
   Connection,
   ConnectionResponse,
   GetProfileAndTokenOptions,
@@ -15,12 +18,15 @@ import {
   ProfileResponse,
   SSOAuthorizationURLOptions,
   SSOPKCEAuthorizationURLResult,
+  SerializedAuthorizeLogoutOptions,
   SerializedListConnectionsOptions,
 } from './interfaces';
 import {
+  deserializeAuthorizeLogout,
   deserializeConnection,
   deserializeProfile,
   deserializeProfileAndToken,
+  serializeAuthorizeLogoutOptions,
   serializeListConnectionsOptions,
 } from './serializers';
 import { encodePathParameter } from '../common/utils/encode-path-parameter';
@@ -224,7 +230,11 @@ export class SSO {
    * Using PKCE with confidential clients is recommended by OAuth 2.1 for defense
    * in depth and provides additional CSRF protection on the authorization flow.
    *
+   * A client built with credentials has no API key and is not a public client,
+   * so this method throws on it whether or not a codeVerifier is given.
+   *
    * @throws Error if neither codeVerifier nor API key is available
+   * @throws ApiKeyRequiredException if the client was built with credentials
    */
   async getProfileAndToken<
     CustomAttributesType extends UnknownRecord = UnknownRecord,
@@ -235,6 +245,8 @@ export class SSO {
   }: GetProfileAndTokenOptions): Promise<
     ProfileAndToken<CustomAttributesType>
   > {
+    this.workos.requireApiKeyAsClientSecret('getProfileAndToken', '/sso/token');
+
     // Validate codeVerifier is not an empty string (common mistake)
     if (codeVerifier !== undefined && codeVerifier.trim() === '') {
       throw new TypeError(
@@ -293,5 +305,25 @@ export class SSO {
     });
 
     return deserializeProfile(data);
+  }
+
+  /**
+   * Logout Authorize
+   *
+   * Generate a logout token and URL for RP-initiated Single Logout. Redirect the user to `logoutUrl` to sign them out of the identity provider.
+   * @param options - The profile to log out.
+   * @returns {Promise<AuthorizeLogout>}
+   * @throws {BadRequestException} 400
+   * @throws {NotFoundException} 404
+   */
+  async authorizeLogout(
+    options: AuthorizeLogoutOptions,
+  ): Promise<AuthorizeLogout> {
+    const { data } = await this.workos.post<
+      AuthorizeLogoutResponse,
+      SerializedAuthorizeLogoutOptions
+    >('/sso/logout/authorize', serializeAuthorizeLogoutOptions(options));
+
+    return deserializeAuthorizeLogout(data);
   }
 }

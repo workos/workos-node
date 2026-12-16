@@ -44,6 +44,25 @@ describe('Radar', () => {
       expect(result.reason).toBe('Detected enabled Radar control');
       expect(result.attemptId).toBe('radar_att_01HZBC6N1EB1ZY7KG32X');
     });
+
+    it('sends signals_id when signalsId is provided', async () => {
+      fetchOnce(radarStandaloneResponseFixture);
+
+      await workos.radar.createAttempt({
+        ipAddress: 'test_ip_address',
+        userAgent: 'test_user_agent',
+        email: 'test@example.com',
+        authMethod: 'Password',
+        action: 'sign-in',
+        signalsId: '01JBS0GN92GC2RJQS4X9DBPQ2A',
+      });
+
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          signals_id: '01JBS0GN92GC2RJQS4X9DBPQ2A',
+        }),
+      );
+    });
   });
 
   describe('updateAttempt', () => {

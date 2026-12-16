@@ -8,6 +8,7 @@ export * from './create-connected-account.serializer';
 export * from './create-data-integration.serializer';
 export * from './create-organization-connected-account.serializer';
 export * from './connected-account-input.serializer';
+export * from './configure-data-integration-body.serializer';
 export * from './custom-provider-definition.serializer';
 export * from './data-integration-finish-connection-response.serializer';
 export * from './data-integration.serializer';
@@ -15,7 +16,10 @@ export * from './data-integration-access-token-response-access-token.serializer'
 export * from './data-integration-access-token-response.serializer';
 export * from './data-integration-authorize-url-response.serializer';
 export * from './data-integration-credential.serializer';
+export * from './data-integration-configuration-list-response.serializer';
+export * from './data-integration-configuration-response.serializer';
 export * from './data-integration-credentials-dto.serializer';
+export * from './data-integration-credentials.serializer';
 export * from './data-integration-credentials-input.serializer';
 export * from './data-integration-credentials-response.serializer';
 export * from './data-integration-credentials-response-credential.serializer';

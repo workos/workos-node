@@ -10,6 +10,7 @@ export const serializeCreateOrganizationConnectedAccount = (
 ): CreateOrganizationConnectedAccountResponse => ({
   account_display_name: model.accountDisplayName,
   account_identifier: model.accountIdentifier,
+  config: model.config,
   access_token: model.accessToken,
   refresh_token: model.refreshToken,
   expires_at:
@@ -17,5 +18,6 @@ export const serializeCreateOrganizationConnectedAccount = (
   scopes: model.scopes,
   state: model.state,
   user_id: model.userId,
+  metadata: model.metadata,
   connection_intent: model.connectionIntent,
 });

@@ -3,6 +3,7 @@
 export const UpdateCustomProviderDefinitionAuthenticateVia = {
   RequestBody: 'request_body',
   BasicAuthHeader: 'basic_auth_header',
+  None: 'none',
 } as const;
 
 export type UpdateCustomProviderDefinitionAuthenticateVia =

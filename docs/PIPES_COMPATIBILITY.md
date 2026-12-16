@@ -117,6 +117,19 @@ Secret and undeclared values are filtered by the API, not guessed or filtered by
 the SDK. An empty map stays empty; missing config from older API responses stays
 `undefined`. The legacy `getAccessToken` response is unchanged.
 
+OAuth connected-account imports accept installation `config` and provider
+token-response `metadata`. Updates accept `config` but not `metadata`. Omit
+`config` on update to preserve the stored values; an explicit empty map is sent
+as a replacement and is subject to the provider's validation.
+
+Use `workos.pipes.listOrganizationDataIntegrationConfigurations` and
+`workos.pipes.updateOrganizationDataIntegrationConfiguration` to manage
+provider settings for an organization. Pass `ownership: 'organization'` to
+target shared connections rather than personal connections.
+
+For eligible public OAuth clients in enabled environments, set the custom
+provider's `authenticateVia` to `'none'`, enable PKCE, and omit the client secret.
+
 ## Generation boundaries
 
 `ConnectedAccountDto` and `DataIntegrationCredentialsDto` remain published

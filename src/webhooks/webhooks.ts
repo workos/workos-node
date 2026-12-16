@@ -25,6 +25,8 @@ import {
   isBinaryPayload,
 } from '../common/crypto/decode-payload';
 import type { WebhookPayload } from '../common/crypto/decode-payload';
+import { validateWebhookEvent } from '../common/utils/validate-webhook-event';
+import { WebhookEventValidationException } from '../common/exceptions/webhook-event-validation.exception';
 
 export class Webhooks {
   constructor(private readonly workos: WorkOS) {}
@@ -172,15 +174,48 @@ export class Webhooks {
 
     const webhookPayload = this.parseVerifiedPayload(payload);
 
-    return deserializeEvent(webhookPayload);
+    let event: Event;
+    try {
+      event = deserializeEvent(webhookPayload);
+    } catch (error) {
+      // A nested field with the wrong shape can make a serializer throw a
+      // bare TypeError; name the webhook instead of leaking it.
+      throw new WebhookEventValidationException(
+        webhookPayload.event,
+        undefined,
+        error instanceof Error ? error.message : String(error),
+        { cause: error },
+      );
+    }
+    return validateWebhookEvent(event);
   }
   // Parse only after verification succeeds — a malformed body never reaches
   // JSON.parse on an unauthenticated request.
   private parseVerifiedPayload(payload: WebhookPayload): EventResponse {
-    if (typeof payload === 'object' && !isBinaryPayload(payload)) {
-      return payload as unknown as EventResponse;
+    const parsed: unknown =
+      typeof payload === 'object' && !isBinaryPayload(payload)
+        ? payload
+        : JSON.parse(decodePayloadToString(payload));
+    if (
+      typeof parsed !== 'object' ||
+      parsed === null ||
+      Array.isArray(parsed)
+    ) {
+      throw new Error('Webhook payload must be a JSON object');
     }
-    return JSON.parse(decodePayloadToString(payload)) as EventResponse;
+    const record = parsed as Record<string, unknown>;
+    if (
+      typeof record.id !== 'string' ||
+      typeof record.event !== 'string' ||
+      typeof record.data !== 'object' ||
+      record.data === null ||
+      Array.isArray(record.data)
+    ) {
+      throw new Error(
+        'Webhook payload must include string id, string event, and object data',
+      );
+    }
+    return parsed as unknown as EventResponse;
   }
   // @oagen-ignore-end
 }

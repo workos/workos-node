@@ -78,14 +78,16 @@ export class CookieSession {
       };
     }
 
-    if (!(await this.isValidJwt(session.accessToken))) {
+    const claims = await this.userManagement.verifyAccessToken(
+      session.accessToken,
+    );
+
+    if (!claims) {
       return {
         authenticated: false,
         reason: AuthenticateWithSessionCookieFailureReason.INVALID_JWT,
       };
     }
-
-    const { decodeJwt } = await getJose();
 
     const {
       sid: sessionId,
@@ -95,7 +97,7 @@ export class CookieSession {
       permissions,
       entitlements,
       feature_flags: featureFlags,
-    } = decodeJwt<UserManagementAccessToken>(session.accessToken);
+    } = claims;
 
     return {
       authenticated: true,
@@ -225,50 +227,40 @@ export class CookieSession {
   /**
    * Gets the URL to redirect the user to for logging out.
    *
+   * Works for sessions whose access token has expired. The sealed cookie is
+   * already authenticated by its encryption, so the session ID is read from
+   * the access token without verifying it.
+   *
    * @returns The URL to redirect the user to for logging out.
    */
   async getLogoutUrl({
     returnTo,
   }: { returnTo?: string } = {}): Promise<string> {
-    const authenticationResponse = await this.authenticate();
-
-    if (!authenticationResponse.authenticated) {
-      const { reason } = authenticationResponse;
-      throw new Error(`Failed to extract session ID for logout URL: ${reason}`);
-    }
-
-    return this.userManagement.getLogoutUrl({
-      sessionId: authenticationResponse.sessionId,
-      returnTo,
-    });
-  }
-
-  private async isValidJwt(accessToken: string): Promise<boolean> {
-    const { jwtVerify } = await getJose();
-    const jwks = await this.userManagement.getJWKS();
-    if (!jwks) {
+    if (!this.sessionData) {
       throw new Error(
-        'Missing client ID. Did you provide it when initializing WorkOS?',
+        `Failed to extract session ID for logout URL: ${AuthenticateWithSessionCookieFailureReason.NO_SESSION_COOKIE_PROVIDED}`,
       );
     }
 
-    const { issuer } = this.userManagement;
-    try {
-      await jwtVerify(accessToken, jwks, issuer ? { issuer } : undefined);
-      return true;
-    } catch (e) {
-      // Only treat as invalid JWT if it's an actual JWT/JWS error from jose
-      // Network errors, crypto failures, etc. should propagate
-      if (
-        e instanceof Error &&
-        'code' in e &&
-        typeof e.code === 'string' &&
-        (e.code.startsWith('ERR_JWT_') || e.code.startsWith('ERR_JWS_'))
-      ) {
-        return false;
-      }
-      throw e;
+    const { accessToken } = await unsealData<SealedSessionCookieData>(
+      this.sessionData,
+      { password: this.cookiePassword },
+    );
+
+    if (!accessToken) {
+      throw new Error(
+        `Failed to extract session ID for logout URL: ${AuthenticateWithSessionCookieFailureReason.INVALID_SESSION_COOKIE}`,
+      );
     }
+
+    const { decodeJwt } = await getJose();
+    const { sid: sessionId } =
+      decodeJwt<UserManagementAccessToken>(accessToken);
+
+    return this.userManagement.getLogoutUrl({
+      sessionId,
+      returnTo,
+    });
   }
 }
 
