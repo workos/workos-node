@@ -34,3 +34,5 @@ export const deserializeFactorWithSecrets = (
   totp: deserializeTotpWithSecrets(factor.totp),
   userId: factor.user_id,
 });
+
+export { deserializeFactor as deserializeAuthenticationFactor };
