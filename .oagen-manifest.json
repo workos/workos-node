@@ -381,7 +381,6 @@
     "src/radar/interfaces/radar-standalone-assess-request.interface.ts",
     "src/radar/interfaces/radar-standalone-delete-radar-list-entry-request.interface.ts",
     "src/radar/interfaces/radar-standalone-response-blocklist-type.interface.ts",
-    "src/radar/interfaces/radar-standalone-response-control.interface.ts",
     "src/radar/interfaces/radar-standalone-response-verdict.interface.ts",
     "src/radar/interfaces/radar-standalone-response.interface.ts",
     "src/radar/interfaces/radar-standalone-update-radar-attempt-request.interface.ts",
