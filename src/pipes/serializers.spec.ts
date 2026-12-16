@@ -10,6 +10,7 @@ import { serializeCreateOrganizationConnectedAccount } from './serializers/creat
 import { serializeOrganizationConnectedAccount } from './serializers/organization-connected-account.serializer';
 import { serializeCreateConnectedAccount } from './serializers/create-connected-account.serializer';
 import { serializeConnectedAccountInput } from './serializers/connected-account-input.serializer';
+import { deserializeDataIntegration } from './serializers/data-integration.serializer';
 import { deserializeConnectedAccount } from './serializers/connected-account.serializer';
 import { deserializeDataIntegrationFinishConnectionResponse } from './serializers/data-integration-finish-connection-response.serializer';
 import { deserializeDataIntegrationAuthorizeUrlResponse } from './serializers/data-integration-authorize-url-response.serializer';
@@ -42,6 +43,7 @@ import type { CreateOrganizationConnectedAccountResponse } from './interfaces/cr
 import type { OrganizationConnectedAccountResponse } from './interfaces/organization-connected-account.interface';
 import type { CreateConnectedAccountResponse } from './interfaces/create-connected-account.interface';
 import type { ConnectedAccountInputResponse } from './interfaces/connected-account-input.interface';
+import type { DataIntegrationResponse } from './interfaces/data-integration.interface';
 import type { ConnectedAccountResponse } from './interfaces/connected-account.interface';
 import type { DataIntegrationFinishConnectionResponseWire } from './interfaces/data-integration-finish-connection-response.interface';
 import type { DataIntegrationAuthorizeUrlResponseWire } from './interfaces/data-integration-authorize-url-response.interface';
@@ -74,6 +76,7 @@ import createOrganizationConnectedAccountFixture from './fixtures/create-organiz
 import organizationConnectedAccountFixture from './fixtures/organization-connected-account.json';
 import createConnectedAccountFixture from './fixtures/create-connected-account.json';
 import connectedAccountInputFixture from './fixtures/connected-account-input.json';
+import dataIntegrationFixture from './fixtures/data-integration.json';
 import connectedAccountFixture from './fixtures/connected-account.json';
 import dataIntegrationFinishConnectionResponseFixture from './fixtures/data-integration-finish-connection-response.json';
 import dataIntegrationAuthorizeUrlResponseFixture from './fixtures/data-integration-authorize-url-response.json';
@@ -375,6 +378,25 @@ describe('ConnectedAccountInputSerializer', () => {
     };
     const serialized = serializeConnectedAccountInput(model as any);
     expect(serialized).toEqual(expect.objectContaining(fixture));
+  });
+});
+
+describe('DataIntegrationSerializer', () => {
+  it('deserializes correctly', () => {
+    const fixture = dataIntegrationFixture as DataIntegrationResponse;
+    const deserialized = deserializeDataIntegration(fixture);
+    expect(deserialized.object).toEqual(fixture.object);
+    expect(deserialized.id).toEqual(fixture.id);
+    expect(deserialized.slug).toEqual(fixture.slug);
+    expect(deserialized.integrationType).toEqual(fixture.integration_type);
+    expect(deserialized.ownership).toEqual(fixture.ownership);
+    expect(deserialized.description).toEqual(fixture.description);
+    expect(deserialized.enabled).toEqual(fixture.enabled);
+    expect(deserialized.state).toEqual(fixture.state);
+    expect(deserialized.redirectUri).toEqual(fixture.redirect_uri);
+    expect(deserialized.config).toEqual(fixture.config);
+    expect(deserialized.createdAt.toISOString()).toEqual(fixture.created_at);
+    expect(deserialized.updatedAt.toISOString()).toEqual(fixture.updated_at);
   });
 });
 

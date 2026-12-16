@@ -5,6 +5,10 @@ import type { DataIntegrationsCreateApiKeyConnectionRequestConnectionOwner } fro
 export interface CreateDataIntegrationApiKeyOptions {
   /** The identifier of the integration. */
   slug: string;
+  /** A mutable, non-unique label. Omit to preserve an existing label; null clears it. Labels are never account identifiers. */
+  accountDisplayName?: string | null;
+  /** A developer-attested provider account identifier, never inferred from a label or credential. Omit to preserve an existing identifier; null clears it. */
+  accountIdentifier?: string | null;
   /** A [User](https://workos.com/docs/reference/authkit/user) identifier. */
   userId: string;
   /** An [Organization](https://workos.com/docs/reference/organization) identifier. Optional parameter to scope the connection to a specific organization. Required when `connection_owner` is `organization`. */
@@ -13,6 +17,6 @@ export interface CreateDataIntegrationApiKeyOptions {
   connectionOwner?: DataIntegrationsCreateApiKeyConnectionRequestConnectionOwner;
   /** The API key secret to store for this integration. */
   secret: string;
-  /** Must be `add`: this endpoint only creates another connection. The first connection for an owner shape fills the compatibility slot; later connections are standard. Creating an additional connection is not yet available: until it is, `add` succeeds only when the owner has no connection for this integration and otherwise returns 404 `multiple_connections_unavailable`. */
+  /** Must be `add`: this endpoint only creates another connection. The first connection for an owner shape fills the compatibility slot; later connections are standard. */
   connectionIntent: 'add';
 }

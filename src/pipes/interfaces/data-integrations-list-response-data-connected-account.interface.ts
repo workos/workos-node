@@ -8,11 +8,6 @@ import type { DataIntegrationsListResponseDataConnectedAccountConnectionRole } f
 import type { DataIntegrationsListResponseDataConnectedAccountAuthMethod } from './data-integrations-list-response-data-connected-account-auth-method.interface';
 import type { DataIntegrationsListResponseDataConnectedAccountState } from './data-integrations-list-response-data-connected-account-state.interface';
 
-type ConnectedAccountWarning =
-  DataIntegrationsListResponseDataConnectedAccountWarning;
-type ConnectedAccountWarningResponse =
-  DataIntegrationsListResponseDataConnectedAccountWarningResponse;
-
 /** The user's compatibility [connected account](https://workos.com/docs/reference/pipes/connected-account) for this provider, or `null` when the compatibility slot is empty. This legacy field never selects a standard connection. */
 export interface DataIntegrationsListResponseDataConnectedAccount {
   /** Distinguishes the connected account object. */
@@ -63,7 +58,7 @@ export interface DataIntegrationsListResponseDataConnectedAccount {
   /** The timestamp when the connection was last updated. */
   updatedAt: Date;
   /** Non-blocking warnings about an explicitly supplied label. Only writes return it, and only when another connection already uses the label; reads omit it. */
-  warnings?: ConnectedAccountWarning[];
+  warnings?: DataIntegrationsListResponseDataConnectedAccountWarning[];
   /**
    * Use `user_id` instead.
    * @deprecated
@@ -90,6 +85,6 @@ export interface DataIntegrationsListResponseDataConnectedAccountResponse {
   state_reason?: 'establishing_member_membership_ended' | null;
   created_at: string;
   updated_at: string;
-  warnings?: ConnectedAccountWarningResponse[];
+  warnings?: DataIntegrationsListResponseDataConnectedAccountWarningResponse[];
   userland_user_id: string | null;
 }

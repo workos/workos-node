@@ -35,6 +35,8 @@ export * from './data-integrations-list-response.serializer';
 export * from './data-integrations-list-response-data.serializer';
 export * from './data-integrations-list-response-data-connected-account.serializer';
 export * from './data-integrations-list-response-data-connected-account-warning.serializer';
+export * from './data-integrations-upsert-api-key-request.serializer';
+export * from './data-integrations-upsert-client-credentials-request.serializer';
 export * from './data-integrations-vend-credentials-request.serializer';
 export * from './organization-connected-account.serializer';
 export * from './update-custom-provider-definition.serializer';
