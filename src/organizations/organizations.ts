@@ -4,7 +4,6 @@ import type { WorkOS } from '../workos';
 import { encodePathParameter } from '../common/utils/encode-path-parameter';
 import { AutoPaginatable } from '../common/utils/pagination';
 import { fetchAndDeserialize } from '../common/utils/fetch-and-deserialize';
-import type { PostOptions } from '../common/interfaces/post-options.interface';
 import type { ListOrganizationsOptions } from './interfaces/list-organizations-options.interface';
 import type { CreateOrganizationOptions } from './interfaces/create-organization-options.interface';
 import type { GetOrganizationByExternalIdOptions } from './interfaces/get-organization-by-external-id-options.interface';
@@ -27,10 +26,6 @@ import type {
   AuditLogConfigurationResponse,
 } from './interfaces/audit-log-configuration.interface';
 import type {
-  OrganizationAuthorizedConnectApplicationListData,
-  OrganizationAuthorizedConnectApplicationListDataResponse,
-} from './interfaces/organization-authorized-connect-application-list-data.interface';
-import type {
   ItContactList,
   ItContactListResponse,
 } from './interfaces/it-contact-list.interface';
@@ -42,11 +37,15 @@ import type { OrganizationInputResponse } from './interfaces/organization-input.
 import type { UpdateOrganizationResponse } from './interfaces/update-organization.interface';
 import type { CreateItContactResponse } from './interfaces/create-it-contact.interface';
 import type { InviteItContactResponse } from './interfaces/invite-it-contact.interface';
+import type {
+  OrganizationAuthorizedConnectApplicationListData,
+  OrganizationAuthorizedConnectApplicationListDataResponse,
+} from './interfaces/organization-authorized-connect-application-list-data.interface';
 import { deserializeOrganization } from './serializers/organization.serializer';
 import { deserializeAuditLogConfiguration } from './serializers/audit-log-configuration.serializer';
-import { deserializeOrganizationAuthorizedConnectApplicationListData } from './serializers/organization-authorized-connect-application-list-data.serializer';
 import { deserializeItContactList } from './serializers/it-contact-list.serializer';
 import { deserializeItContact } from './serializers/it-contact.serializer';
+import { deserializeOrganizationAuthorizedConnectApplicationListData } from './serializers/organization-authorized-connect-application-list-data.serializer';
 import { serializeOrganizationInput } from './serializers/organization-input.serializer';
 import { serializeUpdateOrganization } from './serializers/update-organization.serializer';
 import { serializeCreateItContact } from './serializers/create-it-contact.serializer';
@@ -90,7 +89,18 @@ export class Organizations {
    * Create an Organization
    *
    * Creates a new organization in the current environment.
-   * @param options - The request options.
+   * @param options - Object containing name.
+   * @param options.name - The name of the organization.
+   * @example "Foo Corp"
+   * @param options.allowProfilesOutsideOrganization - Whether the organization allows profiles from outside the organization to sign in.
+   * @example false
+   * @param options.domains - (deprecated) The domains associated with the organization. Deprecated in favor of `domain_data`.
+   * @example ["example.com"]
+   * @param options.domainData - The domains associated with the organization, including verification state.
+   * @param options.metadata - Object containing [metadata](https://workos.com/docs/authkit/metadata) key/value pairs associated with the Organization.
+   * @example {"tier":"diamond"}
+   * @param options.externalId - An external identifier for the Organization.
+   * @example "ext_12345"
    * @returns {Promise<Organization>}
    * @throws {BadRequestException} 400
    * @throws {ConflictException} 409
@@ -98,18 +108,12 @@ export class Organizations {
    */
   async createOrganization(
     options: CreateOrganizationOptions,
-    requestOptions: PostOptions = {},
   ): Promise<Organization> {
     const payload = options;
     const { data } = await this.workos.post<
       OrganizationResponse,
       OrganizationInputResponse
-    >('/organizations', serializeOrganizationInput(payload), {
-      ...requestOptions,
-      idempotencyKey:
-        requestOptions.idempotencyKey ??
-        `workos-node-${globalThis.crypto.randomUUID()}`,
-    });
+    >('/organizations', serializeOrganizationInput(payload));
     return deserializeOrganization(data);
   }
 
@@ -234,7 +238,7 @@ export class Organizations {
    * @param options - Pagination and filter options.
    * @param options.organizationId - The ID of the organization.
    * @example "org_01EHZNVPK3SFK441A1RGBFSHRT"
-   * @returns {Promise<AutoPaginatable<OrganizationAuthorizedConnectApplicationListData>>}
+   * @returns {Promise<AutoPaginatable<OrganizationAuthorizedConnectApplicationListData, Omit<ListAuthorizedApplicationsOptions, "organizationId">>>}
    * @throws {NotFoundException} 404
    * @throws {UnprocessableEntityException} 422
    */

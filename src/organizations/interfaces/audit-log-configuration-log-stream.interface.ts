@@ -12,7 +12,7 @@ export interface AuditLogConfigurationLogStream {
   /** The current state of the Audit Log Stream. */
   state: AuditLogConfigurationLogStreamState;
   /** ISO-8601 timestamp of when the last event was successfully synced, or null if no events have been synced. */
-  lastSyncedAt: string | null;
+  lastSyncedAt: Date | null;
   /** An ISO 8601 timestamp. */
   createdAt: Date;
 }

@@ -1,19 +1,10 @@
-import { DomainData } from './domain-data.interface';
+import type {
+  UpdateOrganization,
+  UpdateOrganizationResponse,
+} from './update-organization.interface';
 
-export interface UpdateOrganizationOptions {
+export interface UpdateOrganizationOptions extends UpdateOrganization {
   organization: string;
-  allowProfilesOutsideOrganization?: boolean;
-  name?: string;
-  domainData?: DomainData[];
-  stripeCustomerId?: string | null;
-  externalId?: string | null;
-  metadata?: Record<string, string>;
 }
 
-export interface SerializedUpdateOrganizationOptions {
-  name?: string;
-  domain_data?: DomainData[];
-  stripe_customer_id?: string | null;
-  external_id?: string | null;
-  metadata?: Record<string, string>;
-}
+export type SerializedUpdateOrganizationOptions = UpdateOrganizationResponse;

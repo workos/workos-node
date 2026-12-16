@@ -11,6 +11,7 @@ export const deserializeAuditLogConfigurationLogStream = (
   id: response.id,
   type: response.type,
   state: response.state,
-  lastSyncedAt: response.last_synced_at ?? null,
+  lastSyncedAt:
+    response.last_synced_at != null ? new Date(response.last_synced_at) : null,
   createdAt: new Date(response.created_at),
 });

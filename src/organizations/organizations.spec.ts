@@ -7,7 +7,6 @@ import {
   fetchMethod,
   fetchSearchParams,
   fetchBody,
-  fetchHeaders,
 } from '../common/utils/test-utils';
 import { WorkOS } from '../workos';
 
@@ -78,29 +77,6 @@ describe('Organizations', () => {
       expect(new URL(String(fetchURL())).pathname).toBe('/organizations');
       expect(fetchBody()).toEqual(expect.objectContaining({ name: 'Test' }));
       expectOrganization(result);
-    });
-
-    it('forwards a caller-supplied idempotency key', async () => {
-      fetchOnce(organizationFixture);
-
-      await workos.organizations.createOrganization(
-        { name: 'Test' },
-        { idempotencyKey: 'test-idempotency-key' },
-      );
-
-      expect(
-        (fetchHeaders() as Record<string, string>)['Idempotency-Key'],
-      ).toBe('test-idempotency-key');
-    });
-
-    it('auto-generates an idempotency key when none is supplied', async () => {
-      fetchOnce(organizationFixture);
-
-      await workos.organizations.createOrganization({ name: 'Test' });
-
-      expect(
-        (fetchHeaders() as Record<string, string>)['Idempotency-Key'],
-      ).toEqual(expect.stringMatching(/^workos-node-/));
     });
 
     it('throws when the API responds with an error', async () => {

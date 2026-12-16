@@ -15,6 +15,8 @@ export * from './get-organization-by-external-id-options.interface';
 export * from './get-organization-options.interface';
 export * from './invite-it-contact-intents.interface';
 export * from './invite-it-contact.interface';
+export * from './it-contact-list-list-metadata.interface';
+export * from './it-contact-list.interface';
 export * from './it-contact-options.interface';
 export * from './it-contact.interface';
 export * from './list-authorized-applications-options.interface';
