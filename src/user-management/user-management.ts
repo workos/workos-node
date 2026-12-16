@@ -470,6 +470,7 @@ export class UserManagement {
    * Authenticate
    *
    * Authenticate a user with a specified [authentication method](https://workos.com/docs/reference/authkit/authentication).
+   * @param options - The request body.
    * @returns {Promise<AuthenticateResponse>}
    * @throws {BadRequestException} 400
    * @throws {AuthorizationException} 403

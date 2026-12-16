@@ -35,15 +35,29 @@ import { deserializeVerifyEmailResponse } from './serializers/verify-email-respo
 import { deserializePasswordReset } from './serializers/password-reset.serializer';
 import { deserializeResetPasswordResponse } from './serializers/reset-password-response.serializer';
 import { deserializeEmailChange } from './serializers/email-change.serializer';
+import { deserializeAuthenticateResponse } from './serializers/authenticate-response.serializer';
 import { deserializeDeviceAuthorizationResponse } from './serializers/device-authorization-response.serializer';
 import { deserializeWaitlist } from './serializers/waitlist.serializer';
 import { deserializeWaitlistEntry } from './serializers/waitlist-entry.serializer';
 import { deserializeJwksResponse } from './serializers/jwks-response.serializer';
 import { deserializeJWTTemplateResponse } from './serializers/jwt-template-response.serializer';
 import { deserializeJwksResponseKeys } from './serializers/jwks-response-keys.serializer';
+import { deserializeAuthenticateResponseImpersonator } from './serializers/authenticate-response-impersonator.serializer';
+import { deserializeAuthenticateResponseOAuthToken } from './serializers/authenticate-response-oauth-token.serializer';
 import { deserializeUserApiKeyWithValueOwner } from './serializers/user-api-key-with-value-owner.serializer';
 import { deserializeUserApiKeyOwner } from './serializers/user-api-key-owner.serializer';
 import { deserializeAuthorizedConnectApplicationListData } from './serializers/authorized-connect-application-list-data.serializer';
+import { serializeAuthorizationCodeSessionAuthenticateRequest } from './serializers/authorization-code-session-authenticate-request.serializer';
+import { serializePasswordSessionAuthenticateRequest } from './serializers/password-session-authenticate-request.serializer';
+import { serializeRefreshTokenSessionAuthenticateRequest } from './serializers/refresh-token-session-authenticate-request.serializer';
+import { serializeMagicAuthCodeSessionAuthenticateRequest } from './serializers/magic-auth-code-session-authenticate-request.serializer';
+import { serializeEmailVerificationCodeSessionAuthenticateRequest } from './serializers/email-verification-code-session-authenticate-request.serializer';
+import { serializeMFATotpSessionAuthenticateRequest } from './serializers/mfa-totp-session-authenticate-request.serializer';
+import { serializeEmailCompletionSessionAuthenticateRequest } from './serializers/email-completion-session-authenticate-request.serializer';
+import { serializeOrganizationSelectionSessionAuthenticateRequest } from './serializers/organization-selection-session-authenticate-request.serializer';
+import { serializeRadarEmailChallengeCodeSessionAuthenticateRequest } from './serializers/radar-email-challenge-code-session-authenticate-request.serializer';
+import { serializeRadarSmsChallengeCodeSessionAuthenticateRequest } from './serializers/radar-sms-challenge-code-session-authenticate-request.serializer';
+import { serializeDeviceCodeSessionAuthenticateRequest } from './serializers/device-code-session-authenticate-request.serializer';
 import { serializeSSODeviceAuthorizationRequest } from './serializers/sso-device-authorization-request.serializer';
 import { deserializeInvitation } from './serializers/invitation.serializer';
 import { serializeLogoutUrisCreateRequest } from './serializers/logout-uris-create-request.serializer';
@@ -89,15 +103,29 @@ import type { VerifyEmailResponseWire } from './interfaces/verify-email-response
 import type { PasswordResetResponse } from './interfaces/password-reset.interface';
 import type { ResetPasswordResponseWire } from './interfaces/reset-password-response.interface';
 import type { EmailChangeResponse } from './interfaces/email-change.interface';
+import type { AuthenticateResponseWire } from './interfaces/authenticate-response.interface';
 import type { DeviceAuthorizationResponseWire } from './interfaces/device-authorization-response.interface';
 import type { WaitlistResponse } from './interfaces/waitlist.interface';
 import type { WaitlistEntryResponse } from './interfaces/waitlist-entry.interface';
 import type { JwksResponseWire } from './interfaces/jwks-response.interface';
 import type { JWTTemplateResponseWire } from './interfaces/jwt-template-response.interface';
 import type { JwksResponseKeysResponse } from './interfaces/jwks-response-keys.interface';
+import type { AuthenticateResponseImpersonatorResponse } from './interfaces/authenticate-response-impersonator.interface';
+import type { AuthenticateResponseOAuthTokenResponse } from './interfaces/authenticate-response-oauth-token.interface';
 import type { UserApiKeyWithValueOwnerResponse } from './interfaces/user-api-key-with-value-owner.interface';
 import type { UserApiKeyOwnerResponse } from './interfaces/user-api-key-owner.interface';
 import type { AuthorizedConnectApplicationListDataResponse } from './interfaces/authorized-connect-application-list-data.interface';
+import type { AuthorizationCodeSessionAuthenticateRequestResponse } from './interfaces/authorization-code-session-authenticate-request.interface';
+import type { PasswordSessionAuthenticateRequestResponse } from './interfaces/password-session-authenticate-request.interface';
+import type { RefreshTokenSessionAuthenticateRequestResponse } from './interfaces/refresh-token-session-authenticate-request.interface';
+import type { MagicAuthCodeSessionAuthenticateRequestResponse } from './interfaces/magic-auth-code-session-authenticate-request.interface';
+import type { EmailVerificationCodeSessionAuthenticateRequestResponse } from './interfaces/email-verification-code-session-authenticate-request.interface';
+import type { MFATotpSessionAuthenticateRequestResponse } from './interfaces/mfa-totp-session-authenticate-request.interface';
+import type { EmailCompletionSessionAuthenticateRequestResponse } from './interfaces/email-completion-session-authenticate-request.interface';
+import type { OrganizationSelectionSessionAuthenticateRequestResponse } from './interfaces/organization-selection-session-authenticate-request.interface';
+import type { RadarEmailChallengeCodeSessionAuthenticateRequestResponse } from './interfaces/radar-email-challenge-code-session-authenticate-request.interface';
+import type { RadarSmsChallengeCodeSessionAuthenticateRequestResponse } from './interfaces/radar-sms-challenge-code-session-authenticate-request.interface';
+import type { DeviceCodeSessionAuthenticateRequestResponse } from './interfaces/device-code-session-authenticate-request.interface';
 import type { SSODeviceAuthorizationRequestResponse } from './interfaces/sso-device-authorization-request.interface';
 import type { InvitationResponse } from './interfaces/invitation.interface';
 import type { LogoutUrisCreateRequestResponse } from './interfaces/logout-uris-create-request.interface';
@@ -143,15 +171,29 @@ import verifyEmailResponseFixture from './fixtures/verify-email-response.json';
 import passwordResetFixture from './fixtures/password-reset.json';
 import resetPasswordResponseFixture from './fixtures/reset-password-response.json';
 import emailChangeFixture from './fixtures/email-change.json';
+import authenticateResponseFixture from './fixtures/authenticate-response.json';
 import deviceAuthorizationResponseFixture from './fixtures/device-authorization-response.json';
 import waitlistFixture from './fixtures/waitlist.json';
 import waitlistEntryFixture from './fixtures/waitlist-entry.json';
 import jwksResponseFixture from './fixtures/jwks-response.json';
 import jwtTemplateResponseFixture from './fixtures/jwt-template-response.json';
 import jwksResponseKeysFixture from './fixtures/jwks-response-keys.json';
+import authenticateResponseImpersonatorFixture from './fixtures/authenticate-response-impersonator.json';
+import authenticateResponseOAuthTokenFixture from './fixtures/authenticate-response-oauth-token.json';
 import userApiKeyWithValueOwnerFixture from './fixtures/user-api-key-with-value-owner.json';
 import userApiKeyOwnerFixture from './fixtures/user-api-key-owner.json';
 import authorizedConnectApplicationListDataFixture from './fixtures/authorized-connect-application-list-data.json';
+import authorizationCodeSessionAuthenticateRequestFixture from './fixtures/authorization-code-session-authenticate-request.json';
+import passwordSessionAuthenticateRequestFixture from './fixtures/password-session-authenticate-request.json';
+import refreshTokenSessionAuthenticateRequestFixture from './fixtures/refresh-token-session-authenticate-request.json';
+import magicAuthCodeSessionAuthenticateRequestFixture from './fixtures/magic-auth-code-session-authenticate-request.json';
+import emailVerificationCodeSessionAuthenticateRequestFixture from './fixtures/email-verification-code-session-authenticate-request.json';
+import mfaTotpSessionAuthenticateRequestFixture from './fixtures/mfa-totp-session-authenticate-request.json';
+import emailCompletionSessionAuthenticateRequestFixture from './fixtures/email-completion-session-authenticate-request.json';
+import organizationSelectionSessionAuthenticateRequestFixture from './fixtures/organization-selection-session-authenticate-request.json';
+import radarEmailChallengeCodeSessionAuthenticateRequestFixture from './fixtures/radar-email-challenge-code-session-authenticate-request.json';
+import radarSmsChallengeCodeSessionAuthenticateRequestFixture from './fixtures/radar-sms-challenge-code-session-authenticate-request.json';
+import deviceCodeSessionAuthenticateRequestFixture from './fixtures/device-code-session-authenticate-request.json';
 import ssoDeviceAuthorizationRequestFixture from './fixtures/sso-device-authorization-request.json';
 import invitationFixture from './fixtures/invitation.json';
 import logoutUrisCreateRequestFixture from './fixtures/logout-uris-create-request.json';
@@ -648,6 +690,15 @@ describe('EmailChangeSerializer', () => {
   });
 });
 
+describe('AuthenticateResponseSerializer', () => {
+  it('deserializes correctly', () => {
+    const fixture = authenticateResponseFixture as AuthenticateResponseWire;
+    const deserialized = deserializeAuthenticateResponse(fixture);
+    expect(deserialized.accessToken).toEqual(fixture.access_token);
+    expect(deserialized.refreshToken).toEqual(fixture.refresh_token);
+  });
+});
+
 describe('DeviceAuthorizationResponseSerializer', () => {
   it('deserializes correctly', () => {
     const fixture =
@@ -720,6 +771,28 @@ describe('JwksResponseKeysSerializer', () => {
   });
 });
 
+describe('AuthenticateResponseImpersonatorSerializer', () => {
+  it('deserializes correctly', () => {
+    const fixture =
+      authenticateResponseImpersonatorFixture as AuthenticateResponseImpersonatorResponse;
+    const deserialized = deserializeAuthenticateResponseImpersonator(fixture);
+    expect(deserialized.email).toEqual(fixture.email);
+    expect(deserialized.reason).toEqual(fixture.reason);
+  });
+});
+
+describe('AuthenticateResponseOAuthTokenSerializer', () => {
+  it('deserializes correctly', () => {
+    const fixture =
+      authenticateResponseOAuthTokenFixture as AuthenticateResponseOAuthTokenResponse;
+    const deserialized = deserializeAuthenticateResponseOAuthToken(fixture);
+    expect(deserialized.provider).toEqual(fixture.provider);
+    expect(deserialized.refreshToken).toEqual(fixture.refresh_token);
+    expect(deserialized.accessToken).toEqual(fixture.access_token);
+    expect(deserialized.expiresAt).toEqual(fixture.expires_at);
+  });
+});
+
 describe('UserApiKeyWithValueOwnerSerializer', () => {
   it('deserializes correctly', () => {
     const fixture =
@@ -750,6 +823,244 @@ describe('AuthorizedConnectApplicationListDataSerializer', () => {
     expect(deserialized.object).toEqual(fixture.object);
     expect(deserialized.id).toEqual(fixture.id);
     expect(deserialized.organizationId).toEqual(fixture.organization_id);
+  });
+});
+
+describe('AuthorizationCodeSessionAuthenticateRequestSerializer', () => {
+  it('serializes correctly', () => {
+    const fixture =
+      authorizationCodeSessionAuthenticateRequestFixture as AuthorizationCodeSessionAuthenticateRequestResponse;
+    const model = {
+      clientId: fixture.client_id,
+      clientSecret: fixture.client_secret,
+      grantType: fixture.grant_type,
+      code: fixture.code,
+      codeVerifier: fixture.code_verifier,
+      invitationToken: fixture.invitation_token,
+      ipAddress: fixture.ip_address,
+      deviceId: fixture.device_id,
+      userAgent: fixture.user_agent,
+      signalsId: fixture.signals_id,
+    };
+    const serialized = serializeAuthorizationCodeSessionAuthenticateRequest(
+      model as any,
+    );
+    expect(serialized).toEqual(expect.objectContaining(fixture));
+  });
+});
+
+describe('PasswordSessionAuthenticateRequestSerializer', () => {
+  it('serializes correctly', () => {
+    const fixture =
+      passwordSessionAuthenticateRequestFixture as PasswordSessionAuthenticateRequestResponse;
+    const model = {
+      clientId: fixture.client_id,
+      clientSecret: fixture.client_secret,
+      grantType: fixture.grant_type,
+      email: fixture.email,
+      password: fixture.password,
+      invitationToken: fixture.invitation_token,
+      ipAddress: fixture.ip_address,
+      deviceId: fixture.device_id,
+      userAgent: fixture.user_agent,
+      signalsId: fixture.signals_id,
+      radarAuthAttemptId: fixture.radar_auth_attempt_id,
+    };
+    const serialized = serializePasswordSessionAuthenticateRequest(
+      model as any,
+    );
+    expect(serialized).toEqual(expect.objectContaining(fixture));
+  });
+});
+
+describe('RefreshTokenSessionAuthenticateRequestSerializer', () => {
+  it('serializes correctly', () => {
+    const fixture =
+      refreshTokenSessionAuthenticateRequestFixture as RefreshTokenSessionAuthenticateRequestResponse;
+    const model = {
+      clientId: fixture.client_id,
+      clientSecret: fixture.client_secret,
+      grantType: fixture.grant_type,
+      refreshToken: fixture.refresh_token,
+      organizationId: fixture.organization_id,
+      ipAddress: fixture.ip_address,
+      deviceId: fixture.device_id,
+      userAgent: fixture.user_agent,
+    };
+    const serialized = serializeRefreshTokenSessionAuthenticateRequest(
+      model as any,
+    );
+    expect(serialized).toEqual(expect.objectContaining(fixture));
+  });
+});
+
+describe('MagicAuthCodeSessionAuthenticateRequestSerializer', () => {
+  it('serializes correctly', () => {
+    const fixture =
+      magicAuthCodeSessionAuthenticateRequestFixture as MagicAuthCodeSessionAuthenticateRequestResponse;
+    const model = {
+      clientId: fixture.client_id,
+      clientSecret: fixture.client_secret,
+      grantType: fixture.grant_type,
+      code: fixture.code,
+      email: fixture.email,
+      invitationToken: fixture.invitation_token,
+      ipAddress: fixture.ip_address,
+      deviceId: fixture.device_id,
+      userAgent: fixture.user_agent,
+      radarAuthAttemptId: fixture.radar_auth_attempt_id,
+    };
+    const serialized = serializeMagicAuthCodeSessionAuthenticateRequest(
+      model as any,
+    );
+    expect(serialized).toEqual(expect.objectContaining(fixture));
+  });
+});
+
+describe('EmailVerificationCodeSessionAuthenticateRequestSerializer', () => {
+  it('serializes correctly', () => {
+    const fixture =
+      emailVerificationCodeSessionAuthenticateRequestFixture as EmailVerificationCodeSessionAuthenticateRequestResponse;
+    const model = {
+      clientId: fixture.client_id,
+      clientSecret: fixture.client_secret,
+      grantType: fixture.grant_type,
+      code: fixture.code,
+      pendingAuthenticationToken: fixture.pending_authentication_token,
+      ipAddress: fixture.ip_address,
+      deviceId: fixture.device_id,
+      userAgent: fixture.user_agent,
+    };
+    const serialized = serializeEmailVerificationCodeSessionAuthenticateRequest(
+      model as any,
+    );
+    expect(serialized).toEqual(expect.objectContaining(fixture));
+  });
+});
+
+describe('MFATotpSessionAuthenticateRequestSerializer', () => {
+  it('serializes correctly', () => {
+    const fixture =
+      mfaTotpSessionAuthenticateRequestFixture as MFATotpSessionAuthenticateRequestResponse;
+    const model = {
+      clientId: fixture.client_id,
+      clientSecret: fixture.client_secret,
+      grantType: fixture.grant_type,
+      code: fixture.code,
+      pendingAuthenticationToken: fixture.pending_authentication_token,
+      authenticationChallengeId: fixture.authentication_challenge_id,
+      ipAddress: fixture.ip_address,
+      deviceId: fixture.device_id,
+      userAgent: fixture.user_agent,
+    };
+    const serialized = serializeMFATotpSessionAuthenticateRequest(model as any);
+    expect(serialized).toEqual(expect.objectContaining(fixture));
+  });
+});
+
+describe('EmailCompletionSessionAuthenticateRequestSerializer', () => {
+  it('serializes correctly', () => {
+    const fixture =
+      emailCompletionSessionAuthenticateRequestFixture as EmailCompletionSessionAuthenticateRequestResponse;
+    const model = {
+      clientId: fixture.client_id,
+      clientSecret: fixture.client_secret,
+      grantType: fixture.grant_type,
+      emailCompletionToken: fixture.email_completion_token,
+      email: fixture.email,
+      ipAddress: fixture.ip_address,
+      deviceId: fixture.device_id,
+      userAgent: fixture.user_agent,
+      signalsId: fixture.signals_id,
+    };
+    const serialized = serializeEmailCompletionSessionAuthenticateRequest(
+      model as any,
+    );
+    expect(serialized).toEqual(expect.objectContaining(fixture));
+  });
+});
+
+describe('OrganizationSelectionSessionAuthenticateRequestSerializer', () => {
+  it('serializes correctly', () => {
+    const fixture =
+      organizationSelectionSessionAuthenticateRequestFixture as OrganizationSelectionSessionAuthenticateRequestResponse;
+    const model = {
+      clientId: fixture.client_id,
+      clientSecret: fixture.client_secret,
+      grantType: fixture.grant_type,
+      pendingAuthenticationToken: fixture.pending_authentication_token,
+      organizationId: fixture.organization_id,
+      ipAddress: fixture.ip_address,
+      deviceId: fixture.device_id,
+      userAgent: fixture.user_agent,
+    };
+    const serialized = serializeOrganizationSelectionSessionAuthenticateRequest(
+      model as any,
+    );
+    expect(serialized).toEqual(expect.objectContaining(fixture));
+  });
+});
+
+describe('RadarEmailChallengeCodeSessionAuthenticateRequestSerializer', () => {
+  it('serializes correctly', () => {
+    const fixture =
+      radarEmailChallengeCodeSessionAuthenticateRequestFixture as RadarEmailChallengeCodeSessionAuthenticateRequestResponse;
+    const model = {
+      clientId: fixture.client_id,
+      clientSecret: fixture.client_secret,
+      grantType: fixture.grant_type,
+      code: fixture.code,
+      radarChallengeId: fixture.radar_challenge_id,
+      pendingAuthenticationToken: fixture.pending_authentication_token,
+      ipAddress: fixture.ip_address,
+      deviceId: fixture.device_id,
+      userAgent: fixture.user_agent,
+    };
+    const serialized =
+      serializeRadarEmailChallengeCodeSessionAuthenticateRequest(model as any);
+    expect(serialized).toEqual(expect.objectContaining(fixture));
+  });
+});
+
+describe('RadarSmsChallengeCodeSessionAuthenticateRequestSerializer', () => {
+  it('serializes correctly', () => {
+    const fixture =
+      radarSmsChallengeCodeSessionAuthenticateRequestFixture as RadarSmsChallengeCodeSessionAuthenticateRequestResponse;
+    const model = {
+      clientId: fixture.client_id,
+      clientSecret: fixture.client_secret,
+      grantType: fixture.grant_type,
+      code: fixture.code,
+      verificationId: fixture.verification_id,
+      phoneNumber: fixture.phone_number,
+      pendingAuthenticationToken: fixture.pending_authentication_token,
+      ipAddress: fixture.ip_address,
+      deviceId: fixture.device_id,
+      userAgent: fixture.user_agent,
+    };
+    const serialized = serializeRadarSmsChallengeCodeSessionAuthenticateRequest(
+      model as any,
+    );
+    expect(serialized).toEqual(expect.objectContaining(fixture));
+  });
+});
+
+describe('DeviceCodeSessionAuthenticateRequestSerializer', () => {
+  it('serializes correctly', () => {
+    const fixture =
+      deviceCodeSessionAuthenticateRequestFixture as DeviceCodeSessionAuthenticateRequestResponse;
+    const model = {
+      clientId: fixture.client_id,
+      grantType: fixture.grant_type,
+      deviceCode: fixture.device_code,
+      ipAddress: fixture.ip_address,
+      deviceId: fixture.device_id,
+      userAgent: fixture.user_agent,
+    };
+    const serialized = serializeDeviceCodeSessionAuthenticateRequest(
+      model as any,
+    );
+    expect(serialized).toEqual(expect.objectContaining(fixture));
   });
 });
 
