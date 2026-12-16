@@ -2240,8 +2240,7 @@ export class UserManagement {
   // @oagen-ignore-end
 
   // @oagen-ignore-start
-  private _jwks:
-    ReturnType<typeof import('jose').createRemoteJWKSet> | undefined;
+  private _jwks: import('jose').RemoteJWKSet | undefined;
   public clientId: string | undefined;
   public issuer: string | string[] | undefined;
 
@@ -2279,9 +2278,7 @@ export class UserManagement {
   // @oagen-ignore-end
 
   // @oagen-ignore-start
-  async getJWKS(): Promise<
-    ReturnType<typeof import('jose').createRemoteJWKSet> | undefined
-  > {
+  async getJWKS(): Promise<import('jose').RemoteJWKSet | undefined> {
     const { createRemoteJWKSet } = await getJose();
     if (!this.clientId) {
       return;
