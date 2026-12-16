@@ -4,19 +4,11 @@ import type {
   SSOIntentOptions,
   SSOIntentOptionsResponse,
 } from './sso-intent-options.interface';
-import type {
-  DomainVerificationIntentOptions,
-  DomainVerificationIntentOptionsResponse,
-} from './domain-verification-intent-options.interface';
 
 export interface IntentOptions {
-  /** SSO-specific options for the Admin Portal. */
-  sso?: SSOIntentOptions;
-  /** Domain verification-specific options for the Admin Portal. */
-  domainVerification?: DomainVerificationIntentOptions;
+  sso: SSOIntentOptions;
 }
 
 export interface IntentOptionsResponse {
-  sso?: SSOIntentOptionsResponse;
-  domain_verification?: DomainVerificationIntentOptionsResponse;
+  sso: SSOIntentOptionsResponse;
 }

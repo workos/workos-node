@@ -32,8 +32,47 @@ describe('AdminPortal', () => {
         expect.objectContaining({ organization: 'test_organization' }),
       );
       expect(result.link).toBe(
-        'https://setup.workos.com?token=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...',
+        'https://setup.workos.com/init?apiToken=01EHZNVPK3SFK441A1RGBFSHRT',
       );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.adminPortal.generateLink({ organization: 'test_organization' }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('revokeLink', () => {
+    it('sends the request', async () => {
+      fetchOnce({});
+
+      await workos.adminPortal.revokeLink({
+        organization: 'test_organization',
+        externalUserId: 'external_user_id_01234',
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe('/portal/revoke_link');
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          organization: 'test_organization',
+          external_user_id: 'external_user_id_01234',
+        }),
+      );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.adminPortal.revokeLink({
+          organization: 'test_organization',
+          externalUserId: 'external_user_id_01234',
+        }),
+      ).rejects.toThrow();
     });
   });
 });

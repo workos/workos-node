@@ -1,9 +1,6 @@
 {
   "sso": {
-    "bookmark_slug": "chatgpt",
-    "provider_type": "GoogleSAML"
-  },
-  "domain_verification": {
-    "domain_name": "example.com"
+    "bookmark_slug": "test_bookmark_slug",
+    "provider_type": "provider_type_01234"
   }
 }

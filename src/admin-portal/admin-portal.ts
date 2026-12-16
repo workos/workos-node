@@ -2,14 +2,18 @@
 
 import type { WorkOS } from '../workos';
 import type { GenerateLink } from './interfaces/generate-link.interface';
+import type { RevokeLink } from './interfaces/revoke-link.interface';
 import type {
   PortalLinkResponse,
   PortalLinkResponseWire,
 } from './interfaces/portal-link-response.interface';
 import type { GenerateLinkResponse } from './interfaces/generate-link.interface';
+import type { RevokeLinkResponse } from './interfaces/revoke-link.interface';
 import { deserializePortalLinkResponse } from './serializers/portal-link-response.serializer';
 import { serializeGenerateLink } from './serializers/generate-link.serializer';
+import { serializeRevokeLink } from './serializers/revoke-link.serializer';
 
+/** Endpoints for the Admin Portal API. */
 export class AdminPortal {
   constructor(private readonly workos: WorkOS) {}
 
@@ -18,12 +22,14 @@ export class AdminPortal {
    *
    * Generate a Portal Link scoped to an Organization.
    * @param options - Object containing organization.
-   * @param options.returnUrl - The URL to go to when an admin clicks on your logo in the Admin Portal. If not specified, the return URL configured on the [Redirects](https://dashboard.workos.com/redirects) page will be used.
+   * @param options.returnUrl - The URL to go to when an admin clicks on your logo in the Admin Portal. If not specified, the return URL configured on the [Admin Portal](https://dashboard.workos.com/admin-portal) page will be used.
    * @example "https://example.com/admin-portal/return"
-   * @param options.successUrl - The URL to redirect the admin to when they finish setup. If not specified, the success URL configured on the [Redirects](https://dashboard.workos.com/redirects) page will be used.
+   * @param options.successUrl - The URL to redirect the admin to when they finish setup. If not specified, the success URL configured on the [Admin Portal](https://dashboard.workos.com/admin-portal) page will be used.
    * @example "https://example.com/admin-portal/success"
    * @param options.organization - An [Organization](https://workos.com/docs/reference/organization) identifier.
    * @example "org_01EHZNVPK3SFK441A1RGBFSHRT"
+   * @param options.externalUserId - The ID of the user in your application the link is generated for. The link and any Admin Portal sessions started from it can later be revoked by this ID, for example when that user is deprovisioned from your application.
+   * @example "user_12345"
    * @param options.intent -
    *       The intent of the Admin Portal.
    *         - `sso` - Launch Admin Portal for creating SSO connections
@@ -34,7 +40,6 @@ export class AdminPortal {
    *         - `certificate_renewal` - Launch Admin Portal for renewing SAML Certificates
    *         - `bring_your_own_key` - Launch Admin Portal for configuring Bring Your Own Key
    * @example "sso"
-   * @param options.intentOptions - Options to configure the Admin Portal based on the intent.
    * @param options.itContactEmails - The email addresses of the IT contacts to grant access to the Admin Portal for the given organization. Accepts up to 20 emails.
    * @example ["it-contact@example.com"]
    * @returns {Promise<PortalLinkResponse>}
@@ -50,5 +55,26 @@ export class AdminPortal {
       GenerateLinkResponse
     >('/portal/generate_link', serializeGenerateLink(payload));
     return deserializePortalLinkResponse(data);
+  }
+
+  /**
+   * Revoke a Portal Link
+   *
+   * Revokes every Portal Link generated for the given organization with the given `external_user_id`, and immediately ends any Admin Portal sessions that were started from those links. Use this when an admin is deprovisioned from your application: unopened links stop working, and their already-open portal sessions are ended. Only links that were generated with an `external_user_id` can be revoked, so pass one to `generate_link` for every admin you may later need to deprovision.
+   * @param options - Object containing organization, externalUserId.
+   * @param options.organization - An [Organization](https://workos.com/docs/reference/organization) identifier.
+   * @example "org_01EHZNVPK3SFK441A1RGBFSHRT"
+   * @param options.externalUserId - The `external_user_id` the Portal Links were generated with for this organization. Every matching link is revoked, along with any Admin Portal sessions started from those links.
+   * @example "user_12345"
+   * @returns {Promise<void>}
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async revokeLink(options: RevokeLink): Promise<void> {
+    const payload = options;
+    await this.workos.post<void, RevokeLinkResponse>(
+      '/portal/revoke_link',
+      serializeRevokeLink(payload),
+    );
   }
 }

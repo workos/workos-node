@@ -5,14 +5,9 @@ import type {
   IntentOptionsResponse,
 } from '../interfaces/intent-options.interface';
 import { serializeSSOIntentOptions } from './sso-intent-options.serializer';
-import { serializeDomainVerificationIntentOptions } from './domain-verification-intent-options.serializer';
 
 export const serializeIntentOptions = (
   model: IntentOptions,
 ): IntentOptionsResponse => ({
-  sso: model.sso != null ? serializeSSOIntentOptions(model.sso) : undefined,
-  domain_verification:
-    model.domainVerification != null
-      ? serializeDomainVerificationIntentOptions(model.domainVerification)
-      : undefined,
+  sso: serializeSSOIntentOptions(model.sso),
 });

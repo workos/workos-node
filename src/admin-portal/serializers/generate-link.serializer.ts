@@ -12,10 +12,11 @@ export const serializeGenerateLink = (
   return_url: model.returnUrl,
   success_url: model.successUrl,
   organization: model.organization,
+  external_user_id: model.externalUserId,
   intent: model.intent,
+  it_contact_emails: model.itContactEmails,
   intent_options:
     model.intentOptions != null
       ? serializeIntentOptions(model.intentOptions)
       : undefined,
-  it_contact_emails: model.itContactEmails,
 });
