@@ -9,5 +9,5 @@ export const serializeUpdateGroup = (
   model: UpdateGroup,
 ): UpdateGroupResponse => ({
   name: model.name,
-  description: model.description ?? null,
+  description: model.description,
 });

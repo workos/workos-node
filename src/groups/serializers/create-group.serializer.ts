@@ -9,5 +9,5 @@ export const serializeCreateGroup = (
   model: CreateGroup,
 ): CreateGroupResponse => ({
   name: model.name,
-  description: model.description ?? null,
+  description: model.description,
 });

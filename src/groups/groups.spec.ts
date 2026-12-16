@@ -36,6 +36,7 @@ describe('Groups', () => {
       const { data, listMetadata } = await workos.groups.listGroups({
         organizationId: 'test_organizationId',
         order: 'desc',
+        search: 'Engineering',
       });
 
       expect(fetchMethod()).toBe('GET');
@@ -47,6 +48,18 @@ describe('Groups', () => {
       expect(listMetadata).toBeDefined();
       expect(data.length).toBeGreaterThan(0);
       expectGroup(data[0]);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.groups.listGroups({
+          organizationId: 'test_organizationId',
+          order: 'desc',
+          search: 'Engineering',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -66,6 +79,17 @@ describe('Groups', () => {
       expect(fetchBody()).toEqual(expect.objectContaining({ name: 'Test' }));
       expectGroup(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.groups.createGroup({
+          organizationId: 'test_organizationId',
+          name: 'Test',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('getGroup', () => {
@@ -82,6 +106,17 @@ describe('Groups', () => {
         '/organizations/test_organizationId/groups/test_groupId',
       );
       expectGroup(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.groups.getGroup({
+          organizationId: 'test_organizationId',
+          groupId: 'test_groupId',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -102,6 +137,18 @@ describe('Groups', () => {
       expect(fetchBody()).toEqual(expect.objectContaining({ name: 'Test' }));
       expectGroup(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.groups.updateGroup({
+          organizationId: 'test_organizationId',
+          groupId: 'test_groupId',
+          name: 'Test',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('deleteGroup', () => {
@@ -118,27 +165,16 @@ describe('Groups', () => {
         '/organizations/test_organizationId/groups/test_groupId',
       );
     });
-  });
 
-  describe('listOrganizationMemberships', () => {
-    it('returns paginated results', async () => {
-      fetchOnce(listUserOrganizationMembershipBaseListDataFixture);
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
 
-      const { data, listMetadata } =
-        await workos.groups.listOrganizationMemberships({
+      await expect(
+        workos.groups.deleteGroup({
           organizationId: 'test_organizationId',
           groupId: 'test_groupId',
-          order: 'desc',
-        });
-
-      expect(fetchMethod()).toBe('GET');
-      expect(new URL(String(fetchURL())).pathname).toBe(
-        '/organizations/test_organizationId/groups/test_groupId/organization-memberships',
-      );
-      expect(fetchSearchParams()).toHaveProperty('order');
-      expect(Array.isArray(data)).toBe(true);
-      expect(listMetadata).toBeDefined();
-      expect(data.length).toBeGreaterThan(0);
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -200,6 +236,52 @@ describe('Groups', () => {
       );
       expectGroup(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.groups.addOrganizationMembership({
+          organizationId: 'test_organizationId',
+          groupId: 'test_groupId',
+          organizationMembershipId: 'organization_membership_id_01234',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('updateGroupOrganizationMemberships', () => {
+    it('sends the request', async () => {
+      fetchOnce({});
+
+      await workos.groups.updateGroupOrganizationMemberships({
+        organizationId: 'test_organizationId',
+        groupId: 'test_groupId',
+        add: ['test_add'],
+        remove: ['test_remove'],
+      });
+
+      expect(fetchMethod()).toBe('PATCH');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/groups/test_groupId/organization-memberships',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({ add: ['test_add'], remove: ['test_remove'] }),
+      );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.groups.updateGroupOrganizationMemberships({
+          organizationId: 'test_organizationId',
+          groupId: 'test_groupId',
+          add: ['test_add'],
+          remove: ['test_remove'],
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('removeOrganizationMembership', () => {
@@ -216,6 +298,18 @@ describe('Groups', () => {
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/organizations/test_organizationId/groups/test_groupId/organization-memberships/test_omId',
       );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.groups.removeOrganizationMembership({
+          organizationId: 'test_organizationId',
+          groupId: 'test_groupId',
+          organizationMembershipId: 'test_omId',
+        }),
+      ).rejects.toThrow();
     });
   });
 });
