@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 export interface UpdateOrganizationMembershipOptions {
   roleSlug?: string;
   roleSlugs?: string[];

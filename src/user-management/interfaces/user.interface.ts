@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 /** The user object. */
 export interface User {
   /** Distinguishes the user object. */

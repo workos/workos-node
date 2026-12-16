@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 import { PaginationOptions } from '../../common/interfaces/pagination-options.interface';
 
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type

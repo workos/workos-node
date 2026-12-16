@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 export interface Invitation {
   /** Distinguishes the invitation object. */
   object: 'invitation';

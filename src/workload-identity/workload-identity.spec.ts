@@ -12,7 +12,7 @@ import {
   ApiKeyRequiredException,
   UnauthorizedException,
 } from '../common/exceptions';
-import userFixture from '../user-management/fixtures/user.json';
+import userFixture from '../user-management/fixtures/session-user.json';
 import {
   IdentityTokenContext,
   tokenEnv,

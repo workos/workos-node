@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 import { User, UserResponse } from '../interfaces';
 
 export const deserializeUser = (user: UserResponse): User => ({

@@ -6,7 +6,7 @@ import {
   deserializeSessionCookieData,
   SealedSessionCookieData,
 } from './serializers/session-cookie-data.serializer';
-import userFixture from './fixtures/user.json';
+import userFixture from './fixtures/session-user.json';
 import fetch from 'jest-fetch-mock';
 import { fetchOnce } from '../common/utils/test-utils';
 import {
