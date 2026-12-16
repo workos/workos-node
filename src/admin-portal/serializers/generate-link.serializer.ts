@@ -4,7 +4,6 @@ import type {
   GenerateLink,
   GenerateLinkResponse,
 } from '../interfaces/generate-link.interface';
-import { serializeIntentOptions } from './intent-options.serializer';
 
 export const serializeGenerateLink = (
   model: GenerateLink,
@@ -15,8 +14,4 @@ export const serializeGenerateLink = (
   external_user_id: model.externalUserId,
   intent: model.intent,
   it_contact_emails: model.itContactEmails,
-  intent_options:
-    model.intentOptions != null
-      ? serializeIntentOptions(model.intentOptions)
-      : undefined,
 });
