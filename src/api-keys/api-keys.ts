@@ -5,7 +5,6 @@ import { encodePathParameter } from '../common/utils/encode-path-parameter';
 import type { PaginationOptions } from '../common/interfaces/pagination-options.interface';
 import { AutoPaginatable } from '../common/utils/pagination';
 import { fetchAndDeserialize } from '../common/utils/fetch-and-deserialize';
-import type { PostOptions } from '../common/interfaces/post-options.interface';
 import type { ListOrganizationApiKeysOptions } from './interfaces/list-organization-api-keys-options.interface';
 import type { CreateOrganizationApiKeyOptions } from './interfaces/create-organization-api-key-options.interface';
 import type { CreateValidationOptions } from './interfaces/create-validation-options.interface';
@@ -85,7 +84,6 @@ export class ApiKeys {
    */
   async createOrganizationApiKey(
     options: CreateOrganizationApiKeyOptions,
-    requestOptions: PostOptions = {},
   ): Promise<OrganizationApiKeyWithValue> {
     const { organizationId, ...payload } = options;
     const { data } = await this.workos.post<
@@ -94,12 +92,6 @@ export class ApiKeys {
     >(
       `/organizations/${encodePathParameter(organizationId)}/api_keys`,
       serializeCreateOrganizationApiKey(payload),
-      {
-        ...requestOptions,
-        idempotencyKey:
-          requestOptions.idempotencyKey ??
-          `workos-node-${globalThis.crypto.randomUUID()}`,
-      },
     );
     return deserializeOrganizationApiKeyWithValue(data);
   }
@@ -108,7 +100,9 @@ export class ApiKeys {
    * Validate API key
    *
    * Validate an API key value and return the API key object if valid.
-   * @param options - The request options.
+   * @param options - Object containing value.
+   * @param options.value - The value for an API key.
+   * @example "sk_example_1234567890abcdef"
    * @returns {Promise<ApiKeyValidationResponse>}
    * @throws {UnauthorizedException} 401
    * @throws {UnprocessableEntityException} 422
@@ -143,9 +137,11 @@ export class ApiKeys {
    * Expire an API key
    *
    * Expire an API key immediately, schedule a future expiration, or clear a scheduled future expiration.
-   * @param options - The request options.
+   * @param options - The request body.
    * @param options.id - The unique ID of the API key.
    * @example "api_key_01EHZNVPK3SFK441A1RGBFSHRT"
+   * @param options.expiresAt - When the API key should expire. If omitted or in the past, the key expires immediately. Use null to clear a scheduled future expiration.
+   * @example "2030-01-01T00:00:00.000Z"
    * @returns {Promise<ApiKey>}
    * @throws {NotFoundException} 404
    * @throws {ConflictException} 409

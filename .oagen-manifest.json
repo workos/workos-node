@@ -14,6 +14,7 @@
     "src/api-keys/fixtures/organization-api-key-with-value-owner.json",
     "src/api-keys/fixtures/organization-api-key-with-value.json",
     "src/api-keys/fixtures/organization-api-key.json",
+    "src/api-keys/fixtures/user-api-key-owner.json",
     "src/api-keys/fixtures/validate-api-key.json",
     "src/api-keys/interfaces/api-key-owner.interface.ts",
     "src/api-keys/interfaces/api-key-validation-response.interface.ts",
