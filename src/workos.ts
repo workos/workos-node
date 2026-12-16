@@ -22,6 +22,7 @@ import {
 } from './common/interfaces';
 import { Agents } from './agents/agents';
 import { ApiKeys } from './api-keys/api-keys';
+import { ClientApi } from './client-api/client-api';
 import { Connect } from './connect/connect';
 import { DirectorySync } from './directory-sync/directory-sync';
 import { Events } from './events/events';
@@ -84,6 +85,7 @@ export class WorkOS {
   readonly auditLogs = new AuditLogs(this);
   readonly authorization = new Authorization(this);
   readonly directorySync = new DirectorySync(this);
+  readonly clientApi = new ClientApi(this);
   readonly connect = new Connect(this);
   readonly events = new Events(this);
   readonly featureFlags = new FeatureFlags(this);

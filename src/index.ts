@@ -15,6 +15,7 @@ export * from './agents/interfaces';
 export * from './api-keys/interfaces';
 export * from './audit-logs/interfaces';
 export * from './authorization/interfaces';
+export * from './client-api/interfaces';
 export * from './connect/interfaces';
 export * from './common/exceptions';
 export * from './common/interfaces';
