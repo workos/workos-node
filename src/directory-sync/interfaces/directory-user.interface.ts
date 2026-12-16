@@ -13,18 +13,20 @@ export interface DirectoryUser<
   object: 'directory_user';
   id: string;
   directoryId: string;
-  organizationId: string | null;
+  organizationId: string;
   rawAttributes: TRawAttributes;
   customAttributes: TCustomAttributes;
   idpId: string;
   firstName: string | null;
   email: string | null;
   lastName: string | null;
-  state: 'active' | 'inactive';
+  /** The full name of the user, as provided by the identity provider. */
+  name: string | null;
+  state: 'active' | 'suspended' | 'inactive';
   role?: RoleResponse;
   roles?: RoleResponse[];
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface DirectoryUserResponse<
@@ -34,14 +36,15 @@ export interface DirectoryUserResponse<
   object: 'directory_user';
   id: string;
   directory_id: string;
-  organization_id: string | null;
+  organization_id: string;
   raw_attributes: TRawAttributes;
   custom_attributes: TCustomAttributes;
   idp_id: string;
   first_name: string | null;
   email: string | null;
   last_name: string | null;
-  state: 'active' | 'inactive';
+  name: string | null;
+  state: 'active' | 'suspended' | 'inactive';
   role?: RoleResponse;
   roles?: RoleResponse[];
   created_at: string;

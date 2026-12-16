@@ -1,4 +1,10 @@
 import { sealData, unsealData } from '../common/crypto/seal';
+import {
+  deserializeSessionCookieData,
+  SealedSessionCookieData,
+} from './serializers/session-cookie-data.serializer';
+import { List, ListResponse, PaginationOptions } from '../common/interfaces';
+import { deserializeList } from '../common/serializers';
 import { fetchAndDeserialize } from '../common/utils/fetch-and-deserialize';
 import { AutoPaginatable } from '../common/utils/pagination';
 import { getEnv } from '../common/utils/env';
@@ -14,12 +20,22 @@ import {
   AuthenticateWithTotpOptions,
   AuthenticationResponse,
   AuthenticationResponseResponse,
+  AuthorizedConnectApplication,
+  AuthorizedConnectApplicationResponse,
   CreateMagicAuthOptions,
+  CreateMagicAuthResponse,
+  CreateMagicAuthResponseResponse,
   CreatePasswordResetOptions,
+  CreateUserApiKeyOptions,
+  CreateUserApiKeyRequestOptions,
   CreateUserOptions,
+  CreateUserResponse,
+  CreateUserResponseResponse,
   EmailVerification,
   EmailVerificationResponse,
   ListSessionsOptions,
+  ListUserApiKeysOptions,
+  SerializedListUserApiKeysOptions,
   ListUsersOptions,
   LogoutURLOptions,
   MagicAuth,
@@ -46,8 +62,20 @@ import {
   SessionResponse,
   UpdateUserOptions,
   User,
+  UserApiKey,
+  UserApiKeyWithValue,
   UserResponse,
   VerifyEmailOptions,
+  SerializedUserApiKey,
+  SerializedUserApiKeyWithValue,
+  CreateWaitlistEntryOptions,
+  ListWaitlistEntriesOptions,
+  SerializedCreateWaitlistEntryOptions,
+  SerializedListWaitlistEntriesOptions,
+  Waitlist,
+  WaitlistEntry,
+  WaitlistEntryResponse,
+  WaitlistResponse,
 } from './interfaces';
 import {
   AuthenticateWithEmailVerificationOptions,
@@ -57,6 +85,20 @@ import {
   AuthenticateWithOrganizationSelectionOptions,
   SerializedAuthenticateWithOrganizationSelectionOptions,
 } from './interfaces/authenticate-with-organization-selection.interface';
+import {
+  AuthenticateWithRadarEmailChallengeOptions,
+  SerializedAuthenticateWithRadarEmailChallengeOptions,
+} from './interfaces/authenticate-with-radar-email-challenge-options.interface';
+import {
+  AuthenticateWithRadarSmsChallengeOptions,
+  SerializedAuthenticateWithRadarSmsChallengeOptions,
+} from './interfaces/authenticate-with-radar-sms-challenge-options.interface';
+import {
+  SendRadarSmsChallengeOptions,
+  SendRadarSmsChallengeResponse,
+  SendRadarSmsChallengeResponseResponse,
+  SerializedSendRadarSmsChallengeOptions,
+} from './interfaces/send-radar-sms-challenge-options.interface';
 import {
   UserManagementAccessToken,
   AuthenticateWithSessionCookieFailedResponse,
@@ -112,6 +154,7 @@ import {
 } from './interfaces/update-organization-membership-options.interface';
 import {
   deserializeAuthenticationResponse,
+  deserializeAuthorizedConnectApplication,
   deserializeEmailVerification,
   deserializeMagicAuth,
   deserializePasswordReset,
@@ -126,13 +169,20 @@ import {
   serializeAuthenticateWithTotpOptions,
   serializeCreateMagicAuthOptions,
   serializeCreatePasswordResetOptions,
+  serializeCreateUserApiKeyOptions,
   serializeCreateUserOptions,
   serializeListSessionsOptions,
+  serializeListUserApiKeysOptions,
   serializeResetPasswordOptions,
   serializeUpdateUserOptions,
+  deserializeUserApiKey,
+  deserializeUserApiKeyWithValue,
 } from './serializers';
 import { serializeAuthenticateWithEmailVerificationOptions } from './serializers/authenticate-with-email-verification.serializer';
 import { serializeAuthenticateWithOrganizationSelectionOptions } from './serializers/authenticate-with-organization-selection-options.serializer';
+import { serializeAuthenticateWithRadarEmailChallengeOptions } from './serializers/authenticate-with-radar-email-challenge-options.serializer';
+import { serializeAuthenticateWithRadarSmsChallengeOptions } from './serializers/authenticate-with-radar-sms-challenge-options.serializer';
+import { serializeSendRadarSmsChallengeOptions } from './serializers/send-radar-sms-challenge-options.serializer';
 import { serializeCreateOrganizationMembershipOptions } from './serializers/create-organization-membership-options.serializer';
 import { deserializeIdentities } from './serializers/identity.serializer';
 import { deserializeInvitation } from './serializers/invitation.serializer';
@@ -143,22 +193,27 @@ import { serializeResendInvitationOptions } from './serializers/resend-invitatio
 import { deserializeOrganizationMembership } from './serializers/organization-membership.serializer';
 import { serializeSendInvitationOptions } from './serializers/send-invitation-options.serializer';
 import { serializeUpdateOrganizationMembershipOptions } from './serializers/update-organization-membership-options.serializer';
+import { deserializeWaitlist } from './serializers/waitlist.serializer';
+import { deserializeWaitlistEntry } from './serializers/waitlist-entry.serializer';
+import { serializeCreateWaitlistEntryOptions } from './serializers/create-waitlist-entry-options.serializer';
+import { serializeListWaitlistEntriesOptions } from './serializers/list-waitlist-entries-options.serializer';
 import { CookieSession } from './session';
-import { getJose } from '../utils/jose';
+import { getJose, isJwtValidationError } from '../utils/jose';
+import { AccessTokenClaims } from './interfaces/access-token-claims.interface';
 import { Group, GroupResponse } from '../groups/interfaces';
 import { deserializeGroup } from '../groups/serializers';
+import { encodePathParameter } from '../common/utils/encode-path-parameter';
 
 export class UserManagement {
   // @oagen-ignore-start
   private _jwks:
-    | ReturnType<typeof import('jose').createRemoteJWKSet>
-    | undefined;
+    ReturnType<typeof import('jose').createRemoteJWKSet> | undefined;
   public clientId: string | undefined;
+  public issuer: string | string[] | undefined;
 
   constructor(private readonly workos: WorkOS) {
-    const { clientId } = workos.options;
-
-    this.clientId = clientId;
+    this.clientId = workos.clientId;
+    this.issuer = workos.options.issuer;
   }
 
   /**
@@ -173,6 +228,19 @@ export class UserManagement {
       );
     }
     return resolved;
+  }
+
+  /**
+   * Called first by every method that sends the API key as the client secret.
+   * A client built with credentials has no API key to send, so the method
+   * throws before any request is made.
+   * @throws ApiKeyRequiredException when the client was built with credentials
+   */
+  private requireApiKeyAsClientSecret(methodName: string): void {
+    this.workos.requireApiKeyAsClientSecret(
+      methodName,
+      '/user_management/authenticate',
+    );
   }
   // @oagen-ignore-end
 
@@ -221,7 +289,7 @@ export class UserManagement {
    */
   async getUser(userId: string): Promise<User> {
     const { data } = await this.workos.get<UserResponse>(
-      `/user_management/users/${userId}`,
+      `/user_management/users/${encodePathParameter(userId)}`,
     );
 
     return deserializeUser(data);
@@ -241,7 +309,7 @@ export class UserManagement {
    */
   async getUserByExternalId(externalId: string): Promise<User> {
     const { data } = await this.workos.get<UserResponse>(
-      `/user_management/users/external_id/${externalId}`,
+      `/user_management/users/external_id/${encodePathParameter(externalId)}`,
     );
 
     return deserializeUser(data);
@@ -281,24 +349,32 @@ export class UserManagement {
    *
    * Create a new user in the current environment.
    * @param payload - Object containing email.
-   * @returns {Promise<User>}
+   * @returns {Promise<CreateUserResponse>}
    * @throws {BadRequestException} 400
    * @throws {NotFoundException} 404
    * @throws {UnprocessableEntityException} 422
    */
-  async createUser(payload: CreateUserOptions): Promise<User> {
+  async createUser(payload: CreateUserOptions): Promise<CreateUserResponse> {
     const { data } = await this.workos.post<
-      UserResponse,
+      CreateUserResponseResponse,
       SerializedCreateUserOptions
     >('/user_management/users', serializeCreateUserOptions(payload));
 
-    return deserializeUser(data);
+    const { radar_auth_attempt_id, ...userResponse } = data;
+    return {
+      ...deserializeUser(userResponse),
+      ...(radar_auth_attempt_id
+        ? { radarAuthAttemptId: radar_auth_attempt_id }
+        : undefined),
+    };
   }
 
   /** Authenticate with magic auth. */
   async authenticateWithMagicAuth(
     payload: AuthenticateWithMagicAuthOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithMagicAuth');
+
     const { session, clientId, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
 
@@ -324,6 +400,8 @@ export class UserManagement {
   async authenticateWithPassword(
     payload: AuthenticateWithPasswordOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithPassword');
+
     const { session, clientId, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
 
@@ -356,11 +434,17 @@ export class UserManagement {
    * Using PKCE with confidential clients is recommended by OAuth 2.1 for defense
    * in depth and provides additional CSRF protection on the authorization flow.
    *
+   * A client built with credentials has no API key and is not a public client,
+   * so this method throws on it whether or not a codeVerifier is given.
+   *
    * @throws Error if neither codeVerifier nor API key is available
+   * @throws ApiKeyRequiredException if the client was built with credentials
    */
   async authenticateWithCode(
     payload: AuthenticateWithCodeOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithCode');
+
     const { session, clientId, codeVerifier, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
 
@@ -441,10 +525,17 @@ export class UserManagement {
    * Refresh an access token using a refresh token.
    * Automatically detects public client mode - if no API key is configured,
    * omits client_secret from the request.
+   *
+   * A client built with credentials has no API key and is not a public client,
+   * so this method throws on it.
+   *
+   * @throws ApiKeyRequiredException if the client was built with credentials
    */
   async authenticateWithRefreshToken(
     payload: AuthenticateWithRefreshTokenOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithRefreshToken');
+
     const { session, clientId, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
     const isPublicClient = !this.workos.key;
@@ -478,6 +569,8 @@ export class UserManagement {
   async authenticateWithTotp(
     payload: AuthenticateWithTotpOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithTotp');
+
     const { session, clientId, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
 
@@ -503,6 +596,8 @@ export class UserManagement {
   async authenticateWithEmailVerification(
     payload: AuthenticateWithEmailVerificationOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithEmailVerification');
+
     const { session, clientId, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
 
@@ -528,6 +623,8 @@ export class UserManagement {
   async authenticateWithOrganizationSelection(
     payload: AuthenticateWithOrganizationSelectionOptions,
   ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithOrganizationSelection');
+
     const { session, clientId, ...remainingPayload } = payload;
     const resolvedClientId = this.resolveClientId(clientId);
 
@@ -550,6 +647,80 @@ export class UserManagement {
   }
 
   // @oagen-ignore-start
+  /** Send a Radar SMS challenge. */
+  async sendRadarSmsChallenge(
+    payload: SendRadarSmsChallengeOptions,
+  ): Promise<SendRadarSmsChallengeResponse> {
+    const { data } = await this.workos.post<
+      SendRadarSmsChallengeResponseResponse,
+      SerializedSendRadarSmsChallengeOptions
+    >(
+      '/user_management/radar_challenges',
+      serializeSendRadarSmsChallengeOptions(payload),
+    );
+
+    return {
+      verificationId: data.verification_id,
+      phoneNumber: data.phone_number,
+    };
+  }
+
+  /** Authenticate with Radar SMS challenge. */
+  async authenticateWithRadarSmsChallenge(
+    payload: AuthenticateWithRadarSmsChallengeOptions,
+  ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithRadarSmsChallenge');
+
+    const { session, clientId, ...remainingPayload } = payload;
+    const resolvedClientId = this.resolveClientId(clientId);
+
+    const { data } = await this.workos.post<
+      AuthenticationResponseResponse,
+      SerializedAuthenticateWithRadarSmsChallengeOptions
+    >(
+      '/user_management/authenticate',
+      serializeAuthenticateWithRadarSmsChallengeOptions({
+        ...remainingPayload,
+        clientId: resolvedClientId,
+        clientSecret: this.workos.key,
+      }),
+    );
+
+    return this.prepareAuthenticationResponse({
+      authenticationResponse: deserializeAuthenticationResponse(data),
+      session,
+    });
+  }
+
+  /** Authenticate with Radar email challenge. */
+  async authenticateWithRadarEmailChallenge(
+    payload: AuthenticateWithRadarEmailChallengeOptions,
+  ): Promise<AuthenticationResponse> {
+    this.requireApiKeyAsClientSecret('authenticateWithRadarEmailChallenge');
+
+    const { session, clientId, ...remainingPayload } = payload;
+    const resolvedClientId = this.resolveClientId(clientId);
+
+    const { data } = await this.workos.post<
+      AuthenticationResponseResponse,
+      SerializedAuthenticateWithRadarEmailChallengeOptions
+    >(
+      '/user_management/authenticate',
+      serializeAuthenticateWithRadarEmailChallengeOptions({
+        ...remainingPayload,
+        clientId: resolvedClientId,
+        clientSecret: this.workos.key,
+      }),
+    );
+
+    return this.prepareAuthenticationResponse({
+      authenticationResponse: deserializeAuthenticationResponse(data),
+      session,
+    });
+  }
+  // @oagen-ignore-end
+
+  // @oagen-ignore-start
   async authenticateWithSessionCookie({
     sessionData,
     cookiePassword = getEnv('WORKOS_COOKIE_PASSWORD'),
@@ -561,14 +732,6 @@ export class UserManagement {
       throw new Error('Cookie password is required');
     }
 
-    const jwks = await this.getJWKS();
-
-    if (!jwks) {
-      throw new Error('Must provide clientId to initialize JWKS');
-    }
-
-    const { decodeJwt } = await getJose();
-
     if (!sessionData) {
       return {
         authenticated: false,
@@ -577,9 +740,11 @@ export class UserManagement {
       };
     }
 
-    const session = await unsealData<SessionCookieData>(sessionData, {
-      password: cookiePassword,
-    });
+    const session = deserializeSessionCookieData(
+      await unsealData<SealedSessionCookieData>(sessionData, {
+        password: cookiePassword,
+      }),
+    );
 
     if (!session.accessToken) {
       return {
@@ -589,7 +754,9 @@ export class UserManagement {
       };
     }
 
-    if (!(await this.isValidJwt(session.accessToken))) {
+    const claims = await this.verifyAccessToken(session.accessToken);
+
+    if (!claims) {
       return {
         authenticated: false,
         reason: AuthenticateWithSessionCookieFailureReason.INVALID_JWT,
@@ -604,7 +771,7 @@ export class UserManagement {
       permissions,
       entitlements,
       feature_flags: featureFlags,
-    } = decodeJwt<UserManagementAccessToken>(session.accessToken);
+    } = claims;
 
     return {
       authenticated: true,
@@ -621,7 +788,74 @@ export class UserManagement {
     };
   }
 
-  private async isValidJwt(accessToken: string): Promise<boolean> {
+  /**
+   * Verify an access token and return its claims.
+   *
+   * Checks the token's signature against the environment's JWKS and its
+   * expiry, plus the issuer when one was configured on the client, and that
+   * the payload carries the claims of a WorkOS user access token. Tokens the
+   * environment signed for another purpose, such as agent or widget session
+   * tokens, are rejected. Resolves to `null` when the token fails any of
+   * those checks, is not a JWT, or was signed by a key the JWKS does not
+   * have. Errors that are not JWT validation failures, such as a network
+   * error while fetching the JWKS, propagate.
+   *
+   * @param accessToken - The access token to verify, for example from an `Authorization: Bearer` header.
+   * @returns {Promise<AccessTokenClaims | null>} The token's claims, or `null` when the token is invalid.
+   * @throws {Error} When no client ID was provided when initializing WorkOS.
+   */
+  async verifyAccessToken(
+    accessToken: string,
+  ): Promise<AccessTokenClaims | null> {
+    const payload = await this.verifyJwt(accessToken);
+
+    if (
+      payload === null ||
+      !UserManagement.hasRequiredAccessTokenClaims(payload)
+    ) {
+      return null;
+    }
+
+    return payload;
+  }
+
+  /**
+   * Several token families are signed with an environment's key pair, so a
+   * valid signature alone does not prove a token is a user access token. This
+   * mirrors how the API identifies one: `sid` and `auth_time` are always
+   * minted together on user access tokens, agent tokens classify themselves
+   * with a `sub_profile` other than `user`, and widget session tokens carry
+   * `sub_type`. The registered claims `AccessTokenClaims` guarantees are
+   * checked too, so a token is rejected rather than returned with missing
+   * values.
+   *
+   * Consent tokens for interactive Connect grants also mint `sid` and
+   * `auth_time`. The API excludes those by resolving `sid` to a live
+   * session, which cannot be done offline here.
+   */
+  private static hasRequiredAccessTokenClaims(
+    payload: import('jose').JWTPayload,
+  ): payload is AccessTokenClaims {
+    return (
+      typeof payload.sub === 'string' &&
+      typeof payload.sid === 'string' &&
+      typeof payload.iss === 'string' &&
+      typeof payload.exp === 'number' &&
+      typeof payload.iat === 'number' &&
+      typeof payload.auth_time === 'number' &&
+      (payload.sub_profile === undefined || payload.sub_profile === 'user') &&
+      payload.sub_type === undefined
+    );
+  }
+
+  /**
+   * Verify a JWT's signature, expiry and, when configured, issuer against the
+   * environment's JWKS. Resolves to the payload, or `null` when jose rejects
+   * the token; errors that are not JWT validation failures propagate.
+   */
+  private async verifyJwt(
+    accessToken: string,
+  ): Promise<import('jose').JWTPayload | null> {
     const jwks = await this.getJWKS();
     const { jwtVerify } = await getJose();
     if (!jwks) {
@@ -629,18 +863,20 @@ export class UserManagement {
     }
 
     try {
-      await jwtVerify(accessToken, jwks);
-      return true;
+      // No `algorithms` allowlist: WorkOS decides which signing algorithms are
+      // valid by publishing keys in the JWKS. jose only matches a token to a
+      // JWKS key of the right type, so `none` and HS* tokens still fail.
+      // ML-DSA signatures put a sealed session cookie over 4 KiB. Support for
+      // larger cookies must land before WorkOS signs session tokens with ML-DSA.
+      const { payload } = await jwtVerify(
+        accessToken,
+        jwks,
+        this.issuer ? { issuer: this.issuer } : undefined,
+      );
+      return payload;
     } catch (e) {
-      // Only treat as invalid JWT if it's an actual JWT/JWS error from jose
-      // Network errors, crypto failures, etc. should propagate
-      if (
-        e instanceof Error &&
-        'code' in e &&
-        typeof e.code === 'string' &&
-        (e.code.startsWith('ERR_JWT_') || e.code.startsWith('ERR_JWS_'))
-      ) {
-        return false;
+      if (isJwtValidationError(e)) {
+        return null;
       }
       throw e;
     }
@@ -713,9 +949,11 @@ export class UserManagement {
     }
 
     if (sessionData) {
-      return unsealData<SessionCookieData>(sessionData, {
-        password: cookiePassword,
-      });
+      return deserializeSessionCookieData(
+        await unsealData<SealedSessionCookieData>(sessionData, {
+          password: cookiePassword,
+        }),
+      );
     }
 
     return undefined;
@@ -733,7 +971,7 @@ export class UserManagement {
     emailVerificationId: string,
   ): Promise<EmailVerification> {
     const { data } = await this.workos.get<EmailVerificationResponse>(
-      `/user_management/email_verification/${emailVerificationId}`,
+      `/user_management/email_verification/${encodePathParameter(emailVerificationId)}`,
     );
 
     return deserializeEmailVerification(data);
@@ -752,7 +990,7 @@ export class UserManagement {
     userId,
   }: SendVerificationEmailOptions): Promise<{ user: User }> {
     const { data } = await this.workos.post<{ user: UserResponse }>(
-      `/user_management/users/${userId}/email_verification/send`,
+      `/user_management/users/${encodePathParameter(userId)}/email_verification/send`,
       {},
     );
 
@@ -768,7 +1006,7 @@ export class UserManagement {
    */
   async getMagicAuth(magicAuthId: string): Promise<MagicAuth> {
     const { data } = await this.workos.get<MagicAuthResponse>(
-      `/user_management/magic_auth/${magicAuthId}`,
+      `/user_management/magic_auth/${encodePathParameter(magicAuthId)}`,
     );
 
     return deserializeMagicAuth(data);
@@ -779,14 +1017,16 @@ export class UserManagement {
    *
    * Creates a one-time authentication code that can be sent to the user's email address. The code expires in 10 minutes. To verify the code, [authenticate the user with Magic Auth](https://workos.com/docs/reference/authkit/authentication/magic-auth).
    * @param options - Object containing email.
-   * @returns {Promise<MagicAuth>}
+   * @returns {Promise<CreateMagicAuthResponse>}
    * @throws {BadRequestException} 400
    * @throws {UnprocessableEntityException} 422
    * @throws {RateLimitExceededException} 429
    */
-  async createMagicAuth(options: CreateMagicAuthOptions): Promise<MagicAuth> {
+  async createMagicAuth(
+    options: CreateMagicAuthOptions,
+  ): Promise<CreateMagicAuthResponse> {
     const { data } = await this.workos.post<
-      MagicAuthResponse,
+      CreateMagicAuthResponseResponse,
       SerializedCreateMagicAuthOptions
     >(
       '/user_management/magic_auth',
@@ -795,7 +1035,13 @@ export class UserManagement {
       }),
     );
 
-    return deserializeMagicAuth(data);
+    const { radar_auth_attempt_id, ...magicAuthResponse } = data;
+    return {
+      ...deserializeMagicAuth(magicAuthResponse),
+      ...(radar_auth_attempt_id
+        ? { radarAuthAttemptId: radar_auth_attempt_id }
+        : undefined),
+    };
   }
 
   /**
@@ -815,9 +1061,12 @@ export class UserManagement {
     const { data } = await this.workos.post<
       { user: UserResponse },
       SerializedVerifyEmailOptions
-    >(`/user_management/users/${userId}/email_verification/confirm`, {
-      code,
-    });
+    >(
+      `/user_management/users/${encodePathParameter(userId)}/email_verification/confirm`,
+      {
+        code,
+      },
+    );
 
     return { user: deserializeUser(data.user) };
   }
@@ -831,7 +1080,7 @@ export class UserManagement {
    */
   async getPasswordReset(passwordResetId: string): Promise<PasswordReset> {
     const { data } = await this.workos.get<PasswordResetResponse>(
-      `/user_management/password_reset/${passwordResetId}`,
+      `/user_management/password_reset/${encodePathParameter(passwordResetId)}`,
     );
 
     return deserializePasswordReset(data);
@@ -889,7 +1138,7 @@ export class UserManagement {
    */
   async updateUser(payload: UpdateUserOptions): Promise<User> {
     const { data } = await this.workos.put<UserResponse>(
-      `/user_management/users/${payload.userId}`,
+      `/user_management/users/${encodePathParameter(payload.userId)}`,
       serializeUpdateUserOptions(payload),
     );
 
@@ -912,18 +1161,66 @@ export class UserManagement {
     return new AutoPaginatable(
       await fetchAndDeserialize<SessionResponse, Session>(
         this.workos,
-        `/user_management/users/${userId}/sessions`,
+        `/user_management/users/${encodePathParameter(userId)}/sessions`,
         deserializeSession,
         options ? serializeListSessionsOptions(options) : undefined,
       ),
       (params) =>
         fetchAndDeserialize<SessionResponse, Session>(
           this.workos,
-          `/user_management/users/${userId}/sessions`,
+          `/user_management/users/${encodePathParameter(userId)}/sessions`,
           deserializeSession,
           params,
         ),
       options ? serializeListSessionsOptions(options) : undefined,
+    );
+  }
+
+  /**
+   * List authorized applications
+   *
+   * Get a list of Connect applications that the user has authorized.
+   * @param userId - The ID of the user.
+   * @param options - Pagination options.
+   * @returns {Promise<AutoPaginatable<AuthorizedConnectApplication>>}
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async listAuthorizedApplications(
+    userId: string,
+    options?: PaginationOptions,
+  ): Promise<AutoPaginatable<AuthorizedConnectApplication>> {
+    const path = `/user_management/users/${encodePathParameter(userId)}/authorized_applications`;
+
+    return new AutoPaginatable(
+      await fetchAndDeserialize<
+        AuthorizedConnectApplicationResponse,
+        AuthorizedConnectApplication
+      >(this.workos, path, deserializeAuthorizedConnectApplication, options),
+      (params) =>
+        fetchAndDeserialize<
+          AuthorizedConnectApplicationResponse,
+          AuthorizedConnectApplication
+        >(this.workos, path, deserializeAuthorizedConnectApplication, params),
+      options,
+    );
+  }
+
+  /**
+   * Delete an authorized application
+   *
+   * Removes a user's authorization without deleting the Connect application.
+   * @param userId - The ID of the user.
+   * @param applicationId - The ID or client ID of the application.
+   * @returns {Promise<void>}
+   * @throws {NotFoundException} 404
+   */
+  async deleteAuthorizedApplication(
+    userId: string,
+    applicationId: string,
+  ): Promise<void> {
+    await this.workos.delete(
+      `/user_management/users/${encodePathParameter(userId)}/authorized_applications/${encodePathParameter(applicationId)}`,
     );
   }
 
@@ -935,7 +1232,72 @@ export class UserManagement {
    * @throws {NotFoundException} 404
    */
   async deleteUser(userId: string) {
-    await this.workos.delete(`/user_management/users/${userId}`);
+    await this.workos.delete(
+      `/user_management/users/${encodePathParameter(userId)}`,
+    );
+  }
+
+  /**
+   * List API keys for a user
+   *
+   * Get a list of API keys owned by a specific user.
+   * @param userId - Unique identifier of the user.
+   * @param options - Pagination and filter options.
+   * @returns {Promise<AutoPaginatable<UserApiKey, SerializedListUserApiKeysOptions>>}
+   * @throws {NotFoundException} 404
+   */
+  async listUserApiKeys(
+    userId: string,
+    options?: ListUserApiKeysOptions,
+  ): Promise<AutoPaginatable<UserApiKey, SerializedListUserApiKeysOptions>> {
+    const serializedOptions = options
+      ? serializeListUserApiKeysOptions(options)
+      : undefined;
+
+    return new AutoPaginatable(
+      await fetchAndDeserialize<SerializedUserApiKey, UserApiKey>(
+        this.workos,
+        `/user_management/users/${encodePathParameter(userId)}/api_keys`,
+        deserializeUserApiKey,
+        serializedOptions,
+      ),
+      (params) =>
+        fetchAndDeserialize<SerializedUserApiKey, UserApiKey>(
+          this.workos,
+          `/user_management/users/${encodePathParameter(userId)}/api_keys`,
+          deserializeUserApiKey,
+          params,
+        ),
+      serializedOptions,
+    );
+  }
+
+  /**
+   * Create an API key for a user
+   *
+   * Create a new API key owned by a user. The user must have an active membership in the specified organization.
+   * @param userId - Unique identifier of the user.
+   * @param options - Object containing the API key properties.
+   * @returns {Promise<UserApiKeyWithValue>}
+   * @throws {BadRequestException} 400
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async createUserApiKey(
+    userId: string,
+    options: CreateUserApiKeyOptions,
+    requestOptions: CreateUserApiKeyRequestOptions = {},
+  ): Promise<UserApiKeyWithValue> {
+    const { data } = await this.workos.post<
+      SerializedUserApiKeyWithValue,
+      ReturnType<typeof serializeCreateUserApiKeyOptions>
+    >(
+      `/user_management/users/${encodePathParameter(userId)}/api_keys`,
+      serializeCreateUserApiKeyOptions(options),
+      requestOptions,
+    );
+
+    return deserializeUserApiKeyWithValue(data);
   }
 
   /**
@@ -951,7 +1313,7 @@ export class UserManagement {
     }
 
     const { data } = await this.workos.get<RawIdentityResponse[]>(
-      `/user_management/users/${userId}/identities`,
+      `/user_management/users/${encodePathParameter(userId)}/identities`,
     );
 
     return deserializeIdentities(data);
@@ -968,7 +1330,7 @@ export class UserManagement {
     organizationMembershipId: string,
   ): Promise<OrganizationMembership> {
     const { data } = await this.workos.get<OrganizationMembershipResponse>(
-      `/user_management/organization_memberships/${organizationMembershipId}`,
+      `/user_management/organization_memberships/${encodePathParameter(organizationMembershipId)}`,
     );
 
     return deserializeOrganizationMembership(data);
@@ -1062,7 +1424,7 @@ export class UserManagement {
       OrganizationMembershipResponse,
       SerializedUpdateOrganizationMembershipOptions
     >(
-      `/user_management/organization_memberships/${organizationMembershipId}`,
+      `/user_management/organization_memberships/${encodePathParameter(organizationMembershipId)}`,
       serializeUpdateOrganizationMembershipOptions(options),
     );
 
@@ -1080,7 +1442,7 @@ export class UserManagement {
     organizationMembershipId: string,
   ): Promise<void> {
     await this.workos.delete(
-      `/user_management/organization_memberships/${organizationMembershipId}`,
+      `/user_management/organization_memberships/${encodePathParameter(organizationMembershipId)}`,
     );
   }
 
@@ -1102,7 +1464,7 @@ export class UserManagement {
     organizationMembershipId: string,
   ): Promise<OrganizationMembership> {
     const { data } = await this.workos.put<OrganizationMembershipResponse>(
-      `/user_management/organization_memberships/${organizationMembershipId}/deactivate`,
+      `/user_management/organization_memberships/${encodePathParameter(organizationMembershipId)}/deactivate`,
       {},
     );
 
@@ -1127,7 +1489,7 @@ export class UserManagement {
     organizationMembershipId: string,
   ): Promise<OrganizationMembership> {
     const { data } = await this.workos.put<OrganizationMembershipResponse>(
-      `/user_management/organization_memberships/${organizationMembershipId}/reactivate`,
+      `/user_management/organization_memberships/${encodePathParameter(organizationMembershipId)}/reactivate`,
       {},
     );
 
@@ -1138,7 +1500,7 @@ export class UserManagement {
     options: ListGroupsForOrganizationMembershipOptions,
   ): Promise<AutoPaginatable<Group>> {
     const { organizationMembershipId, ...paginationOptions } = options;
-    const endpoint = `/user_management/organization_memberships/${organizationMembershipId}/groups`;
+    const endpoint = `/user_management/organization_memberships/${encodePathParameter(organizationMembershipId)}/groups`;
 
     return new AutoPaginatable(
       await fetchAndDeserialize<GroupResponse, Group>(
@@ -1160,7 +1522,7 @@ export class UserManagement {
 
   async getInvitation(invitationId: string): Promise<Invitation> {
     const { data } = await this.workos.get<InvitationResponse>(
-      `/user_management/invitations/${invitationId}`,
+      `/user_management/invitations/${encodePathParameter(invitationId)}`,
     );
 
     return deserializeInvitation(data);
@@ -1175,7 +1537,7 @@ export class UserManagement {
    */
   async findInvitationByToken(invitationToken: string): Promise<Invitation> {
     const { data } = await this.workos.get<InvitationResponse>(
-      `/user_management/invitations/by_token/${invitationToken}`,
+      `/user_management/invitations/by_token/${encodePathParameter(invitationToken)}`,
     );
 
     return deserializeInvitation(data);
@@ -1244,7 +1606,7 @@ export class UserManagement {
    */
   async acceptInvitation(invitationId: string): Promise<Invitation> {
     const { data } = await this.workos.post<InvitationResponse, any>(
-      `/user_management/invitations/${invitationId}/accept`,
+      `/user_management/invitations/${encodePathParameter(invitationId)}/accept`,
       null,
     );
 
@@ -1260,7 +1622,7 @@ export class UserManagement {
    */
   async revokeInvitation(invitationId: string): Promise<Invitation> {
     const { data } = await this.workos.post<InvitationResponse, any>(
-      `/user_management/invitations/${invitationId}/revoke`,
+      `/user_management/invitations/${encodePathParameter(invitationId)}/revoke`,
       null,
     );
 
@@ -1285,11 +1647,156 @@ export class UserManagement {
       InvitationResponse,
       SerializedResendInvitationOptions
     >(
-      `/user_management/invitations/${invitationId}/resend`,
+      `/user_management/invitations/${encodePathParameter(invitationId)}/resend`,
       options ? serializeResendInvitationOptions(options) : {},
     );
 
     return deserializeInvitation(data);
+  }
+
+  /**
+   * List waitlists
+   *
+   * Get a list of the waitlists in the environment. All waitlists are
+   * returned in a single response — this endpoint is not paginated.
+   * @returns {Promise<List<Waitlist>>}
+   */
+  async listWaitlists(): Promise<List<Waitlist>> {
+    const { data } = await this.workos.get<ListResponse<WaitlistResponse>>(
+      '/user_management/waitlists',
+    );
+
+    return deserializeList(data, deserializeWaitlist);
+  }
+
+  /**
+   * Get a waitlist
+   *
+   * Get the details of an existing waitlist. The literal id `default`
+   * is accepted and resolves to the environment's default waitlist.
+   * @returns {Promise<Waitlist>}
+   * @throws {NotFoundException} 404
+   */
+  async getWaitlist(waitlistId: string): Promise<Waitlist> {
+    const { data } = await this.workos.get<WaitlistResponse>(
+      `/user_management/waitlists/${encodePathParameter(waitlistId)}`,
+    );
+
+    return deserializeWaitlist(data);
+  }
+
+  /**
+   * List waitlist entries
+   *
+   * Get a list of the entries on a waitlist matching the criteria specified.
+   * The literal id `default` is accepted and resolves to the environment's
+   * default waitlist.
+   * @param waitlistId - The unique ID of the waitlist.
+   * @param options - Pagination and filter options.
+   * @returns {Promise<AutoPaginatable<WaitlistEntry, SerializedListWaitlistEntriesOptions>>}
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async listWaitlistEntries(
+    waitlistId: string,
+    options?: ListWaitlistEntriesOptions,
+  ): Promise<
+    AutoPaginatable<WaitlistEntry, SerializedListWaitlistEntriesOptions>
+  > {
+    return new AutoPaginatable(
+      await fetchAndDeserialize<WaitlistEntryResponse, WaitlistEntry>(
+        this.workos,
+        `/user_management/waitlists/${encodePathParameter(waitlistId)}/entries`,
+        deserializeWaitlistEntry,
+        options ? serializeListWaitlistEntriesOptions(options) : undefined,
+      ),
+      (params) =>
+        fetchAndDeserialize<WaitlistEntryResponse, WaitlistEntry>(
+          this.workos,
+          `/user_management/waitlists/${encodePathParameter(waitlistId)}/entries`,
+          deserializeWaitlistEntry,
+          params,
+        ),
+      options ? serializeListWaitlistEntriesOptions(options) : undefined,
+    );
+  }
+
+  /**
+   * Create a waitlist entry
+   *
+   * Add an email address to a waitlist. Adding an email address that is
+   * already on the waitlist returns the existing entry unchanged. The
+   * literal id `default` is accepted and resolves to the environment's
+   * default waitlist.
+   * @param waitlistId - The unique ID of the waitlist.
+   * @param payload - Object containing email and optional fields.
+   * @returns {Promise<WaitlistEntry>}
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async createWaitlistEntry(
+    waitlistId: string,
+    payload: CreateWaitlistEntryOptions,
+  ): Promise<WaitlistEntry> {
+    const { data } = await this.workos.post<
+      WaitlistEntryResponse,
+      SerializedCreateWaitlistEntryOptions
+    >(
+      `/user_management/waitlists/${encodePathParameter(waitlistId)}/entries`,
+      serializeCreateWaitlistEntryOptions(payload),
+    );
+
+    return deserializeWaitlistEntry(data);
+  }
+
+  /**
+   * Approve a waitlist entry
+   *
+   * Approve a waitlist entry, create an invitation for its email address,
+   * and send the invitation email.
+   * @returns {Promise<WaitlistEntry>}
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async approveWaitlistEntry(waitlistEntryId: string): Promise<WaitlistEntry> {
+    const { data } = await this.workos.post<WaitlistEntryResponse, null>(
+      `/user_management/waitlist_entries/${encodePathParameter(waitlistEntryId)}/approve`,
+      null,
+    );
+
+    return deserializeWaitlistEntry(data);
+  }
+
+  /**
+   * Deny a waitlist entry
+   *
+   * Deny a pending waitlist entry.
+   * @returns {Promise<WaitlistEntry>}
+   * @throws {NotFoundException} 404
+   * @throws {UnprocessableEntityException} 422
+   */
+  async denyWaitlistEntry(waitlistEntryId: string): Promise<WaitlistEntry> {
+    const { data } = await this.workos.post<WaitlistEntryResponse, null>(
+      `/user_management/waitlist_entries/${encodePathParameter(waitlistEntryId)}/deny`,
+      null,
+    );
+
+    return deserializeWaitlistEntry(data);
+  }
+
+  /**
+   * Delete a waitlist entry
+   *
+   * Remove the entry from the waitlist. Its email address can join again
+   * unless a user with that email now exists in the environment. Deleting
+   * the entry does not revoke an invitation created by approving it.
+   * @returns {Promise<void>}
+   * @throws {NotFoundException} 404
+   */
+  async deleteWaitlistEntry(waitlistEntryId: string): Promise<void> {
+    await this.workos.delete(
+      `/user_management/waitlist_entries/${encodePathParameter(waitlistEntryId)}`,
+    );
   }
 
   /**
@@ -1326,7 +1833,9 @@ export class UserManagement {
       codeChallengeMethod,
       clientId,
       domainHint,
+      invitationToken,
       loginHint,
+      maxAge,
       organizationId,
       provider,
       providerQueryParams,
@@ -1357,7 +1866,9 @@ export class UserManagement {
       code_challenge_method: codeChallengeMethod,
       organization_id: organizationId,
       domain_hint: domainHint,
+      invitation_token: invitationToken,
       login_hint: loginHint,
+      max_age: maxAge?.toString(),
       provider,
       provider_query_params: providerQueryParams,
       provider_scopes: providerScopes,
@@ -1409,6 +1920,7 @@ export class UserManagement {
       connectionId,
       domainHint,
       loginHint,
+      maxAge,
       organizationId,
       provider,
       providerQueryParams,
@@ -1444,6 +1956,7 @@ export class UserManagement {
       organization_id: organizationId,
       domain_hint: domainHint,
       login_hint: loginHint,
+      max_age: maxAge?.toString(),
       provider,
       provider_query_params: providerQueryParams,
       provider_scopes: providerScopes,

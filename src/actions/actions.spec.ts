@@ -14,7 +14,7 @@ describe('Actions', () => {
   });
 
   const makeSigHeader = (payload: unknown, secret: string) => {
-    const timestamp = Date.now() * 1000;
+    const timestamp = Date.now();
     const unhashedString = `${timestamp}.${JSON.stringify(payload)}`;
     const signatureHash = crypto
       .createHmac('sha256', secret)
@@ -121,15 +121,18 @@ describe('Actions', () => {
           object: 'user',
           id: '01JATCHZVEC5EPANDPEZVM68Y9',
           email: 'jane@foocorp.com',
+          name: 'Jane Doe',
           firstName: 'Jane',
           lastName: 'Doe',
           emailVerified: true,
           profilePictureUrl: 'https://example.com/jane.jpg',
-          createdAt: '2024-10-22T17:12:50.746Z',
-          updatedAt: '2024-10-22T17:12:50.746Z',
+          lastSignInAt: null,
+          createdAt: new Date('2024-10-22T17:12:50.746Z'),
+          updatedAt: new Date('2024-10-22T17:12:50.746Z'),
           externalId: null,
           metadata: {},
         },
+        authenticationMethod: 'Password',
         ipAddress: '50.141.123.10',
         userAgent: 'Mozilla/5.0',
         deviceFingerprint: 'notafingerprint',
@@ -141,8 +144,8 @@ describe('Actions', () => {
           name: 'Foo Corp',
           allowProfilesOutsideOrganization: false,
           domains: [],
-          createdAt: '2024-10-22T17:12:50.746Z',
-          updatedAt: '2024-10-22T17:12:50.746Z',
+          createdAt: new Date('2024-10-22T17:12:50.746Z'),
+          updatedAt: new Date('2024-10-22T17:12:50.746Z'),
           externalId: null,
           metadata: {},
         },
@@ -157,8 +160,8 @@ describe('Actions', () => {
           status: 'active',
           directoryManaged: false,
           customAttributes: {},
-          createdAt: '2024-10-22T17:12:50.746Z',
-          updatedAt: '2024-10-22T17:12:50.746Z',
+          createdAt: new Date('2024-10-22T17:12:50.746Z'),
+          updatedAt: new Date('2024-10-22T17:12:50.746Z'),
         },
       });
     });
@@ -178,9 +181,11 @@ describe('Actions', () => {
         userData: {
           object: 'user_data',
           email: 'jane@foocorp.com',
+          name: 'Jane Doe',
           firstName: 'Jane',
           lastName: 'Doe',
         },
+        authenticationMethod: 'GoogleOAuth',
         ipAddress: '50.141.123.10',
         userAgent: 'Mozilla/5.0',
         deviceFingerprint: 'notafingerprint',
@@ -188,12 +193,26 @@ describe('Actions', () => {
           object: 'invitation',
           id: '01JBVZWH8HJ855YZ5BWHG1WNZN',
           email: 'jane@foocorp.com',
-          expiresAt: '2024-10-22T17:12:50.746Z',
-          createdAt: '2024-10-21T17:12:50.746Z',
-          updatedAt: '2024-10-21T17:12:50.746Z',
-          acceptedAt: '2024-10-22T17:13:50.746Z',
+          expiresAt: new Date('2024-10-22T17:12:50.746Z'),
+          createdAt: new Date('2024-10-21T17:12:50.746Z'),
+          updatedAt: new Date('2024-10-21T17:12:50.746Z'),
+          acceptedAt: new Date('2024-10-22T17:13:50.746Z'),
         }),
       });
+    });
+
+    it('leaves the authentication method undefined when the payload omits it', async () => {
+      const { authentication_method: _omitted, ...payload } =
+        mockAuthActionContext;
+      const sigHeader = makeSigHeader(payload, secret);
+      const action = await workos.actions.constructAction({
+        payload,
+        sigHeader,
+        secret,
+      });
+
+      expect(action.authenticationMethod).toBeUndefined();
+      expect(action.object).toEqual('authentication_action_context');
     });
   });
 });

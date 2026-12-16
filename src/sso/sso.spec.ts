@@ -5,6 +5,7 @@ import {
   fetchHeaders,
   fetchBody,
   fetchSearchParams,
+  fetchMethod,
 } from '../common/utils/test-utils';
 
 import { WorkOS } from '../workos';
@@ -28,26 +29,35 @@ describe('SSO', () => {
 
   describe('SSO', () => {
     describe('with options', () => {
-      it('requests Connections with query parameters', async () => {
-        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
-        const listConnectionsResponse: ListResponse<ConnectionResponse> = {
-          object: 'list',
-          data: [connectionResponse],
-          list_metadata: {},
-        };
+      it.each([
+        [ConnectionType.OktaSAML, 'OktaSAML'],
+        [ConnectionType.GoogleOIDC, 'GoogleOIDC'],
+      ])(
+        'requests and deserializes %s Connections',
+        async (connectionType, serializedConnectionType) => {
+          const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+          const listConnectionsResponse: ListResponse<ConnectionResponse> = {
+            object: 'list',
+            data: [{ ...connectionResponse, connection_type: connectionType }],
+            list_metadata: {},
+          };
 
-        fetchOnce(listConnectionsResponse);
+          fetchOnce(listConnectionsResponse);
 
-        await workos.sso.listConnections({
-          connectionType: ConnectionType.OktaSAML,
-          organizationId: 'org_123',
-        });
+          const connections = await workos.sso.listConnections({
+            connectionType,
+            organizationId: 'org_123',
+          });
 
-        expect(fetchSearchParams()).toMatchObject({
-          connection_type: ConnectionType.OktaSAML,
-          organization_id: 'org_123',
-        });
-      });
+          expect(fetchSearchParams()).toMatchObject({
+            connection_type: serializedConnectionType,
+            organization_id: 'org_123',
+          });
+          expect(connections.data[0]).toMatchObject({
+            type: serializedConnectionType,
+          });
+        },
+      );
     });
 
     describe('getAuthorizationUrl', () => {
@@ -334,12 +344,14 @@ describe('SSO', () => {
           fetchOnce({
             access_token: '01DMEK0J53CVMC32CK5SE0KZ8Q',
             profile: {
+              object: 'profile',
               id: 'prof_123',
               idp_id: '123',
               organization_id: 'org_123',
               connection_id: 'conn_123',
               connection_type: 'OktaSAML',
               email: 'foo@test.com',
+              name: 'foo bar',
               first_name: 'foo',
               last_name: 'bar',
               role: {
@@ -392,12 +404,14 @@ describe('SSO', () => {
           fetchOnce({
             access_token: '01DMEK0J53CVMC32CK5SE0KZ8Q',
             profile: {
+              object: 'profile',
               id: 'prof_123',
               idp_id: '123',
               organization_id: 'org_123',
               connection_id: 'conn_123',
               connection_type: 'OktaSAML',
               email: 'foo@test.com',
+              name: 'foo bar',
               first_name: 'foo',
               last_name: 'bar',
               role: {
@@ -445,12 +459,14 @@ describe('SSO', () => {
           fetchOnce({
             access_token: '01DMEK0J53CVMC32CK5SE0KZ8Q',
             profile: {
+              object: 'profile',
               id: 'prof_123',
               idp_id: '123',
               organization_id: 'org_123',
               connection_id: 'conn_123',
               connection_type: 'OktaSAML',
               email: 'foo@test.com',
+              name: 'foo bar',
               first_name: 'foo',
               last_name: 'bar',
               role: {
@@ -498,12 +514,14 @@ describe('SSO', () => {
           fetchOnce({
             access_token: '01DMEK0J53CVMC32CK5SE0KZ8Q',
             profile: {
+              object: 'profile',
               id: 'prof_123',
               idp_id: '123',
               organization_id: 'org_123',
               connection_id: 'conn_123',
               connection_type: 'OktaSAML',
               email: 'foo@test.com',
+              name: 'foo bar',
               first_name: 'foo',
               last_name: 'bar',
               role: {
@@ -538,12 +556,14 @@ describe('SSO', () => {
           fetchOnce({
             access_token: '01DMEK0J53CVMC32CK5SE0KZ8Q',
             profile: {
+              object: 'profile',
               id: 'prof_123',
               idp_id: '123',
               organization_id: 'org_123',
               connection_id: 'conn_123',
               connection_type: 'OktaSAML',
               email: 'foo@test.com',
+              name: 'foo bar',
               first_name: 'foo',
               last_name: 'bar',
               role: { slug: 'admin' },
@@ -586,12 +606,14 @@ describe('SSO', () => {
           fetchOnce({
             access_token: '01DMEK0J53CVMC32CK5SE0KZ8Q',
             profile: {
+              object: 'profile',
               id: 'prof_123',
               idp_id: '123',
               organization_id: 'org_123',
               connection_id: 'conn_123',
               connection_type: 'OktaSAML',
               email: 'foo@test.com',
+              name: 'foo bar',
               first_name: 'foo',
               last_name: 'bar',
               role: { slug: 'admin' },
@@ -653,15 +675,44 @@ describe('SSO', () => {
       });
     });
 
+    describe('authorizeLogout', () => {
+      it('requests a logout token for the profile', async () => {
+        fetchOnce({
+          logout_token: 'logout_token_123',
+          logout_url:
+            'https://auth.workos.com/sso/logout?token=logout_token_123',
+        });
+
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+        const logout = await workos.sso.authorizeLogout({
+          profileId: 'prof_123',
+        });
+
+        expect(fetchURL()).toContain('/sso/logout/authorize');
+        expect(fetchMethod()).toBe('POST');
+        expect(fetchBody()).toEqual({ profile_id: 'prof_123' });
+        expect(fetchHeaders()).toMatchObject({
+          Authorization: 'Bearer sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU',
+        });
+        expect(logout).toEqual({
+          logoutToken: 'logout_token_123',
+          logoutUrl:
+            'https://auth.workos.com/sso/logout?token=logout_token_123',
+        });
+      });
+    });
+
     describe('getProfile', () => {
       it('calls the `/sso/profile` endpoint with the provided access token', async () => {
         fetchOnce({
+          object: 'profile',
           id: 'prof_123',
           idp_id: '123',
           organization_id: 'org_123',
           connection_id: 'conn_123',
           connection_type: 'OktaSAML',
           email: 'foo@test.com',
+          name: 'foo bar',
           first_name: 'foo',
           last_name: 'bar',
           role: {
@@ -689,6 +740,43 @@ describe('SSO', () => {
         });
 
         expect(profile.id).toBe('prof_123');
+      });
+
+      it('surfaces nullable profile fields as null', async () => {
+        fetchOnce({
+          object: 'profile',
+          id: 'prof_123',
+          idp_id: '123',
+          organization_id: null,
+          connection_id: 'conn_123',
+          connection_type: 'GoogleOAuth',
+          email: 'foo@test.com',
+          name: null,
+          first_name: null,
+          last_name: null,
+          role: null,
+          raw_attributes: {},
+        });
+
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+        const profile = await workos.sso.getProfile({
+          accessToken: 'access_token',
+        });
+
+        expect(profile).toEqual({
+          object: 'profile',
+          id: 'prof_123',
+          idpId: '123',
+          organizationId: null,
+          connectionId: 'conn_123',
+          connectionType: 'GoogleOAuth',
+          email: 'foo@test.com',
+          name: null,
+          firstName: null,
+          lastName: null,
+          role: null,
+          rawAttributes: {},
+        });
       });
     });
 
@@ -735,6 +823,42 @@ describe('SSO', () => {
 
         expect(subject.data).toHaveLength(1);
       });
+
+      it('filters Connections by state', async () => {
+        fetchOnce({
+          data: [connectionResponse],
+          list_metadata: {},
+        });
+
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+
+        await workos.sso.listConnections({ state: 'active' });
+
+        expect(fetchSearchParams()).toMatchObject({ state: 'active' });
+      });
+    });
+  });
+
+  describe('path parameter encoding', () => {
+    const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+
+    it('keeps a traversal payload inside a single path segment', async () => {
+      fetchOnce();
+
+      await workos.sso.deleteConnection(
+        '../../user_management/users/user_01VICTIM',
+      );
+
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/connections/..%2F..%2Fuser_management%2Fusers%2Fuser_01VICTIM',
+      );
+    });
+
+    it('rejects a dot-only segment before sending a request', async () => {
+      await expect(workos.sso.getConnection('..')).rejects.toThrow(TypeError);
+
+      expect(fetch).not.toHaveBeenCalled();
     });
   });
 });

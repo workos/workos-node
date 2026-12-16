@@ -17,7 +17,6 @@ const serializeListEventOptions = (
   const wire: Record<string, unknown> = {
     limit: options.limit,
     after: options.after,
-    order: options.order,
   };
   if (options.events !== undefined) wire.events = options.events;
   if (options.rangeStart !== undefined) wire.range_start = options.rangeStart;
@@ -27,20 +26,22 @@ const serializeListEventOptions = (
   return wire as PaginationOptions;
 };
 
+/** Query events and event streams. */
 export class Events {
   constructor(private readonly workos: WorkOS) {}
 
   /**
    * List events
    *
-   * List events for the current environment.
+   * List events for the current environment. Events are returned oldest first; use `after` to page forward.
    * @param options - Pagination and filter options.
    * @returns {Promise<AutoPaginatable<Event>>}
    * @throws {BadRequestException} 400
    * @throws {UnprocessableEntityException} 422
    */
-  async listEvents(options: ListEventOptions): Promise<AutoPaginatable<Event>> {
-    const paginationOptions = options;
+  async listEvents(
+    options: ListEventOptions,
+  ): Promise<AutoPaginatable<Event, PaginationOptions>> {
     return new AutoPaginatable(
       await fetchAndDeserialize<EventResponse, Event>(
         this.workos,
@@ -55,7 +56,7 @@ export class Events {
           deserializeEvent,
           params,
         ),
-      paginationOptions,
+      options ? serializeListEventOptions(options) : undefined,
     );
   }
 }

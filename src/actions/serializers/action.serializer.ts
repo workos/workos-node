@@ -15,6 +15,7 @@ const deserializeUserData = (userData: UserDataPayload): UserData => {
   return {
     object: userData.object,
     email: userData.email,
+    name: userData.name ?? null,
     firstName: userData.first_name,
     lastName: userData.last_name,
   };
@@ -32,7 +33,7 @@ export const deserializeAction = (
         invitation: actionPayload.invitation
           ? deserializeInvitation(actionPayload.invitation)
           : undefined,
-
+        authenticationMethod: actionPayload.authentication_method,
         ipAddress: actionPayload.ip_address,
         userAgent: actionPayload.user_agent,
         deviceFingerprint: actionPayload.device_fingerprint,
@@ -50,6 +51,7 @@ export const deserializeAction = (
               actionPayload.organization_membership,
             )
           : undefined,
+        authenticationMethod: actionPayload.authentication_method,
         ipAddress: actionPayload.ip_address,
         userAgent: actionPayload.user_agent,
         deviceFingerprint: actionPayload.device_fingerprint,
