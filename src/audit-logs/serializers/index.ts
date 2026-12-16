@@ -15,5 +15,3 @@ export * from './audit-log-schema-actor-input.serializer';
 export * from './audit-log-schema-input.serializer';
 export * from './audit-log-schema-target.serializer';
 export * from './audit-log-schema-target-input.serializer';
-export * from './audit-logs-retention.serializer';
-export * from './update-audit-logs-retention.serializer';

@@ -3,10 +3,10 @@
 export interface AuditLogExportCreation {
   /** The unique ID of the Organization. */
   organizationId: string;
-  /** ISO-8601 value for start of the export range. */
-  rangeStart: string;
-  /** ISO-8601 value for end of the export range. */
-  rangeEnd: string;
+  /** ISO-8601 value for start of the export range. The range must span no more than 31 days. */
+  rangeStart: Date;
+  /** ISO-8601 value for end of the export range. Must be no more than 31 days after the start. */
+  rangeEnd: Date;
   /** List of actions to filter against. */
   actions?: string[];
   /**

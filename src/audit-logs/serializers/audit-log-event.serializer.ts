@@ -12,7 +12,8 @@ export const serializeAuditLogEvent = (
   model: AuditLogEvent,
 ): AuditLogEventResponse => ({
   action: model.action,
-  occurred_at: model.occurredAt.toISOString(),
+  occurred_at:
+    model.occurredAt != null ? model.occurredAt.toISOString() : undefined,
   actor: serializeAuditLogEventActor(model.actor),
   targets: model.targets.map(serializeAuditLogEventTarget),
   context: serializeAuditLogEventContext(model.context),

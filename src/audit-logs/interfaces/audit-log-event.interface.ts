@@ -16,8 +16,8 @@ import type {
 export interface AuditLogEvent {
   /** Identifier of what happened. */
   action: string;
-  /** ISO-8601 value of when the action occurred. */
-  occurredAt: Date;
+  /** ISO-8601 timestamp of when the action occurred. When omitted, defaults to the time WorkOS receives the event. Explicit JSON null is rejected. */
+  occurredAt?: Date;
   /** The entity that performed the action. */
   actor: AuditLogEventActor;
   /** The resources affected by the action. */
@@ -32,7 +32,7 @@ export interface AuditLogEvent {
 
 export interface AuditLogEventResponse {
   action: string;
-  occurred_at: string;
+  occurred_at?: string;
   actor: AuditLogEventActorResponse;
   targets: AuditLogEventTargetResponse[];
   context: AuditLogEventContextResponse;

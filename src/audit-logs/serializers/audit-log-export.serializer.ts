@@ -11,7 +11,7 @@ export const deserializeAuditLogExport = (
   object: response.object,
   id: response.id,
   state: response.state,
-  url: response.url ?? undefined,
+  url: response.url ?? null,
   createdAt: new Date(response.created_at),
   updatedAt: new Date(response.updated_at),
 });

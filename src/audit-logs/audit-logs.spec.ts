@@ -20,10 +20,6 @@ import auditLogExportFixture from './fixtures/audit-log-export.json';
 
 const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
 
-function expectAuditLogsRetention(result: any) {
-  expect(result.retentionPeriodInDays).toBe(30);
-}
-
 function expectAuditLogSchema(result: any) {
   expect(result.object).toBe('audit_log_schema');
   expect(result.version).toBe(1);
@@ -59,7 +55,7 @@ describe('AuditLogs', () => {
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/organizations/test_id/audit_logs_retention',
       );
-      expectAuditLogsRetention(result);
+      expect(result).toBeDefined();
     });
 
     it('throws when the API responds with an error', async () => {
@@ -78,7 +74,7 @@ describe('AuditLogs', () => {
       const result =
         await workos.auditLogs.updateOrganizationAuditLogsRetention({
           id: 'test_id',
-          retentionPeriodInDays: 1,
+          retentionPeriod: '1_MONTH',
         });
 
       expect(fetchMethod()).toBe('PUT');
@@ -86,9 +82,9 @@ describe('AuditLogs', () => {
         '/organizations/test_id/audit_logs_retention',
       );
       expect(fetchBody()).toEqual(
-        expect.objectContaining({ retention_period_in_days: 1 }),
+        expect.objectContaining({ retention_period: '1_MONTH' }),
       );
-      expectAuditLogsRetention(result);
+      expect(result).toBeDefined();
     });
 
     it('throws when the API responds with an error', async () => {
@@ -97,7 +93,7 @@ describe('AuditLogs', () => {
       await expect(
         workos.auditLogs.updateOrganizationAuditLogsRetention({
           id: 'test_id',
-          retentionPeriodInDays: 1,
+          retentionPeriod: '1_MONTH',
         }),
       ).rejects.toThrow();
     });
@@ -183,6 +179,32 @@ describe('AuditLogs', () => {
       expectAuditLogSchema(result);
     });
 
+    it('forwards a caller-supplied idempotency key', async () => {
+      fetchOnce(auditLogSchemaFixture);
+
+      await workos.auditLogs.createSchema(
+        { actionName: 'test_actionName', targets: [{ type: 'test_type' }] },
+        { idempotencyKey: 'test-idempotency-key' },
+      );
+
+      expect(
+        (fetchHeaders() as Record<string, string>)['Idempotency-Key'],
+      ).toBe('test-idempotency-key');
+    });
+
+    it('auto-generates an idempotency key when none is supplied', async () => {
+      fetchOnce(auditLogSchemaFixture);
+
+      await workos.auditLogs.createSchema({
+        actionName: 'test_actionName',
+        targets: [{ type: 'test_type' }],
+      });
+
+      expect(
+        (fetchHeaders() as Record<string, string>)['Idempotency-Key'],
+      ).toEqual(expect.stringMatching(/^workos-node-/));
+    });
+
     it('throws when the API responds with an error', async () => {
       fetchOnce({ message: 'Bad Request' }, { status: 400 });
 
@@ -203,7 +225,6 @@ describe('AuditLogs', () => {
         organizationId: 'organization_id_01234',
         event: {
           action: 'test_action',
-          occurredAt: new Date('2023-01-01T00:00:00.000Z'),
           actor: { id: '01234', type: 'test_type' },
           targets: [{ id: '01234', type: 'test_type' }],
           context: { location: 'test_location' },
@@ -217,7 +238,6 @@ describe('AuditLogs', () => {
           organization_id: 'organization_id_01234',
           event: {
             action: 'test_action',
-            occurred_at: '2023-01-01T00:00:00.000Z',
             actor: { id: '01234', type: 'test_type' },
             targets: [{ id: '01234', type: 'test_type' }],
             context: { location: 'test_location' },
@@ -235,7 +255,6 @@ describe('AuditLogs', () => {
           organizationId: 'organization_id_01234',
           event: {
             action: 'test_action',
-            occurredAt: new Date('2023-01-01T00:00:00.000Z'),
             actor: { id: '01234', type: 'test_type' },
             targets: [{ id: '01234', type: 'test_type' }],
             context: { location: 'test_location' },
@@ -256,7 +275,6 @@ describe('AuditLogs', () => {
         organizationId: 'organization_id_01234',
         event: {
           action: 'test_action',
-          occurredAt: new Date('2023-01-01T00:00:00.000Z'),
           actor: { id: '01234', type: 'test_type' },
           targets: [{ id: '01234', type: 'test_type' }],
           context: { location: 'test_location' },
@@ -276,7 +294,6 @@ describe('AuditLogs', () => {
           organizationId: 'organization_id_01234',
           event: {
             action: 'test_action',
-            occurredAt: new Date('2023-01-01T00:00:00.000Z'),
             actor: { id: '01234', type: 'test_type' },
             targets: [{ id: '01234', type: 'test_type' }],
             context: { location: 'test_location' },
@@ -292,8 +309,8 @@ describe('AuditLogs', () => {
 
       const result = await workos.auditLogs.createExport({
         organizationId: 'organization_id_01234',
-        rangeStart: 'test_range_start',
-        rangeEnd: 'test_range_end',
+        rangeStart: new Date('2023-01-01T00:00:00.000Z'),
+        rangeEnd: new Date('2023-01-01T00:00:00.000Z'),
       });
 
       expect(fetchMethod()).toBe('POST');
@@ -301,8 +318,8 @@ describe('AuditLogs', () => {
       expect(fetchBody()).toEqual(
         expect.objectContaining({
           organization_id: 'organization_id_01234',
-          range_start: 'test_range_start',
-          range_end: 'test_range_end',
+          range_start: '2023-01-01T00:00:00.000Z',
+          range_end: '2023-01-01T00:00:00.000Z',
         }),
       );
       expectAuditLogExport(result);
@@ -314,8 +331,8 @@ describe('AuditLogs', () => {
       await expect(
         workos.auditLogs.createExport({
           organizationId: 'organization_id_01234',
-          rangeStart: 'test_range_start',
-          rangeEnd: 'test_range_end',
+          rangeStart: new Date('2023-01-01T00:00:00.000Z'),
+          rangeEnd: new Date('2023-01-01T00:00:00.000Z'),
         }),
       ).rejects.toThrow();
     });

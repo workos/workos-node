@@ -9,8 +9,8 @@ export const serializeAuditLogExportCreation = (
   model: AuditLogExportCreation,
 ): AuditLogExportCreationResponse => ({
   organization_id: model.organizationId,
-  range_start: model.rangeStart,
-  range_end: model.rangeEnd,
+  range_start: model.rangeStart.toISOString(),
+  range_end: model.rangeEnd.toISOString(),
   actions: model.actions,
   actors: model.actors,
   actor_names: model.actorNames,

@@ -1,3 +1,5 @@
+import { SubjectProfile } from '../../common/interfaces/subject-profile.interface';
+
 /** The type of agent credential to validate. */
 export type AgentCredentialType = 'api_key' | 'access_token';
 
@@ -33,8 +35,7 @@ export interface ValidateAgentAccessTokenOptions {
  * are only available for `access_token` credentials.
  */
 export type ValidateAgentCredentialOptions =
-  | ValidateAgentApiKeyOptions
-  | ValidateAgentAccessTokenOptions;
+  ValidateAgentApiKeyOptions | ValidateAgentAccessTokenOptions;
 
 export interface SerializedValidateAgentCredentialOptions {
   type: AgentCredentialType;
@@ -62,6 +63,8 @@ export interface AgentAccessTokenClaims {
   scope?: string;
   /** The actor the token acts on behalf of, if any (`act`). */
   actor?: { sub: string };
+  /** The subject the token classifies itself as (`sub_profile`), `ai_agent` for agent tokens. */
+  subProfile?: SubjectProfile;
   /** The time the token expires, in seconds since the epoch (`exp`). */
   expiresAt: number;
   /** The time the token was issued, in seconds since the epoch (`iat`). */
@@ -84,6 +87,7 @@ export interface SerializedAgentAccessTokenClaims {
   iat: number;
   scope?: string;
   act?: { sub: string };
+  sub_profile?: SubjectProfile;
   // A JWT payload may carry additional standard or custom claims.
   [claim: string]: unknown;
 }
@@ -97,7 +101,7 @@ export interface ValidAgentCredential {
    * An ISO 8601 timestamp of when the credential expires, or `null` when it
    * does not expire.
    */
-  expiresAt: string | null;
+  expiresAt: Date | null;
   /**
    * The decoded claims of the access token. Populated for `access_token`
    * credentials; `null` for API keys.
@@ -115,8 +119,7 @@ export interface InvalidAgentCredential {
 
 /** The result of validating an agent credential. */
 export type AgentCredentialValidation =
-  | ValidAgentCredential
-  | InvalidAgentCredential;
+  ValidAgentCredential | InvalidAgentCredential;
 
 export interface SerializedAgentCredentialValidation {
   valid: boolean;

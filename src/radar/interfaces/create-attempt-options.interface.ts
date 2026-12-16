@@ -14,4 +14,6 @@ export interface CreateAttemptOptions {
   authMethod: RadarStandaloneAssessRequestAuthMethod;
   /** The action being performed. */
   action: RadarStandaloneAssessRequestAction;
+  /** An optional Radar signals ID for the request. */
+  signalsId?: string;
 }

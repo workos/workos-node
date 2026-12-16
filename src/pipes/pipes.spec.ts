@@ -5,31 +5,192 @@ import {
   fetchOnce,
   fetchURL,
   fetchMethod,
+  fetchSearchParams,
   fetchBody,
 } from '../common/utils/test-utils';
 import { WorkOS } from '../workos';
 
+import listDataIntegrationFixture from './fixtures/list-data-integration.json';
+import dataIntegrationFixture from './fixtures/data-integration.json';
+import dataIntegrationFinishConnectionResponseFixture from './fixtures/data-integration-finish-connection-response.json';
 import connectedAccountFixture from './fixtures/connected-account.json';
 import dataIntegrationAuthorizeUrlResponseFixture from './fixtures/data-integration-authorize-url-response.json';
 import dataIntegrationCredentialsResponseFixture from './fixtures/data-integration-credentials-response.json';
 import dataIntegrationAccessTokenResponseFixture from './fixtures/data-integration-access-token-response.json';
 import dataIntegrationsListResponseFixture from './fixtures/data-integrations-list-response.json';
+import dataIntegrationConfigurationListResponseFixture from './fixtures/data-integration-configuration-list-response.json';
+import dataIntegrationConfigurationResponseFixture from './fixtures/data-integration-configuration-response.json';
 
 const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+
+function expectDataIntegration(result: any) {
+  expect(result.object).toBe('data_integration');
+  expect(result.id).toBe('data_integration_01EHZNVPK3SFK441A1RGBFSHRT');
+  expect(result.slug).toBe('github');
+  expect(result.integrationType).toBe('github');
+  expect(result.ownership).toBe('user');
+  expect(result.description).toBe('Production GitHub app');
+  expect(result.enabled).toBe(true);
+  expect(result.state).toBe('valid');
+  expect(result.scopes).toEqual(['repo', 'read:org']);
+  expect(result.redirectUri).toBe(
+    'https://api.workos.com/data-integrations/github/dik_01EHZNVPK3SFK441A1RGBFSHRT/callback',
+  );
+  expect(result.authMethods).toEqual(['oauth']);
+  expect(result.installation).toBeNull();
+  expect(result.config).toEqual({ account: 'myorg-myaccount' });
+  expect(result.createdAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+  expect(result.updatedAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+}
 
 function expectConnectedAccount(result: any) {
   expect(result.object).toBe('connected_account');
   expect(result.id).toBe('data_installation_01EHZNVPK3SFK441A1RGBFSHRT');
+  expect(result.connectionRole).toBe('compatibility');
+  expect(result.accountIdentifier).toBe('workspace_123');
+  expect(result.accountDisplayName).toBe('Acme production');
   expect(result.userId).toBe('user_01EHZNVPK3SFK441A1RGBFSHRT');
   expect(result.organizationId).toBeNull();
   expect(result.scopes).toEqual(['repo', 'user:email']);
   expect(result.state).toBe('connected');
-  expect(result.createdAt).toBe('2024-01-16T14:20:00.000Z');
-  expect(result.updatedAt).toBe('2024-01-16T14:20:00.000Z');
+  expect(result.createdAt).toEqual(new Date('2024-01-16T14:20:00.000Z'));
+  expect(result.updatedAt).toEqual(new Date('2024-01-16T14:20:00.000Z'));
+}
+
+function expectDataIntegrationsListResponse(result: any) {
+  expect(result.object).toBe('list');
 }
 
 describe('Pipes', () => {
   beforeEach(() => fetch.resetMocks());
+
+  describe('listDataIntegrations', () => {
+    it('returns paginated results', async () => {
+      fetchOnce(listDataIntegrationFixture);
+
+      const { data, listMetadata } = await workos.pipes.listDataIntegrations({
+        order: 'desc',
+        ownership: 'user',
+      });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe('/data-integrations');
+      expect(fetchSearchParams()).toHaveProperty('order');
+      expect(Array.isArray(data)).toBe(true);
+      expect(listMetadata).toBeDefined();
+      expect(data.length).toBeGreaterThan(0);
+      expectDataIntegration(data[0]);
+    });
+  });
+
+  describe('createDataIntegration', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(dataIntegrationFixture);
+
+      const result = await workos.pipes.createDataIntegration({
+        provider: 'provider_01234',
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe('/data-integrations');
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({ provider: 'provider_01234' }),
+      );
+      expectDataIntegration(result);
+    });
+  });
+
+  describe('finishConnection', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(dataIntegrationFinishConnectionResponseFixture);
+
+      const result = await workos.pipes.finishConnection({
+        connectCode: 'test_connect_code',
+        codeVerifier: 'test_code_verifier',
+        state: 'test_state',
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/data-integrations/finish',
+      );
+      expect(fetchBody()).toEqual({
+        connect_code: 'test_connect_code',
+        code_verifier: 'test_code_verifier',
+        state: 'test_state',
+      });
+      expect(result.connectedAccount).toMatchObject({
+        object: 'connected_account',
+        id: 'data_installation_01EHZNVPK3SFK441A1RGBFSHRT',
+        accountDisplayName: 'Acme production',
+        userId: 'user_01EHZNVPK3SFK441A1RGBFSHRT',
+        state: 'connected',
+        establishedByUserId: 'user_01EHZNVPK3SFK441A1RGBFSHRT',
+        stateReason: null,
+        createdAt: new Date('2024-01-16T14:20:00.000Z'),
+        warnings: [
+          {
+            code: 'duplicate_account_display_name',
+            message:
+              'Another connection for this provider and owner has the same label.',
+          },
+        ],
+      });
+    });
+  });
+
+  describe('getDataIntegration', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(dataIntegrationFixture);
+
+      const result = await workos.pipes.getDataIntegration({
+        slug: 'test_slug',
+      });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/data-integrations/test_slug',
+      );
+      expectDataIntegration(result);
+    });
+  });
+
+  describe('updateDataIntegration', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(dataIntegrationFixture);
+
+      const result = await workos.pipes.updateDataIntegration({
+        slug: 'test_slug',
+        enabled: true,
+        credentials: { type: 'custom' },
+      });
+
+      expect(fetchMethod()).toBe('PUT');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/data-integrations/test_slug',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          enabled: true,
+          credentials: { type: 'custom' },
+        }),
+      );
+      expectDataIntegration(result);
+    });
+  });
+
+  describe('deleteDataIntegration', () => {
+    it('sends a DELETE request', async () => {
+      fetchOnce({}, { status: 204 });
+
+      await workos.pipes.deleteDataIntegration({ slug: 'test_slug' });
+
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/data-integrations/test_slug',
+      );
+    });
+  });
 
   describe('updateDataIntegrationApiKey', () => {
     it('sends the correct request and returns result', async () => {
@@ -39,6 +200,8 @@ describe('Pipes', () => {
         slug: 'test_slug',
         userId: 'user_id_01234',
         secret: 'test_secret',
+        accountDisplayName: 'Acme production',
+        accountIdentifier: null,
       });
 
       expect(fetchMethod()).toBe('PUT');
@@ -49,6 +212,8 @@ describe('Pipes', () => {
         expect.objectContaining({
           user_id: 'user_id_01234',
           secret: 'test_secret',
+          account_display_name: 'Acme production',
+          account_identifier: null,
         }),
       );
       expectConnectedAccount(result);
@@ -74,6 +239,71 @@ describe('Pipes', () => {
       expect(result.url).toBe(
         'https://api.workos.com/data-integrations/q2czJKmVAraSBg8xFpT7M9uR/authorize-redirect',
       );
+      expect(result.state).toBe('01K8ZQ6Y3J4N5P7R9T2V4W6X8Z');
+    });
+
+    it('sends the code challenge and returns the completion mode', async () => {
+      fetchOnce(dataIntegrationAuthorizeUrlResponseFixture);
+
+      const result = await workos.pipes.authorizeDataIntegration({
+        slug: 'test_slug',
+        userId: 'user_id_01234',
+        returnTo: 'https://example.com/callback',
+        codeChallenge: 'test_code_challenge',
+        codeChallengeMethod: 'S256',
+      });
+
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          return_to: 'https://example.com/callback',
+          code_challenge: 'test_code_challenge',
+          code_challenge_method: 'S256',
+        }),
+      );
+      expect(result.completion).toBe('finish_required');
+    });
+
+    it('leaves completion undefined when the response omits it', async () => {
+      fetchOnce({
+        url: 'https://api.workos.com/data-integrations/q2czJKmVAraSBg8xFpT7M9uR/authorize-redirect',
+      });
+
+      const result = await workos.pipes.authorizeDataIntegration({
+        slug: 'test_slug',
+        userId: 'user_id_01234',
+      });
+
+      expect(result.completion).toBeUndefined();
+    });
+  });
+
+  describe('updateDataIntegrationClientCredentials', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(connectedAccountFixture);
+
+      const result = await workos.pipes.updateDataIntegrationClientCredentials({
+        slug: 'test_slug',
+        userId: 'user_id_01234',
+        clientId: 'client_id_01234',
+        clientSecret: 'test_client_secret',
+        accountDisplayName: 'Acme production',
+        accountIdentifier: 'workspace_123',
+      });
+
+      expect(fetchMethod()).toBe('PUT');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/data-integrations/test_slug/client-credentials',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          user_id: 'user_id_01234',
+          client_id: 'client_id_01234',
+          client_secret: 'test_client_secret',
+          account_display_name: 'Acme production',
+          account_identifier: 'workspace_123',
+        }),
+      );
+      expectConnectedAccount(result);
     });
   });
 
@@ -97,6 +327,61 @@ describe('Pipes', () => {
     });
   });
 
+  describe('getOrganizationDataIntegration', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(dataIntegrationFixture);
+
+      const result = await workos.pipes.getOrganizationDataIntegration({
+        slug: 'test_slug',
+      });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/data-integrations/test_slug/organization',
+      );
+      expectDataIntegration(result);
+    });
+  });
+
+  describe('updateOrganizationDataIntegration', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(dataIntegrationFixture);
+
+      const result = await workos.pipes.updateOrganizationDataIntegration({
+        slug: 'test_slug',
+        enabled: true,
+        credentials: { type: 'custom' },
+      });
+
+      expect(fetchMethod()).toBe('PUT');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/data-integrations/test_slug/organization',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          enabled: true,
+          credentials: { type: 'custom' },
+        }),
+      );
+      expectDataIntegration(result);
+    });
+  });
+
+  describe('deleteOrganizationDataIntegration', () => {
+    it('sends a DELETE request', async () => {
+      fetchOnce({}, { status: 204 });
+
+      await workos.pipes.deleteOrganizationDataIntegration({
+        slug: 'test_slug',
+      });
+
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/data-integrations/test_slug/organization',
+      );
+    });
+  });
+
   describe('getAccessToken', () => {
     it('sends the correct request and returns result', async () => {
       fetchOnce(dataIntegrationAccessTokenResponseFixture);
@@ -117,6 +402,158 @@ describe('Pipes', () => {
     });
   });
 
+  describe('getOrganizationConnectedAccount', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(connectedAccountFixture);
+
+      const result = await workos.pipes.getOrganizationConnectedAccount({
+        organizationId: 'test_organizationId',
+        slug: 'test_slug',
+        supportsMultipleConnections: true,
+        connectedAccountId: 'data_installation_01EHZNVPK3SFK441A1RGBFSHRT',
+      });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/connected_accounts/test_slug',
+      );
+      expectConnectedAccount(result);
+    });
+  });
+
+  describe('createOrganizationConnectedAccount', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(connectedAccountFixture);
+
+      const result = await workos.pipes.createOrganizationConnectedAccount({
+        organizationId: 'test_organizationId',
+        slug: 'test_slug',
+        userId: 'user_id_01234',
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/connected_accounts/test_slug',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({ user_id: 'user_id_01234' }),
+      );
+      expectConnectedAccount(result);
+    });
+  });
+
+  describe('updateOrganizationConnectedAccount', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(connectedAccountFixture);
+
+      const result = await workos.pipes.updateOrganizationConnectedAccount({
+        organizationId: 'test_organizationId',
+        slug: 'test_slug',
+        supportsMultipleConnections: true,
+        connectedAccountId: 'data_installation_01EHZNVPK3SFK441A1RGBFSHRT',
+        userId: 'user_id_01234',
+      });
+
+      expect(fetchMethod()).toBe('PUT');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/connected_accounts/test_slug',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({ user_id: 'user_id_01234' }),
+      );
+      expectConnectedAccount(result);
+    });
+  });
+
+  describe('deleteOrganizationConnectedAccount', () => {
+    it('sends a DELETE request', async () => {
+      fetchOnce({}, { status: 204 });
+
+      await workos.pipes.deleteOrganizationConnectedAccount({
+        organizationId: 'test_organizationId',
+        slug: 'test_slug',
+        supportsMultipleConnections: true,
+        connectedAccountId: 'data_installation_01EHZNVPK3SFK441A1RGBFSHRT',
+      });
+
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/connected_accounts/test_slug',
+      );
+    });
+  });
+
+  describe('listOrganizationDataIntegrationConfigurations', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(dataIntegrationConfigurationListResponseFixture);
+
+      const result =
+        await workos.pipes.listOrganizationDataIntegrationConfigurations({
+          organizationId: 'test_organizationId',
+          ownership: 'user',
+        });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/data_integration_configurations',
+      );
+      expect(result.object).toBe('list');
+    });
+  });
+
+  describe('updateOrganizationDataIntegrationConfiguration', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(dataIntegrationConfigurationResponseFixture);
+
+      const result =
+        await workos.pipes.updateOrganizationDataIntegrationConfiguration({
+          organizationId: 'test_organizationId',
+          slug: 'test_slug',
+          ownership: 'user',
+          enabled: true,
+          clientId: 'client_id_01234',
+        });
+
+      expect(fetchMethod()).toBe('PUT');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/data_integration_configurations/test_slug',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          enabled: true,
+          client_id: 'client_id_01234',
+        }),
+      );
+      expect(result.object).toBe('data_integration_configuration');
+      expect(result.id).toBe('data_integration_01EHZNVPK3SFK441A1RGBFSHRT');
+      expect(result.organizationId).toBe('org_01EHZNVPK3SFK441A1RGBFSHRT');
+      expect(result.slug).toBe('github');
+      expect(result.name).toBe('GitHub');
+      expect(result.enabled).toBe(true);
+      expect(result.scopes).toEqual(['repo', 'user:email']);
+      expect(result.config).toEqual({ account: 'myorg-myaccount' });
+      expect(result.createdAt).toBe('2024-01-15T10:30:00.000Z');
+      expect(result.updatedAt).toBe('2024-01-15T10:30:00.000Z');
+    });
+  });
+
+  describe('listOrganizationDataProviders', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(dataIntegrationsListResponseFixture);
+
+      const result = await workos.pipes.listOrganizationDataProviders({
+        organizationId: 'test_organizationId',
+        supportsMultipleConnections: true,
+      });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/organizations/test_organizationId/data_providers',
+      );
+      expectDataIntegrationsListResponse(result);
+    });
+  });
+
   describe('getUserConnectedAccount', () => {
     it('returns the expected result', async () => {
       fetchOnce(connectedAccountFixture);
@@ -125,11 +562,67 @@ describe('Pipes', () => {
         userId: 'test_userId',
         slug: 'test_slug',
         organizationId: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+        supportsMultipleConnections: true,
+        connectedAccountId: 'data_installation_01EHZNVPK3SFK441A1RGBFSHRT',
       });
 
       expect(fetchMethod()).toBe('GET');
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/user_management/users/test_userId/connected_accounts/test_slug',
+      );
+      expectConnectedAccount(result);
+    });
+  });
+
+  describe('createUserConnectedAccount', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(connectedAccountFixture);
+
+      const result = await workos.pipes.createUserConnectedAccount({
+        userId: 'test_userId',
+        slug: 'test_slug',
+        organizationId: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+        accessToken: 'test_access_token',
+        refreshToken: 'test_refresh_token',
+      });
+
+      expect(fetchMethod()).toBe('POST');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/user_management/users/test_userId/connected_accounts/test_slug',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          access_token: 'test_access_token',
+          refresh_token: 'test_refresh_token',
+        }),
+      );
+      expectConnectedAccount(result);
+    });
+  });
+
+  describe('updateUserConnectedAccount', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(connectedAccountFixture);
+
+      const result = await workos.pipes.updateUserConnectedAccount({
+        userId: 'test_userId',
+        slug: 'test_slug',
+        organizationId: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+        supportsMultipleConnections: true,
+        connectedAccountId: 'data_installation_01EHZNVPK3SFK441A1RGBFSHRT',
+        accessToken: 'test_access_token',
+        refreshToken: 'test_refresh_token',
+      });
+
+      expect(fetchMethod()).toBe('PUT');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/user_management/users/test_userId/connected_accounts/test_slug',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          access_token: 'test_access_token',
+          refresh_token: 'test_refresh_token',
+        }),
       );
       expectConnectedAccount(result);
     });
@@ -143,12 +636,20 @@ describe('Pipes', () => {
         userId: 'test_userId',
         slug: 'test_slug',
         organizationId: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+        supportsMultipleConnections: true,
+        connectedAccountId: 'data_installation_01EHZNVPK3SFK441A1RGBFSHRT',
       });
 
       expect(fetchMethod()).toBe('DELETE');
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/user_management/users/test_userId/connected_accounts/test_slug',
       );
+      expect(fetchSearchParams()).toEqual({
+        organization_id: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+        supports_multiple_connections: 'true',
+        connected_account_id: 'data_installation_01EHZNVPK3SFK441A1RGBFSHRT',
+      });
+      expect(fetchSearchParams()).not.toHaveProperty('query');
     });
   });
 
@@ -159,13 +660,14 @@ describe('Pipes', () => {
       const result = await workos.pipes.listUserDataProviders({
         userId: 'test_userId',
         organizationId: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+        supportsMultipleConnections: true,
       });
 
       expect(fetchMethod()).toBe('GET');
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/user_management/users/test_userId/data_providers',
       );
-      expect(result.object).toBe('list');
+      expectDataIntegrationsListResponse(result);
     });
   });
 });

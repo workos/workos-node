@@ -37,7 +37,8 @@ export function deserializeAgentCredentialValidation(
   return {
     valid: true,
     registrationId: validation.registration_id,
-    expiresAt: validation.expires_at,
+    expiresAt:
+      validation.expires_at != null ? new Date(validation.expires_at) : null,
     claims: null,
   };
 }
@@ -53,6 +54,7 @@ export function deserializeAgentAccessTokenClaims(
     organizationId: payload.org_id,
     scope: payload.scope,
     actor: payload.act,
+    subProfile: payload.sub_profile,
     expiresAt: payload.exp,
     issuedAt: payload.iat,
   };
