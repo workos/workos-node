@@ -7,7 +7,7 @@ import type {
 import type {
   ListMetadata,
   ListMetadataResponse,
-} from './list-metadata.interface';
+} from '../../vault/interfaces/list-metadata.interface';
 
 export interface GroupRoleAssignmentList {
   /** Indicates this is a list response. */

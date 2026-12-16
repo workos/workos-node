@@ -294,6 +294,7 @@ describe('Authorization', () => {
       const result = await workos.authorization.check({
         organizationMembershipId: 'test_organizationMembershipId',
         permissionSlug: 'test_permission_slug',
+        resourceId: 'resource_id_01234',
       });
 
       expect(fetchMethod()).toBe('POST');
@@ -301,7 +302,10 @@ describe('Authorization', () => {
         '/authorization/organization_memberships/test_organizationMembershipId/check',
       );
       expect(fetchBody()).toEqual(
-        expect.objectContaining({ permission_slug: 'test_permission_slug' }),
+        expect.objectContaining({
+          permission_slug: 'test_permission_slug',
+          resource_id: 'resource_id_01234',
+        }),
       );
       expect(result.authorized).toBe(true);
     });
@@ -313,6 +317,7 @@ describe('Authorization', () => {
         workos.authorization.check({
           organizationMembershipId: 'test_organizationMembershipId',
           permissionSlug: 'test_permission_slug',
+          resourceId: 'resource_id_01234',
         }),
       ).rejects.toThrow();
     });
@@ -474,6 +479,7 @@ describe('Authorization', () => {
       const result = await workos.authorization.assignRole({
         organizationMembershipId: 'test_organizationMembershipId',
         roleSlug: 'test_role_slug',
+        resourceId: 'resource_id_01234',
       });
 
       expect(fetchMethod()).toBe('POST');
@@ -481,7 +487,10 @@ describe('Authorization', () => {
         '/authorization/organization_memberships/test_organizationMembershipId/role_assignments',
       );
       expect(fetchBody()).toEqual(
-        expect.objectContaining({ role_slug: 'test_role_slug' }),
+        expect.objectContaining({
+          role_slug: 'test_role_slug',
+          resource_id: 'resource_id_01234',
+        }),
       );
       expect(result).toBeDefined();
     });
@@ -493,6 +502,7 @@ describe('Authorization', () => {
         workos.authorization.assignRole({
           organizationMembershipId: 'test_organizationMembershipId',
           roleSlug: 'test_role_slug',
+          resourceId: 'resource_id_01234',
         }),
       ).rejects.toThrow();
     });
@@ -540,6 +550,7 @@ describe('Authorization', () => {
       await workos.authorization.removeRole({
         organizationMembershipId: 'test_organizationMembershipId',
         roleSlug: 'test_role_slug',
+        resourceId: 'resource_id_01234',
       });
 
       expect(fetchMethod()).toBe('DELETE');
@@ -547,7 +558,10 @@ describe('Authorization', () => {
         '/authorization/organization_memberships/test_organizationMembershipId/role_assignments',
       );
       expect(fetchBody()).toEqual(
-        expect.objectContaining({ role_slug: 'test_role_slug' }),
+        expect.objectContaining({
+          role_slug: 'test_role_slug',
+          resource_id: 'resource_id_01234',
+        }),
       );
     });
 
@@ -558,6 +572,7 @@ describe('Authorization', () => {
         workos.authorization.removeRole({
           organizationMembershipId: 'test_organizationMembershipId',
           roleSlug: 'test_role_slug',
+          resourceId: 'resource_id_01234',
         }),
       ).rejects.toThrow();
     });
@@ -867,19 +882,13 @@ describe('Authorization', () => {
         resourceTypeSlug: 'test_resourceTypeSlug',
         externalId: 'test_externalId',
         name: 'Test',
-        parentResourceId: 'parent_resource_id_01234',
       });
 
       expect(fetchMethod()).toBe('PATCH');
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/authorization/organizations/test_organizationId/resources/test_resourceTypeSlug/test_externalId',
       );
-      expect(fetchBody()).toEqual(
-        expect.objectContaining({
-          name: 'Test',
-          parent_resource_id: 'parent_resource_id_01234',
-        }),
-      );
+      expect(fetchBody()).toEqual(expect.objectContaining({ name: 'Test' }));
       expectAuthorizationResource(result);
     });
 
@@ -892,7 +901,6 @@ describe('Authorization', () => {
           resourceTypeSlug: 'test_resourceTypeSlug',
           externalId: 'test_externalId',
           name: 'Test',
-          parentResourceId: 'parent_resource_id_01234',
         }),
       ).rejects.toThrow();
     });
@@ -1120,19 +1128,13 @@ describe('Authorization', () => {
       const result = await workos.authorization.updateResource({
         resourceId: 'test_resourceId',
         name: 'Test',
-        parentResourceId: 'parent_resource_id_01234',
       });
 
       expect(fetchMethod()).toBe('PATCH');
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/authorization/resources/test_resourceId',
       );
-      expect(fetchBody()).toEqual(
-        expect.objectContaining({
-          name: 'Test',
-          parent_resource_id: 'parent_resource_id_01234',
-        }),
-      );
+      expect(fetchBody()).toEqual(expect.objectContaining({ name: 'Test' }));
       expectAuthorizationResource(result);
     });
 
@@ -1143,7 +1145,6 @@ describe('Authorization', () => {
         workos.authorization.updateResource({
           resourceId: 'test_resourceId',
           name: 'Test',
-          parentResourceId: 'parent_resource_id_01234',
         }),
       ).rejects.toThrow();
     });

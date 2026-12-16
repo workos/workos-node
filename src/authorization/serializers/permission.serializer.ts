@@ -18,3 +18,15 @@ export const deserializePermission = (
   createdAt: new Date(response.created_at),
   updatedAt: new Date(response.updated_at),
 });
+
+export const serializePermission = (model: Permission): PermissionResponse => ({
+  object: model.object,
+  id: model.id,
+  slug: model.slug,
+  name: model.name,
+  description: model.description,
+  system: model.system,
+  resource_type_slug: model.resourceTypeSlug,
+  created_at: model.createdAt.toISOString(),
+  updated_at: model.updatedAt.toISOString(),
+});

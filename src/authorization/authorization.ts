@@ -336,9 +336,10 @@ export class Authorization {
    * Replace all role assignments for a group
    *
    * Replace all role assignments for a group with the provided list. Existing assignments not in the list will be removed.
-   * @param options - The request options.
+   * @param options - Object containing roleAssignments.
    * @param options.groupId - The ID of the group.
    * @example "group_01HXYZ123456789ABCDEFGHIJ"
+   * @param options.roleAssignments - The list of role assignments that should exist for the group. All existing assignments will be replaced.
    * @returns {Promise<GroupRoleAssignmentList>}
    * @throws {AuthorizationException} 403
    * @throws {NotFoundException} 404
@@ -362,9 +363,13 @@ export class Authorization {
    * Update role assignments for a group
    *
    * Add and remove role assignments for a group in a single atomic operation. Additions that already exist and removals that match no assignment are skipped. An assignment in both lists is rejected. `add` and `remove` must contain between 1 and 100 entries combined.
-   * @param options - The request options.
+   * @param options - The request body.
    * @param options.groupId - The ID of the group.
    * @example "group_01HXYZ123456789ABCDEFGHIJ"
+   * @param options.add - Role assignments to add to the group. Assignments that already exist are skipped.
+   * @example [{"role_slug":"admin"},{"role_slug":"member","resource_id":"authz_resource_01HXYZ123456789ABCDEFGH"}]
+   * @param options.remove - Role assignments to remove from the group. Entries that match no assignment are skipped.
+   * @example [{"role_slug":"editor","resource_type_slug":"project","resource_external_id":"proj-789"}]
    * @returns {Promise<void>}
    * @throws {BadRequestException} 400
    * @throws {AuthorizationException} 403
@@ -385,9 +390,17 @@ export class Authorization {
    * Remove group role assignments by criteria
    *
    * Remove role assignments from a group that match the provided criteria. Returns 404 when no matching active assignment is found.
-   * @param options - The request options.
+   * @param options - Object containing roleSlug.
    * @param options.groupId - The ID of the group.
    * @example "group_01HXYZ123456789ABCDEFGHIJ"
+   * @param options.roleSlug - The slug of the role to remove assignments for.
+   * @example "admin"
+   * @param options.resourceId - The ID of the resource. Mutually exclusive with `resource_external_id` and `resource_type_slug`.
+   * @example "authz_resource_01HXYZ123456789ABCDEFGH"
+   * @param options.resourceExternalId - The external ID of the resource.
+   * @example "proj-456"
+   * @param options.resourceTypeSlug - The resource type slug.
+   * @example "project"
    * @returns {Promise<void>}
    * @throws {AuthorizationException} 403
    * @throws {NotFoundException} 404
@@ -674,9 +687,13 @@ export class Authorization {
    * Update role assignments for an organization membership
    *
    * Add and remove role assignments for an organization membership in a single atomic operation. Each entry identifies a role and a resource, either by `resource_id` or by `resource_type_slug` and `resource_external_id`; to change an organization-level role, target the organization resource. Additions that already exist and removals that match no assignment are skipped. An assignment in both lists is rejected, as is a removal of a role granted only through a group. `add` and `remove` must contain between 1 and 100 entries combined.
-   * @param options - The request options.
+   * @param options - The request body.
    * @param options.organizationMembershipId - The ID of the organization membership.
    * @example "om_01HXYZ123456789ABCDEFGHIJ"
+   * @param options.add - Role assignments to add to the organization membership. Assignments that already exist are skipped.
+   * @example [{"role_slug":"editor","resource_id":"authz_resource_01HXYZ123456789ABCDEFGH"}]
+   * @param options.remove - Role assignments to remove from the organization membership. Entries that match no assignment are skipped. Roles granted through a group cannot be removed.
+   * @example [{"role_slug":"viewer","resource_type_slug":"project","resource_external_id":"project-ext-456"}]
    * @returns {Promise<void>}
    * @throws {BadRequestException} 400
    * @throws {AuthorizationException} 403

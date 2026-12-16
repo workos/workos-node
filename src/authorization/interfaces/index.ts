@@ -37,6 +37,7 @@ export * from './get-group-role-assignment-options.interface';
 export * from './get-organization-role-options.interface';
 export * from './get-permission-options.interface';
 export * from './get-resource-options.interface';
+export * from './group-role-assignment-list.interface';
 export * from './group-role-assignment-resource.interface';
 export * from './group-role-assignment.interface';
 export * from './list-authorization-resources-options.interface';

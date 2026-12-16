@@ -5,7 +5,7 @@ import type {
   GroupRoleAssignmentListResponse,
 } from '../interfaces/group-role-assignment-list.interface';
 import { deserializeGroupRoleAssignment } from './group-role-assignment.serializer';
-import { deserializeListMetadata } from './list-metadata.serializer';
+import { deserializeListMetadata } from '../../vault/serializers/list-metadata.serializer';
 
 export const deserializeGroupRoleAssignmentList = (
   response: GroupRoleAssignmentListResponse,

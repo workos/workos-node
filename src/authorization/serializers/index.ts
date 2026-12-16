@@ -15,7 +15,6 @@ export * from './delete-group-role-assignments-by-criteria.serializer';
 export * from './group-role-assignment.serializer';
 export * from './group-role-assignment-list.serializer';
 export * from './group-role-assignment-resource.serializer';
-export * from './list-metadata.serializer';
 export * from './patch-group-role-assignments.serializer';
 export * from './patch-role-assignment-entry.serializer';
 export * from './patch-role-assignments.serializer';

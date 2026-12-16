@@ -9,9 +9,6 @@ import type {
   GroupRoleAssignmentResourceResponse,
 } from './group-role-assignment-resource.interface';
 
-type RoleAssignmentResource = GroupRoleAssignmentResource;
-type RoleAssignmentResourceResponse = GroupRoleAssignmentResourceResponse;
-
 export interface GroupRoleAssignment {
   /** Distinguishes the group role assignment object. */
   object: 'group_role_assignment';
@@ -22,7 +19,7 @@ export interface GroupRoleAssignment {
   /** The role included in the assignment. */
   role: SlimRole;
   /** The resource the role is assigned on. */
-  resource: RoleAssignmentResource;
+  resource: GroupRoleAssignmentResource;
   /** An ISO 8601 timestamp. */
   createdAt: Date;
   /** An ISO 8601 timestamp. */
@@ -34,7 +31,7 @@ export interface GroupRoleAssignmentResponse {
   id: string;
   group_id: string;
   role: SlimRoleResponse;
-  resource: RoleAssignmentResourceResponse;
+  resource: GroupRoleAssignmentResourceResponse;
   created_at: string;
   updated_at: string;
 }
