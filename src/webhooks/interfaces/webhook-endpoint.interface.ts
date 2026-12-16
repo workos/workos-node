@@ -9,8 +9,8 @@ export interface WebhookEndpoint {
   id: string;
   /** The URL to which webhooks are sent. */
   endpointUrl: string;
-  /** The secret used to sign webhook payloads. */
-  secret: string;
+  /** The secret used to sign webhook payloads. A scoped API key receives it only in the response that creates the endpoint. */
+  secret?: string;
   /** Whether the Webhook Endpoint is enabled or disabled. */
   status: WebhookEndpointStatus;
   /** The events that the Webhook Endpoint is subscribed to. */
@@ -25,7 +25,7 @@ export interface WebhookEndpointResponse {
   object: 'webhook_endpoint';
   id: string;
   endpoint_url: string;
-  secret: string;
+  secret?: string;
   status: WebhookEndpointStatus;
   events: string[];
   created_at: string;
