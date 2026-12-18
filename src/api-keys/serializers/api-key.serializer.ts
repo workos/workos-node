@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 import { ApiKey, SerializedApiKey } from '../interfaces/api-key.interface';
 
 export function deserializeApiKey(apiKey: SerializedApiKey): ApiKey {
