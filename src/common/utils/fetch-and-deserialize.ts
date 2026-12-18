@@ -23,7 +23,8 @@ export const fetchAndDeserialize = async <T, U>(
   requestOptions?: GetOptions,
 ): Promise<List<U>> => {
   const { data } = await workos.get<ListResponse<T>>(endpoint, {
-    query: setDefaultOptions(options),
+    // Events are always returned oldest first and accept only an after cursor.
+    query: endpoint === '/events' ? options : setDefaultOptions(options),
     ...requestOptions,
   });
 
