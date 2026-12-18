@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 import { PaginationOptions } from '../../common/interfaces/pagination-options.interface';
 
 /** Who may mint sessions from an agent blueprint. */

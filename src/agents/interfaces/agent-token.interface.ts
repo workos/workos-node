@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 /** Tokens minted for an agent session. */
 export interface AgentToken {
   /** The access token for the agent session. */

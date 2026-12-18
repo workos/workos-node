@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 import { PaginationOptions } from '../../common/interfaces/pagination-options.interface';
 
 /** The lifecycle status of an agent instance session. */

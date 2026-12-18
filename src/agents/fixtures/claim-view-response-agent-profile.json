@@ -1,0 +1,6 @@
+{
+  "id": "agent_blueprint_01EHWNCE74X7JSDV0X3SZ3KJNY",
+  "name": "Personal Shopper",
+  "permissions_enforcement": "rbac",
+  "permissions": ["gifts:read", "gifts:claim"]
+}

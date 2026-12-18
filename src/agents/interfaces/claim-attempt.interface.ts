@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 import { AgentRegistrationStatus } from './agent-registration.interface';
 
 /** Options for linking an external user to a claim attempt via the admin API. */

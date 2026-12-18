@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 import { SubjectProfile } from '../../common/interfaces/subject-profile.interface';
 
 /** The type of agent credential to validate. */
