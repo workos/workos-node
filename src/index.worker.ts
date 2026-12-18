@@ -18,6 +18,7 @@ export { CreateRuleWithTargetsError } from './feature-flags/create-rule-with-tar
 export * from './organizations/interfaces';
 export * from './organization-domains/interfaces';
 export * from './passwordless/interfaces';
+export * from './platform-teams/interfaces';
 export * from './admin-portal/interfaces';
 export * from './sso/interfaces';
 export * from './user-management/interfaces';
