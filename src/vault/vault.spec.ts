@@ -10,12 +10,18 @@ import {
 } from '../common/utils/test-utils';
 import { WorkOS } from '../workos';
 
+import listVaultKeySummaryFixture from './fixtures/list-vault-key-summary.json';
 import createDataKeyResponseFixture from './fixtures/create-data-key-response.json';
 import decryptResponseFixture from './fixtures/decrypt-response.json';
+import vaultKeyMetadataResponseFixture from './fixtures/vault-key-metadata-response.json';
+import vaultKeyFixture from './fixtures/vault-key.json';
+import updateVaultKeyResponseFixture from './fixtures/update-vault-key-response.json';
+import deleteVaultKeyResponseFixture from './fixtures/delete-vault-key-response.json';
 import listObjectSummaryFixture from './fixtures/list-object-summary.json';
 import objectMetadataFixture from './fixtures/object-metadata.json';
 import vaultObjectFixture from './fixtures/vault-object.json';
 import objectWithoutValueFixture from './fixtures/object-without-value.json';
+import deleteObjectResponseFixture from './fixtures/delete-object-response.json';
 import versionListResponseFixture from './fixtures/version-list-response.json';
 
 const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
@@ -45,6 +51,39 @@ function expectObjectWithoutValue(result: any) {
 describe('Vault', () => {
   beforeEach(() => fetch.resetMocks());
 
+  describe('listKeys', () => {
+    it('returns paginated results', async () => {
+      fetchOnce(listVaultKeySummaryFixture);
+
+      const { data, listMetadata } = await workos.vault.listKeys({
+        search: '[{"key":"context_key","value":"organization_id"}]',
+      });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe('/vault/v1/keys');
+      expect(fetchSearchParams()).not.toHaveProperty('order');
+      expect(Array.isArray(data)).toBe(true);
+      expect(listMetadata).toBeDefined();
+      expect(data.length).toBeGreaterThan(0);
+      expect(data[0].context).toEqual({
+        organization_id: 'org_01K8ZYT4AWJ6XP0E0S8CTBHE3P',
+      });
+      expect(data[0].createdAt.toISOString()).toBe('2024-06-15T10:30:00.000Z');
+      expect(data[0].id).toBe('bf65e326-43a0-4b20-88c4-07ff3de5434c');
+      expect(data[0].provider).toBe('wos_vault');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.vault.listKeys({
+          search: '[{"key":"context_key","value":"organization_id"}]',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
   describe('createDataKey', () => {
     it('sends the correct request and returns result', async () => {
       fetchOnce(createDataKeyResponseFixture);
@@ -57,6 +96,12 @@ describe('Vault', () => {
       );
       expect(fetchBody()).toBeDefined();
       expect(result).toBeDefined();
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(workos.vault.createDataKey({} as any)).rejects.toThrow();
     });
   });
 
@@ -75,6 +120,47 @@ describe('Vault', () => {
       );
       expect(result).toBeDefined();
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.vault.decryptDataKey({ keys: 'test_keys' }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('getKeysByContext', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(vaultKeyMetadataResponseFixture);
+
+      const result = await workos.vault.getKeysByContext({} as any);
+
+      expect(fetchMethod()).toBe('PUT');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/vault/v1/keys/metadata',
+      );
+      expect(fetchBody()).toBeDefined();
+      expect(Object.keys(result.additionalProperties ?? {})).toEqual(['key']);
+      expect(result.additionalProperties?.key.context).toEqual({
+        organization_id: 'org_01K8ZYT4AWJ6XP0E0S8CTBHE3P',
+      });
+      expect(result.additionalProperties?.key.createdAt.toISOString()).toBe(
+        '2024-06-15T10:30:00.000Z',
+      );
+      expect(result.additionalProperties?.key.id).toBe(
+        'bf65e326-43a0-4b20-88c4-07ff3de5434c',
+      );
+      expect(result.additionalProperties?.key.provider).toBe('wos_vault');
+      expect(result.additionalProperties?.key.ready).toBe(true);
+      expect(result.additionalProperties?.key.state).toBe('enabled');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(workos.vault.getKeysByContext({} as any)).rejects.toThrow();
+    });
   });
 
   describe('createRekey', () => {
@@ -88,6 +174,90 @@ describe('Vault', () => {
       expect(fetchBody()).toBeDefined();
       expectCreateDataKeyResponse(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(workos.vault.createRekey({} as any)).rejects.toThrow();
+    });
+  });
+
+  describe('getKey', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(vaultKeyFixture);
+
+      const result = await workos.vault.getKey({ id: 'test_id' });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/vault/v1/keys/test_id',
+      );
+      expect(result.context).toEqual({
+        organization_id: 'org_01K8ZYT4AWJ6XP0E0S8CTBHE3P',
+      });
+      expect(result.createdAt.toISOString()).toBe('2024-06-15T10:30:00.000Z');
+      expect(result.id).toBe('bf65e326-43a0-4b20-88c4-07ff3de5434c');
+      expect(result.provider).toBe('wos_vault');
+      expect(result.ready).toBe(true);
+      expect(result.state).toBe('enabled');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(workos.vault.getKey({ id: 'test_id' })).rejects.toThrow();
+    });
+  });
+
+  describe('updateKey', () => {
+    it('sends the correct request and returns result', async () => {
+      fetchOnce(updateVaultKeyResponseFixture);
+
+      const result = await workos.vault.updateKey({
+        id: 'test_id',
+        rotationPeriod: 1,
+      });
+
+      expect(fetchMethod()).toBe('PUT');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/vault/v1/keys/test_id',
+      );
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({ rotation_period: 1 }),
+      );
+      expect(result.success).toBe(true);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.vault.updateKey({ id: 'test_id', rotationPeriod: 1 }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('deleteKey', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(deleteVaultKeyResponseFixture);
+
+      const result = await workos.vault.deleteKey({ id: 'test_id' });
+
+      expect(fetchMethod()).toBe('DELETE');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/vault/v1/keys/test_id',
+      );
+      expect(result.scheduledDeletion.toISOString()).toBe(
+        '2024-06-22T10:30:00.000Z',
+      );
+      expect(result.success).toBe(true);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(workos.vault.deleteKey({ id: 'test_id' })).rejects.toThrow();
+    });
   });
 
   describe('listObjects', () => {
@@ -96,8 +266,8 @@ describe('Vault', () => {
 
       const { data, listMetadata } = await workos.vault.listObjects({
         order: 'desc',
-        search: 'test_search',
-        updatedAfter: new Date('2023-01-01T00:00:00.000Z'),
+        search: 'my-secret',
+        updatedAfter: new Date('2024-01-01T00:00:00Z'),
       });
 
       expect(fetchMethod()).toBe('GET');
@@ -108,6 +278,18 @@ describe('Vault', () => {
       expect(data.length).toBeGreaterThan(0);
       expect(data[0].id).toBe('a1b2c3d4-e5f6-7890-abcd-ef1234567890');
       expect(data[0].name).toBe('my-secret');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.vault.listObjects({
+          order: 'desc',
+          search: 'my-secret',
+          updatedAfter: new Date('2024-01-01T00:00:00Z'),
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -130,6 +312,12 @@ describe('Vault', () => {
       expect(result.keyId).toBe('bf65e326-43a0-4b20-88c4-07ff3de5434c');
       expect(result.updatedAt.toISOString()).toBe('2024-06-15T10:30:00.000Z');
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(workos.vault.createObject({} as any)).rejects.toThrow();
+    });
   });
 
   describe('readObjectByName', () => {
@@ -143,6 +331,14 @@ describe('Vault', () => {
         '/vault/v1/kv/name/test_name',
       );
       expectVaultObject(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.vault.readObjectByName({ name: 'test_name' }),
+      ).rejects.toThrow();
     });
 
     // @oagen-ignore-start
@@ -170,6 +366,14 @@ describe('Vault', () => {
       expect(new URL(String(fetchURL())).pathname).toBe('/vault/v1/kv/test_id');
       expectVaultObject(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.vault.readObject({ id: 'test_id' }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('updateObject', () => {
@@ -188,23 +392,40 @@ describe('Vault', () => {
       );
       expect(result).toBeDefined();
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.vault.updateObject({ id: 'test_id', value: 'test_value' }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('deleteObject', () => {
-    it('sends a DELETE request', async () => {
-      fetchOnce({}, { status: 204 });
+    it('returns the expected result', async () => {
+      fetchOnce(deleteObjectResponseFixture);
 
-      await workos.vault.deleteObject({
+      const result = await workos.vault.deleteObject({
         id: 'test_id',
-        versionCheck: 'test_version_check',
+        versionCheck: 'c3d4e5f6-7890-abcd-ef12-34567890abcd',
       });
 
       expect(fetchMethod()).toBe('DELETE');
       expect(new URL(String(fetchURL())).pathname).toBe('/vault/v1/kv/test_id');
-      expect(fetchSearchParams()).toEqual({
-        version_check: 'test_version_check',
-      });
-      expect(fetchSearchParams()).not.toHaveProperty('query');
+      expect(result.name).toBe('my-secret');
+      expect(result.success).toBe(true);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.vault.deleteObject({
+          id: 'test_id',
+          versionCheck: 'c3d4e5f6-7890-abcd-ef12-34567890abcd',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -220,6 +441,14 @@ describe('Vault', () => {
       );
       expectObjectWithoutValue(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.vault.describeObject({ id: 'test_id' }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('listObjectVersions', () => {
@@ -233,6 +462,14 @@ describe('Vault', () => {
         '/vault/v1/kv/test_id/versions',
       );
       expect(Array.isArray(result)).toBe(true);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.vault.listObjectVersions({ id: 'test_id' }),
+      ).rejects.toThrow();
     });
   });
 

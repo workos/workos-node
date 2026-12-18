@@ -9,5 +9,5 @@ export const serializeUpdateObjectRequest = (
   model: UpdateObjectRequest,
 ): UpdateObjectRequestResponse => ({
   value: model.value,
-  version_check: model.versionCheck ?? null,
+  version_check: model.versionCheck,
 });

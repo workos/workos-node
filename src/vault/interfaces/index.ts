@@ -4,10 +4,20 @@ export * from './actor.interface';
 export * from './create-data-key-request.interface';
 export * from './create-data-key-response.interface';
 export * from './create-object-request.interface';
+export * from './create-rekey-options.interface';
 export * from './decrypt-request.interface';
 export * from './decrypt-response.interface';
+export * from './delete-key-options.interface';
+export * from './delete-object-response.interface';
+export * from './delete-vault-key-response.interface';
+export * from './delete-vault-object-options.interface';
+export * from './get-key-options.interface';
+export * from './get-keys-by-context-options.interface';
 export * from './key.interface';
 export * from './key/decrypt-data-key.interface';
+export * from './list-keys-options.interface';
+export * from './list-metadata.interface';
+export * from './list-objects-options.interface';
 export * from './object-metadata.interface';
 export * from './object-summary.interface';
 export * from './object-version.interface';
@@ -16,8 +26,51 @@ export * from './object/create-object.interface';
 export * from './object/delete-object.interface';
 export * from './object/read-object.interface';
 export * from './object/update-object.interface';
+export * from './read-object-by-name-options.interface';
 export * from './rekey-request.interface';
+export * from './update-key-options.interface';
 export * from './update-object-request.interface';
+export * from './update-vault-key-request.interface';
+export * from './update-vault-key-response.interface';
+export * from './vault-key-metadata-request.interface';
+export * from './vault-key-metadata-response.interface';
+export * from './vault-key-provider.interface';
+export * from './vault-key-rotation.interface';
+export * from './vault-key-summary-provider.interface';
+export * from './vault-key-summary.interface';
+export * from './vault-key.interface';
 export * from './vault-object.interface';
 export * from './vault-order.interface';
+export * from './version-list-response.interface';
 export type { CreateDataKeyOptions } from './key/create-data-key.interface';
+export type {
+  VaultActorSource,
+  VaultActor,
+  VaultActorResponse,
+  VaultDataCreatedEventData,
+  VaultDataUpdatedEventData,
+  VaultDataCreatedEventResponseData,
+  VaultDataUpdatedEventResponseData,
+  VaultDataReadEventData,
+  VaultDataReadEventResponseData,
+  VaultDataDeletedEventData,
+  VaultDataDeletedEventResponseData,
+  VaultMetadataReadEventData,
+  VaultMetadataReadEventResponseData,
+  VaultNamesListedEventData,
+  VaultNamesListedEventResponseData,
+  VaultKekCreatedEventData,
+  VaultKekCreatedEventResponseData,
+  VaultDekReadEventData,
+  VaultDekReadEventResponseData,
+  VaultDekDecryptedEventData,
+  VaultDekDecryptedEventResponseData,
+  VaultByokKeyVerificationCompletedEventData,
+  VaultByokKeyVerificationCompletedEventResponseData,
+  VaultKekDeletedEventData,
+  VaultKekDeletedEventResponseData,
+  VaultDekRekeyedEventData,
+  VaultDekRekeyedEventResponseData,
+  VaultByokKeyDeletedEventData,
+  VaultByokKeyDeletedEventResponseData,
+} from './vault-event.interface';
