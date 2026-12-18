@@ -21,4 +21,5 @@ export type DirectoryType =
   | 's3'
   | 'sftp'
   | 'sftp workday'
-  | 'workday';
+  | 'workday'
+  | 'authentik scim v2.0';

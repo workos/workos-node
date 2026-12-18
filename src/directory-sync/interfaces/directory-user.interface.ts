@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 import { RoleResponse } from '../../roles/interfaces/';
 import {
   DirectoryGroup,

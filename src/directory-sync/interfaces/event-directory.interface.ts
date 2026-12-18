@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 import type { DirectoryType } from './directory-type.interface';
 import type { DirectoryState } from './directory-state.interface';
 
