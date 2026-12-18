@@ -17,6 +17,7 @@ export * from './feature-flags/interfaces';
 export { CreateRuleWithTargetsError } from './feature-flags/create-rule-with-targets-error';
 export * from './organizations/interfaces';
 export * from './organization-domains/interfaces';
+export * from './organizations-issuer-trusts/interfaces';
 export * from './passwordless/interfaces';
 export * from './admin-portal/interfaces';
 export * from './sso/interfaces';

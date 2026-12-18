@@ -27,6 +27,7 @@ import { DirectorySync } from './directory-sync/directory-sync';
 import { Events } from './events/events';
 import { Organizations } from './organizations/organizations';
 import { OrganizationDomains } from './organization-domains/organization-domains';
+import { OrganizationsIssuerTrusts } from './organizations-issuer-trusts/organizations-issuer-trusts';
 import { Passwordless } from './passwordless/passwordless';
 import { Pipes } from './pipes/pipes';
 import { Radar } from './radar/radar';
@@ -91,6 +92,7 @@ export class WorkOS {
   readonly multiFactorAuth = new MultiFactorAuth(this);
   readonly organizations = new Organizations(this);
   readonly organizationDomains = new OrganizationDomains(this);
+  readonly organizationsIssuerTrusts = new OrganizationsIssuerTrusts(this);
   readonly passwordless = new Passwordless(this);
   readonly pipes = new Pipes(this);
   readonly radar = new Radar(this);
