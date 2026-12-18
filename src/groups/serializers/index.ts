@@ -3,5 +3,6 @@
 export * from './create-group.serializer';
 export * from './create-group-membership.serializer';
 export * from './group.serializer';
+export * from './patch-group-memberships.serializer';
 export * from './update-group.serializer';
 export * from './user-organization-membership-base-list-data.serializer';

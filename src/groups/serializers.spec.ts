@@ -20,24 +20,35 @@ describe('CreateGroupMembershipSerializer', () => {
   it('serializes correctly', () => {
     const fixture =
       createGroupMembershipFixture as CreateGroupMembershipResponse;
-    const serialized = serializeCreateGroupMembership(fixture as any);
-    expect(serialized).toBeDefined();
+    const model = {
+      organizationMembershipId: fixture.organization_membership_id,
+    };
+    const serialized = serializeCreateGroupMembership(model as any);
+    expect(serialized).toEqual(expect.objectContaining(fixture));
   });
 });
 
 describe('CreateGroupSerializer', () => {
   it('serializes correctly', () => {
     const fixture = createGroupFixture as CreateGroupResponse;
-    const serialized = serializeCreateGroup(fixture as any);
-    expect(serialized).toBeDefined();
+    const model = {
+      name: fixture.name,
+      description: fixture.description,
+    };
+    const serialized = serializeCreateGroup(model as any);
+    expect(serialized).toEqual(expect.objectContaining(fixture));
   });
 });
 
 describe('UpdateGroupSerializer', () => {
   it('serializes correctly', () => {
     const fixture = updateGroupFixture as UpdateGroupResponse;
-    const serialized = serializeUpdateGroup(fixture as any);
-    expect(serialized).toBeDefined();
+    const model = {
+      name: fixture.name,
+      description: fixture.description,
+    };
+    const serialized = serializeUpdateGroup(model as any);
+    expect(serialized).toEqual(expect.objectContaining(fixture));
   });
 });
 
@@ -45,7 +56,13 @@ describe('GroupSerializer', () => {
   it('deserializes correctly', () => {
     const fixture = groupFixture as GroupResponse;
     const deserialized = deserializeGroup(fixture);
-    expect(deserialized).toBeDefined();
+    expect(deserialized.object).toEqual(fixture.object);
+    expect(deserialized.id).toEqual(fixture.id);
+    expect(deserialized.organizationId).toEqual(fixture.organization_id);
+    expect(deserialized.name).toEqual(fixture.name);
+    expect(deserialized.description).toEqual(fixture.description);
+    expect(deserialized.createdAt.toISOString()).toEqual(fixture.created_at);
+    expect(deserialized.updatedAt.toISOString()).toEqual(fixture.updated_at);
   });
 });
 
@@ -55,6 +72,13 @@ describe('UserOrganizationMembershipBaseListDataSerializer', () => {
       userOrganizationMembershipBaseListDataFixture as UserOrganizationMembershipBaseListDataResponse;
     const deserialized =
       deserializeUserOrganizationMembershipBaseListData(fixture);
-    expect(deserialized).toBeDefined();
+    expect(deserialized.object).toEqual(fixture.object);
+    expect(deserialized.id).toEqual(fixture.id);
+    expect(deserialized.userId).toEqual(fixture.user_id);
+    expect(deserialized.organizationId).toEqual(fixture.organization_id);
+    expect(deserialized.status).toEqual(fixture.status);
+    expect(deserialized.directoryManaged).toEqual(fixture.directory_managed);
+    expect(deserialized.createdAt.toISOString()).toEqual(fixture.created_at);
+    expect(deserialized.updatedAt.toISOString()).toEqual(fixture.updated_at);
   });
 });
