@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 export interface AuthorizationResource {
   /** Distinguishes the Resource object. */
   object: 'authorization_resource';
@@ -69,11 +70,17 @@ export interface SerializedCreateAuthorizationResourceOptions {
 
 export interface UpdateAuthorizationResourceOptions {
   resourceId: string;
+  parentResourceId?: string;
+  parentResourceExternalId?: string;
+  parentResourceTypeSlug?: string;
   name?: string;
   description?: string | null;
 }
 
 export interface SerializedUpdateAuthorizationResourceOptions {
+  parentResourceId?: string;
+  parentResourceExternalId?: string;
+  parentResourceTypeSlug?: string;
   name?: string;
   description?: string | null;
 }
