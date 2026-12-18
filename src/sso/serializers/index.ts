@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 export * from './authorize-logout.serializer';
 export * from './connection.serializer';
 export * from './connection-event.serializer';

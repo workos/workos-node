@@ -1,6 +1,7 @@
+// @oagen-ignore-file
 import { UnknownRecord } from '../../common/interfaces/unknown-record.interface';
 import { RoleResponse } from '../../roles/interfaces';
-import { ConnectionType } from './connection-type.enum';
+import { ConnectionType } from './connection-type.interface';
 
 export interface Profile<CustomAttributesType extends UnknownRecord> {
   object: 'profile';

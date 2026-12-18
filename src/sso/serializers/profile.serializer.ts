@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 import { UnknownRecord } from '../../common/interfaces/unknown-record.interface';
 import { Profile, ProfileResponse } from '../interfaces';
 
