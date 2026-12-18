@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 import { FactorType } from '../../multi-factor-auth/interfaces/factor.interface';
 import {
   Sms,
