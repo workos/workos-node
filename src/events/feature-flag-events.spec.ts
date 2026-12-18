@@ -394,11 +394,7 @@ describe('Namespaced feature flag events', () => {
         list_metadata: { before: null, after: null },
       });
       const result = await workos.events.listEvents({ events: [name] });
-      const {
-        environmentId: _environmentId,
-        owner: _owner,
-        ...historicalFlag
-      } = expectedFlag;
+      const { environmentId: _environmentId, ...historicalFlag } = expectedFlag;
       expect(result.data).toEqual([
         {
           id: 'event_test',
