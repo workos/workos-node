@@ -1,5 +1,5 @@
 import { deserializeUser } from './user.serializer';
-import userFixture from '../fixtures/user.json';
+import userFixture from '../fixtures/session-user.json';
 
 describe('deserializeUser', () => {
   it('includes metadata if present', () => {

@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 export interface EmailVerification {
   /** Distinguishes the email verification object. */
   object: 'email_verification';

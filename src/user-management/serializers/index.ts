@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 export * from './authenticate-with-code-options.serializer';
 export * from './authenticate-with-code-and-verifier-options.serializer';
 export * from './authenticate-with-magic-auth-options.serializer';
@@ -13,19 +14,16 @@ export * from './authentication-response.serializer';
 export * from './authorized-connect-application.serializer';
 export * from './create-magic-auth-options.serializer';
 export * from './create-password-reset-options.serializer';
-export * from './create-user-api-key-options.serializer';
 export * from './email-verification.serializer';
 export * from './enroll-auth-factor-options.serializer';
 export * from './invitation.serializer';
 export * from './list-sessions-options.serializer';
-export * from './list-user-api-keys-options.serializer';
 export * from './magic-auth.serializer';
 export * from './password-reset.serializer';
 export * from './reset-password-options.serializer';
 export * from './session.serializer';
 export * from './create-user-options.serializer';
 export * from './send-radar-sms-challenge-options.serializer';
-export * from './update-user-options.serializer';
 export * from './update-user-password-options.serializer';
 export * from './user.serializer';
 export * from './user-api-key.serializer';

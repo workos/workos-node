@@ -1,0 +1,18 @@
+{
+  "email": "marcelina.davis@example.com",
+  "first_name": "Marcelina",
+  "last_name": "Davis",
+  "name": "Marcelina Davis",
+  "email_verified": true,
+  "metadata": {
+    "timezone": "America/New_York"
+  },
+  "external_id": "f1ffa2b2-c20b-4d39-be5c-212726e11222",
+  "ip_address": "203.0.113.42",
+  "user_agent": "Mozilla/5.0",
+  "signals_id": "01JBS0GN92GC2RJQS4X9DBPQ2A",
+  "password": "strong_password_123!",
+  "password_hash": "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy",
+  "password_hash_type": "bcrypt",
+  "password_salt_position": "prefix"
+}

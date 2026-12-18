@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 import { PaginationOptions } from '../../common/interfaces';
 import { WaitlistEntryState } from './waitlist-entry.interface';
 

@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 export interface PasswordReset {
   /** Distinguishes the password reset object. */
   object: 'password_reset';

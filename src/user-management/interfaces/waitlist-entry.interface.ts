@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 export type WaitlistEntryState = 'pending' | 'approved' | 'denied';
 
 export interface WaitlistEntry {

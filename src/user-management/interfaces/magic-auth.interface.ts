@@ -1,3 +1,4 @@
+// @oagen-ignore-file
 export interface MagicAuth {
   /** Distinguishes the Magic Auth object. */
   object: 'magic_auth';
