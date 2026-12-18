@@ -96,7 +96,7 @@ jobs:
         id: generate-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ vars.SDK_BOT_APP_ID }}
+          client-id: ${{ vars.SDK_BOT_APP_ID }}
           private-key: ${{ secrets.SDK_BOT_PRIVATE_KEY }}
           owner: workos
           repositories: ${{ env.AUTHKIT_REPOS }}
