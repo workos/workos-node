@@ -23,9 +23,9 @@ export interface DataIntegrationConfigurationResponse {
   /** The provider-specific config values in effect for this organization, keyed by config field. Reflects the organization override for organization-credential providers, otherwise the provider root. Empty when none are configured. */
   config: Record<string, string>;
   /** The timestamp when the configuration was created. */
-  createdAt: string;
+  createdAt: Date;
   /** The timestamp when the configuration was last updated. */
-  updatedAt: string;
+  updatedAt: Date;
   credentials?: DataIntegrationCredentials;
 }
 

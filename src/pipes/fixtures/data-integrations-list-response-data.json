@@ -4,14 +4,14 @@
   "name": "GitHub",
   "description": "Connect your GitHub account to access repositories.",
   "slug": "github",
-  "integration_type": "test_integrationType",
-  "credentials_type": "test_credentialsType",
+  "integration_type": "github",
+  "credentials_type": "oauth2",
   "scopes": ["repo", "user:email"],
   "auth_methods": ["oauth"],
   "connection_owner": "user",
   "ownership": "userland_user",
-  "created_at": "2024-01-16T14:20:00.000Z",
-  "updated_at": "2024-01-16T14:20:00.000Z",
+  "created_at": "2024-01-15T10:30:00.000Z",
+  "updated_at": "2024-01-15T10:30:00.000Z",
   "connected_account": {
     "object": "connected_account",
     "id": "data_installation_01EHZNVPK3SFK441A1RGBFSHRT",
@@ -19,18 +19,24 @@
     "account_identifier": "workspace_123",
     "account_display_name": "Acme production",
     "user_id": "user_01EHZNVPK3SFK441A1RGBFSHRT",
-    "organization_id": "test_organizationId",
+    "organization_id": null,
     "scopes": ["repo", "user:email"],
     "auth_method": "oauth",
     "api_key_last_4": null,
     "client_id": "3MVG9dZJodJWxft2VoStSCVwPFsx0eDcpVc",
     "client_secret_last_4": "cdef",
-    "config": {
-      "instance_url": "https://example.my.salesforce.com"
-    },
+    "config": {},
     "state": "connected",
+    "established_by_user_id": "user_01EHZNVPK3SFK441A1RGBFSHRT",
+    "state_reason": null,
     "created_at": "2024-01-16T14:20:00.000Z",
     "updated_at": "2024-01-16T14:20:00.000Z",
+    "warnings": [
+      {
+        "code": "duplicate_account_display_name",
+        "message": "Another connection for this provider and owner has the same label."
+      }
+    ],
     "userland_user_id": "test_userlandUserId"
   },
   "connected_accounts": [
@@ -41,7 +47,7 @@
       "account_identifier": "workspace_123",
       "account_display_name": "Acme production",
       "user_id": "user_01EHZNVPK3SFK441A1RGBFSHRT",
-      "organization_id": "test_organizationId",
+      "organization_id": null,
       "scopes": ["repo", "user:email"],
       "auth_method": "oauth",
       "api_key_last_4": null,
@@ -51,8 +57,16 @@
         "instance_url": "https://example.my.salesforce.com"
       },
       "state": "connected",
+      "established_by_user_id": "user_01EHZNVPK3SFK441A1RGBFSHRT",
+      "state_reason": null,
       "created_at": "2024-01-16T14:20:00.000Z",
       "updated_at": "2024-01-16T14:20:00.000Z",
+      "warnings": [
+        {
+          "code": "duplicate_account_display_name",
+          "message": "Another connection for this provider and owner has the same label."
+        }
+      ],
       "userland_user_id": "test_userlandUserId"
     }
   ]
