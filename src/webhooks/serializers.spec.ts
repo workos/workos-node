@@ -14,8 +14,12 @@ describe('CreateWebhookEndpointSerializer', () => {
   it('serializes correctly', () => {
     const fixture =
       createWebhookEndpointFixture as CreateWebhookEndpointResponse;
-    const serialized = serializeCreateWebhookEndpoint(fixture as any);
-    expect(serialized).toBeDefined();
+    const model = {
+      endpointUrl: fixture.endpoint_url,
+      events: fixture.events,
+    };
+    const serialized = serializeCreateWebhookEndpoint(model as any);
+    expect(serialized).toEqual(expect.objectContaining(fixture));
   });
 });
 
@@ -23,8 +27,13 @@ describe('UpdateWebhookEndpointSerializer', () => {
   it('serializes correctly', () => {
     const fixture =
       updateWebhookEndpointFixture as UpdateWebhookEndpointResponse;
-    const serialized = serializeUpdateWebhookEndpoint(fixture as any);
-    expect(serialized).toBeDefined();
+    const model = {
+      endpointUrl: fixture.endpoint_url,
+      status: fixture.status,
+      events: fixture.events,
+    };
+    const serialized = serializeUpdateWebhookEndpoint(model as any);
+    expect(serialized).toEqual(expect.objectContaining(fixture));
   });
 });
 
@@ -32,6 +41,11 @@ describe('WebhookEndpointSerializer', () => {
   it('deserializes correctly', () => {
     const fixture = webhookEndpointFixture as WebhookEndpointResponse;
     const deserialized = deserializeWebhookEndpoint(fixture);
-    expect(deserialized).toBeDefined();
+    expect(deserialized.object).toEqual(fixture.object);
+    expect(deserialized.id).toEqual(fixture.id);
+    expect(deserialized.endpointUrl).toEqual(fixture.endpoint_url);
+    expect(deserialized.status).toEqual(fixture.status);
+    expect(deserialized.createdAt.toISOString()).toEqual(fixture.created_at);
+    expect(deserialized.updatedAt.toISOString()).toEqual(fixture.updated_at);
   });
 });

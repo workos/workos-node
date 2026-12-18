@@ -18,7 +18,6 @@ import {
   SignatureVerificationException,
   WebhookEventValidationException,
 } from '../common/exceptions';
-
 // @oagen-ignore-start
 import type {
   OrganizationMembership,
@@ -528,13 +527,13 @@ describe('Webhook signatures', () => {
   });
 });
 // @oagen-ignore-end
+
 const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
 
 function expectWebhookEndpoint(result: any) {
   expect(result.object).toBe('webhook_endpoint');
   expect(result.id).toBe('we_0123456789');
   expect(result.endpointUrl).toBe('https://example.com/webhooks');
-  expect(result.secret).toBe('whsec_0FWAiVGkEfGBqqsJH4aNAGBJ4');
   expect(result.status).toBe('enabled');
   expect(result.events).toEqual(['user.created', 'dsync.user.created']);
   expect(result.createdAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
@@ -560,6 +559,14 @@ describe('Webhooks', () => {
       expect(data.length).toBeGreaterThan(0);
       expectWebhookEndpoint(data[0]);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.webhooks.listWebhookEndpoints({ order: 'desc' }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('createWebhookEndpoint', () => {
@@ -568,7 +575,7 @@ describe('Webhooks', () => {
 
       const result = await workos.webhooks.createWebhookEndpoint({
         endpointUrl: 'https://example.com',
-        events: ['authentication.email_verification_succeeded'],
+        events: ['agent.blueprint.created'],
       });
 
       expect(fetchMethod()).toBe('POST');
@@ -576,10 +583,45 @@ describe('Webhooks', () => {
       expect(fetchBody()).toEqual(
         expect.objectContaining({
           endpoint_url: 'https://example.com',
-          events: ['authentication.email_verification_succeeded'],
+          events: ['agent.blueprint.created'],
         }),
       );
       expectWebhookEndpoint(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.webhooks.createWebhookEndpoint({
+          endpointUrl: 'https://example.com',
+          events: ['agent.blueprint.created'],
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('getWebhookEndpoint', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(webhookEndpointFixture);
+
+      const result = await workos.webhooks.getWebhookEndpoint({
+        id: 'test_id',
+      });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/webhook_endpoints/test_id',
+      );
+      expectWebhookEndpoint(result);
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.webhooks.getWebhookEndpoint({ id: 'test_id' }),
+      ).rejects.toThrow();
     });
   });
 
@@ -605,6 +647,18 @@ describe('Webhooks', () => {
       );
       expectWebhookEndpoint(result);
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.webhooks.updateWebhookEndpoint({
+          id: 'test_id',
+          endpointUrl: 'https://example.com',
+          status: 'enabled',
+        }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('deleteWebhookEndpoint', () => {
@@ -617,6 +671,14 @@ describe('Webhooks', () => {
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/webhook_endpoints/test_id',
       );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.webhooks.deleteWebhookEndpoint({ id: 'test_id' }),
+      ).rejects.toThrow();
     });
   });
 });

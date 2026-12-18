@@ -389,6 +389,7 @@
     "src/webhooks/interfaces/create-webhook-endpoint-options.interface.ts",
     "src/webhooks/interfaces/create-webhook-endpoint.interface.ts",
     "src/webhooks/interfaces/delete-webhook-endpoint-options.interface.ts",
+    "src/webhooks/interfaces/get-webhook-endpoint-options.interface.ts",
     "src/webhooks/interfaces/index.ts",
     "src/webhooks/interfaces/list-webhook-endpoints-options.interface.ts",
     "src/webhooks/interfaces/update-webhook-endpoint-events.interface.ts",
