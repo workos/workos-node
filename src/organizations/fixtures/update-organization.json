@@ -1,13 +1,16 @@
 {
-  "name": "Test Organization 2",
-  "object": "organization",
-  "id": "org_01EHT88Z8J8795GZNQ4ZP1J81T",
+  "name": "Foo Corp",
   "allow_profiles_outside_organization": false,
-  "domains": [
+  "domains": ["foo-corp.com"],
+  "domain_data": [
     {
-      "domain": "example.com",
-      "object": "organization_domain",
-      "id": "org_domain_01EHT88Z8WZEFWYPM6EC9BX2R8"
+      "domain": "foo-corp.com",
+      "state": "verified"
     }
-  ]
+  ],
+  "stripe_customer_id": "cus_R9qWAGMQ6nGE7V",
+  "metadata": {
+    "tier": "diamond"
+  },
+  "external_id": "2fe01467-f7ea-4dd2-8b79-c2b4f56d0191"
 }
