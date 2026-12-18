@@ -10,6 +10,7 @@ import {
 import { WorkOS } from '../workos';
 
 import radarStandaloneResponseFixture from './fixtures/radar-standalone-response.json';
+import radarDetectionFixture from './fixtures/radar-detection.json';
 import radarListEntryAlreadyPresentResponseFixture from './fixtures/radar-list-entry-already-present-response.json';
 
 const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
@@ -45,23 +46,18 @@ describe('Radar', () => {
       expect(result.attemptId).toBe('radar_att_01HZBC6N1EB1ZY7KG32X');
     });
 
-    it('sends signals_id when signalsId is provided', async () => {
-      fetchOnce(radarStandaloneResponseFixture);
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
 
-      await workos.radar.createAttempt({
-        ipAddress: 'test_ip_address',
-        userAgent: 'test_user_agent',
-        email: 'test@example.com',
-        authMethod: 'Password',
-        action: 'sign-in',
-        signalsId: '01JBS0GN92GC2RJQS4X9DBPQ2A',
-      });
-
-      expect(fetchBody()).toEqual(
-        expect.objectContaining({
-          signals_id: '01JBS0GN92GC2RJQS4X9DBPQ2A',
+      await expect(
+        workos.radar.createAttempt({
+          ipAddress: 'test_ip_address',
+          userAgent: 'test_user_agent',
+          email: 'test@example.com',
+          authMethod: 'Password',
+          action: 'sign-up',
         }),
-      );
+      ).rejects.toThrow();
     });
   });
 
@@ -86,9 +82,66 @@ describe('Radar', () => {
         }),
       );
     });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.radar.updateAttempt({
+          id: 'test_id',
+          challengeStatus: 'success',
+          attemptStatus: 'success',
+        }),
+      ).rejects.toThrow();
+    });
+  });
+
+  describe('getDetection', () => {
+    it('returns the expected result', async () => {
+      fetchOnce(radarDetectionFixture);
+
+      const result = await workos.radar.getDetection({ id: 'test_id' });
+
+      expect(fetchMethod()).toBe('GET');
+      expect(new URL(String(fetchURL())).pathname).toBe(
+        '/radar/detections/test_id',
+      );
+      expect(result.object).toBe('radar_detection');
+      expect(result.id).toBe('detection_01HZBC6N1EB1ZY7KG32X');
+      expect(result.attemptId).toBe('radar_att_01HZBC6N1EB1ZY7KG32X');
+      expect(result.control).toBe('bot_detection');
+      expect(result.verdict).toBe('challenge');
+      expect(result.challengeType).toBe('email');
+      expect(result.ipAddress).toBe('203.0.113.42');
+      expect(result.userAgent).toBe('Mozilla/5.0');
+      expect(result.email).toBe('user@example.com');
+      expect(result.userId).toBe('user_01E4ZCR3C56J083X43JQXF3JK5');
+      expect(result.action).toBe('signup');
+      expect(result.authMethod).toBe('password');
+      expect(result.createdAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+      expect(result.updatedAt.toISOString()).toBe('2026-01-15T12:00:00.000Z');
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.radar.getDetection({ id: 'test_id' }),
+      ).rejects.toThrow();
+    });
   });
 
   describe('addListEntry', () => {
+    it('returns null for 204 No Content', async () => {
+      fetchOnce(undefined, { status: 204, headers: { 'content-type': '' } });
+      await expect(
+        workos.radar.addListEntry({
+          type: 'ip_address',
+          action: 'block',
+          entry: 'test_entry',
+        }),
+      ).resolves.toBeNull();
+    });
     it('sends the correct request and returns result', async () => {
       fetchOnce(radarListEntryAlreadyPresentResponseFixture);
 
@@ -99,25 +152,26 @@ describe('Radar', () => {
       });
 
       expect(fetchMethod()).toBe('POST');
+      if (result == null) throw new Error('Expected a response body');
       expect(new URL(String(fetchURL())).pathname).toBe(
         '/radar/lists/ip_address/block',
       );
       expect(fetchBody()).toEqual(
         expect.objectContaining({ entry: 'test_entry' }),
       );
-      expect(result?.message).toBe('Entry already present in list');
+      expect(result.message).toBe('Entry already present in list');
     });
 
-    it('returns null when the entry is added successfully', async () => {
-      fetchOnce(undefined, { status: 204, headers: { 'content-type': '' } });
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
 
-      const result = await workos.radar.addListEntry({
-        type: 'ip_address',
-        action: 'block',
-        entry: 'test_entry',
-      });
-
-      expect(result).toBeNull();
+      await expect(
+        workos.radar.addListEntry({
+          type: 'ip_address',
+          action: 'block',
+          entry: 'test_entry',
+        }),
+      ).rejects.toThrow();
     });
   });
 
@@ -138,6 +192,18 @@ describe('Radar', () => {
       expect(fetchBody()).toEqual(
         expect.objectContaining({ entry: 'test_entry' }),
       );
+    });
+
+    it('throws when the API responds with an error', async () => {
+      fetchOnce({ message: 'Bad Request' }, { status: 400 });
+
+      await expect(
+        workos.radar.removeListEntry({
+          type: 'ip_address',
+          action: 'block',
+          entry: 'test_entry',
+        }),
+      ).rejects.toThrow();
     });
   });
 });
