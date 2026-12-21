@@ -157,6 +157,21 @@ describe('AdminPortal', () => {
         });
       });
 
+      it('generates an Admin Portal link for agent issuer trust', async () => {
+        fetchOnce(portalLinkResponse, { status: 201 });
+
+        const { link } = await workos.adminPortal.generateLink({
+          intent: GenerateLinkIntent.AgentIssuerTrust,
+          organization: 'org_01EHQMYV6MBK39QC5PZXHY59C3',
+        });
+
+        expect(fetchBody()).toEqual({
+          intent: 'agent_issuer_trust',
+          organization: 'org_01EHQMYV6MBK39QC5PZXHY59C3',
+        });
+        expect(link).toEqual(portalLinkResponse.link);
+      });
+
       describe('with intentOptions and itContactEmails', () => {
         it('serializes the new parameters correctly', async () => {
           fetchOnce(portalLinkResponse, { status: 201 });

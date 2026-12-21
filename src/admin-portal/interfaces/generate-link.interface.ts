@@ -23,6 +23,7 @@ export interface GenerateLink {
    *         - `domain_verification` - Launch Admin Portal for Domain Verification
    *         - `certificate_renewal` - Launch Admin Portal for renewing SAML Certificates
    *         - `bring_your_own_key` - Launch Admin Portal for configuring Bring Your Own Key
+   *         - `agent_issuer_trust` - Launch Admin Portal to configure a Claude or OpenAI issuer for Cross App Access (early access)
    */
   intent?: GenerateLinkIntent;
   /** Options to configure the Admin Portal based on the intent. */

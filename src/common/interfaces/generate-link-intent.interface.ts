@@ -8,6 +8,7 @@ export const GenerateLinkIntent = {
   DomainVerification: 'domain_verification',
   CertificateRenewal: 'certificate_renewal',
   BringYourOwnKey: 'bring_your_own_key',
+  AgentIssuerTrust: 'agent_issuer_trust',
 } as const;
 
 export type GenerateLinkIntent =
