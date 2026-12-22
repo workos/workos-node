@@ -41,6 +41,8 @@ export interface MintUserDelegatedAgentTokenOptions extends MintAgentTokenBaseOp
   type: 'user_delegated';
   /** The access token of the user delegating to the agent. */
   userAccessToken: string;
+  /** Target resource URI (RFC 8707). Defaults to the API key's application when omitted. */
+  resource?: string;
 }
 
 /** Options for minting an autonomous agent token. */
@@ -48,6 +50,8 @@ export interface MintAutonomousAgentTokenOptions extends MintAgentTokenBaseOptio
   type: 'autonomous';
   /** The organization in which to mint the session. */
   organizationId: string;
+  /** Target resource URI (RFC 8707). Defaults to the API key's application when omitted. */
+  resource?: string;
 }
 
 /** Options for minting an agent-delegated agent token. */
@@ -75,11 +79,13 @@ export type SerializedMintAgentTokenOptions =
   | {
       type: 'user_delegated';
       user_access_token: string;
+      resource?: string;
       intent?: string;
     }
   | {
       type: 'autonomous';
       organization_id: string;
+      resource?: string;
       intent?: string;
     }
   | {

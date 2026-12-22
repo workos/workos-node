@@ -32,6 +32,7 @@ import {
 } from './interfaces';
 import {
   deserializeAgentAccessTokenClaims,
+  isValidGrantSubjectId,
   deserializeAgentBlueprint,
   deserializeAgentInstance,
   deserializeAgentInstanceSession,
@@ -50,19 +51,22 @@ import {
 
 /**
  * A decoded JWT payload is only an agent credential if it carries every claim
- * the SDK guarantees. A token signed by the same JWKS for another purpose
- * (e.g. a user session) lacks these and is rejected rather than reported valid
- * with empty identifiers.
+ * the SDK guarantees for either the flat shape (top-level `org_id`) or the
+ * grant shape (`sub_id.actor.agent.organization.id`). A token signed by the
+ * same JWKS for another purpose (e.g. a user session) lacks these and is
+ * rejected rather than reported valid with empty identifiers.
  */
 function hasRequiredAgentClaims(
   payload: import('jose').JWTPayload,
 ): payload is SerializedAgentAccessTokenClaims {
+  const hasValidSubId = isValidGrantSubjectId(payload.sub_id);
   return (
     typeof payload.iss === 'string' &&
     (typeof payload.aud === 'string' || Array.isArray(payload.aud)) &&
     typeof payload.sub === 'string' &&
     typeof payload.jti === 'string' &&
-    typeof payload.org_id === 'string' &&
+    (payload.sub_id === undefined || hasValidSubId) &&
+    (typeof payload.org_id === 'string' || hasValidSubId) &&
     typeof payload.exp === 'number' &&
     typeof payload.iat === 'number'
   );

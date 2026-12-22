@@ -43,6 +43,44 @@ export interface SerializedValidateAgentCredentialOptions {
   audience?: string;
 }
 
+export interface AgentAccessTokenGrantSubjectId {
+  format: 'urn:workos:application:actor';
+  actor: {
+    id: string;
+    type: string;
+    application?: {
+      id: string;
+      type: string;
+    };
+    agent: {
+      id: string;
+      type: string;
+      agentBlueprint: { id: string };
+      organization: { id: string };
+      user?: { id: string };
+    };
+  };
+}
+
+export interface SerializedAgentAccessTokenGrantSubjectId extends Omit<
+  AgentAccessTokenGrantSubjectId,
+  'actor'
+> {
+  actor: Omit<AgentAccessTokenGrantSubjectId['actor'], 'agent'> & {
+    agent: Omit<
+      AgentAccessTokenGrantSubjectId['actor']['agent'],
+      'agentBlueprint'
+    > & {
+      agent_blueprint: { id: string };
+    };
+  };
+}
+
+export interface AgentAccessTokenGrant {
+  id: string;
+  consent?: { id: string };
+}
+
 /**
  * The decoded claims of an agent access token. The required fields are
  * guaranteed present: the SDK rejects a token that is missing any of them
@@ -53,18 +91,34 @@ export interface AgentAccessTokenClaims {
   issuer: string;
   /** The token audience (`aud`). */
   audience: string | string[];
-  /** Unique identifier of the agent registration the token was issued for (`sub`). */
+  /** Unique identifier of the agent registration or agent instance (`sub`). */
   registrationId: string;
   /** The token's unique identifier (`jti`). */
   jti: string;
-  /** Unique identifier of the Organization the registration belongs to. */
+  /** Unique identifier of the Organization (`org_id` or `sub_id.actor.agent.organization.id`). */
   organizationId: string;
+  /** The client ID the token was issued for (`client_id`), if present. */
+  clientId?: string;
+  /** Unique identifier of the agent blueprint (`agent_blueprint_id` or `sub_id.actor.agent.agent_blueprint.id`), if present. */
+  agentBlueprintId?: string;
+  /** The permission slugs granted to the token (`permissions`), if present. */
+  permissions?: string[];
+  /** Unique identifier of the agent session (`sid`), if present. */
+  sessionId?: string;
   /** The space-separated scopes granted to the token, if any (`scope`). */
   scope?: string;
   /** The actor the token acts on behalf of, if any (`act`). */
-  actor?: { sub: string };
-  /** The subject the token classifies itself as (`sub_profile`), `ai_agent` for agent tokens. */
-  subProfile?: SubjectProfile;
+  actor?: { sub: string; sub_profile?: string };
+  /** The subject the token classifies itself as (`sub_profile`). */
+  subProfile?: SubjectProfile | 'workos:agent';
+  /** The structured grant subject identifier (`sub_id`), present on grant-shaped tokens. */
+  subId?: AgentAccessTokenGrantSubjectId;
+  /** The application grant backing the token (`grant`), present on grant-shaped tokens. */
+  grant?: AgentAccessTokenGrant;
+  /** The intent declared for the session (`intent`), if present. */
+  intent?: { text: string };
+  /** The time the delegating user authenticated, in seconds since the epoch (`auth_time`), if present. */
+  authTime?: number;
   /** The time the token expires, in seconds since the epoch (`exp`). */
   expiresAt: number;
   /** The time the token was issued, in seconds since the epoch (`iat`). */
@@ -72,22 +126,30 @@ export interface AgentAccessTokenClaims {
 }
 
 /**
- * A verified agent access token payload. The required claims are the ones the
- * SDK guarantees on a valid agent credential; `scope` and `act` are genuinely
- * optional on the token. A decoded payload missing any required claim is
- * rejected as invalid before it reaches this shape.
+ * A verified agent access token payload. Supports both the flat claim shape
+ * (top-level `org_id`) and the grant claim shape (`sub_id` carrying the
+ * organization under `sub_id.actor.agent.organization.id`). A decoded payload
+ * missing the required claims for either shape is rejected as invalid.
  */
 export interface SerializedAgentAccessTokenClaims {
   iss: string;
   aud: string | string[];
   sub: string;
   jti: string;
-  org_id: string;
+  org_id?: string;
+  client_id?: string;
+  agent_blueprint_id?: string;
+  permissions?: string[];
+  sid?: string;
   exp: number;
   iat: number;
   scope?: string;
-  act?: { sub: string };
-  sub_profile?: SubjectProfile;
+  act?: { sub: string; sub_profile?: string };
+  sub_profile?: SubjectProfile | 'workos:agent';
+  sub_id?: SerializedAgentAccessTokenGrantSubjectId;
+  grant?: AgentAccessTokenGrant;
+  intent?: { text: string };
+  auth_time?: number;
   // A JWT payload may carry additional standard or custom claims.
   [claim: string]: unknown;
 }
