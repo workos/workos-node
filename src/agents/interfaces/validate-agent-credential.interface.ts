@@ -62,31 +62,21 @@ export interface AgentAccessTokenGrantSubjectId {
   };
 }
 
-export interface SerializedAgentAccessTokenGrantSubjectId {
-  format: 'urn:workos:application:actor';
-  actor: {
-    id: string;
-    type: string;
-    application?: {
-      id: string;
-      type: string;
-    };
-    agent: {
-      id: string;
-      type: string;
+export interface SerializedAgentAccessTokenGrantSubjectId extends Omit<
+  AgentAccessTokenGrantSubjectId,
+  'actor'
+> {
+  actor: Omit<AgentAccessTokenGrantSubjectId['actor'], 'agent'> & {
+    agent: Omit<
+      AgentAccessTokenGrantSubjectId['actor']['agent'],
+      'agentBlueprint'
+    > & {
       agent_blueprint: { id: string };
-      organization: { id: string };
-      user?: { id: string };
     };
   };
 }
 
 export interface AgentAccessTokenGrant {
-  id: string;
-  consent?: { id: string };
-}
-
-export interface SerializedAgentAccessTokenGrant {
   id: string;
   consent?: { id: string };
 }
@@ -157,7 +147,7 @@ export interface SerializedAgentAccessTokenClaims {
   act?: { sub: string; sub_profile?: string };
   sub_profile?: SubjectProfile | 'workos:agent';
   sub_id?: SerializedAgentAccessTokenGrantSubjectId;
-  grant?: SerializedAgentAccessTokenGrant;
+  grant?: AgentAccessTokenGrant;
   intent?: { text: string };
   auth_time?: number;
   // A JWT payload may carry additional standard or custom claims.
