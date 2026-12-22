@@ -537,6 +537,27 @@ describe('Agents', () => {
         });
       });
 
+      it('reports invalid for a flat token with a malformed sub_id', async () => {
+        jest.mocked(jose.jwtVerify).mockResolvedValue({
+          payload: {
+            ...ACCESS_TOKEN_PAYLOAD,
+            sub_id: null,
+          },
+        } as never);
+
+        const validation = await workos.agents.validateCredential({
+          type: 'access_token',
+          credential: 'eyJ.flat.null.subid',
+        });
+
+        expect(validation).toEqual({
+          valid: false,
+          registrationId: null,
+          expiresAt: null,
+          claims: null,
+        });
+      });
+
       it('reports invalid for a token whose expiry is in the past', async () => {
         // jose is mocked here, so this exercises the SDK's own past-expiry
         // guard rather than jose's built-in exp check.

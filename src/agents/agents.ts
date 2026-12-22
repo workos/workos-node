@@ -32,6 +32,7 @@ import {
 } from './interfaces';
 import {
   deserializeAgentAccessTokenClaims,
+  isValidGrantSubjectId,
   deserializeAgentBlueprint,
   deserializeAgentInstance,
   deserializeAgentInstanceSession,
@@ -48,38 +49,6 @@ import {
   serializeValidateAgentCredentialOptions,
 } from './serializers';
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function hasGrantSubjectId(value: unknown): boolean {
-  if (!isRecord(value) || typeof value.format !== 'string') {
-    return false;
-  }
-  const { actor } = value;
-  if (
-    !isRecord(actor) ||
-    typeof actor.id !== 'string' ||
-    typeof actor.type !== 'string'
-  ) {
-    return false;
-  }
-  const { agent } = actor;
-  if (
-    !isRecord(agent) ||
-    typeof agent.id !== 'string' ||
-    typeof agent.type !== 'string'
-  ) {
-    return false;
-  }
-  return (
-    isRecord(agent.agent_blueprint) &&
-    typeof agent.agent_blueprint.id === 'string' &&
-    isRecord(agent.organization) &&
-    typeof agent.organization.id === 'string'
-  );
-}
-
 /**
  * A decoded JWT payload is only an agent credential if it carries every claim
  * the SDK guarantees for either the flat shape (top-level `org_id`) or the
@@ -90,12 +59,14 @@ function hasGrantSubjectId(value: unknown): boolean {
 function hasRequiredAgentClaims(
   payload: import('jose').JWTPayload,
 ): payload is SerializedAgentAccessTokenClaims {
+  const hasValidSubId = isValidGrantSubjectId(payload.sub_id);
   return (
     typeof payload.iss === 'string' &&
     (typeof payload.aud === 'string' || Array.isArray(payload.aud)) &&
     typeof payload.sub === 'string' &&
     typeof payload.jti === 'string' &&
-    (typeof payload.org_id === 'string' || hasGrantSubjectId(payload.sub_id)) &&
+    (payload.sub_id === undefined || hasValidSubId) &&
+    (typeof payload.org_id === 'string' || hasValidSubId) &&
     typeof payload.exp === 'number' &&
     typeof payload.iat === 'number'
   );

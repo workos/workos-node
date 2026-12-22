@@ -45,6 +45,40 @@ export function deserializeAgentCredentialValidation(
   };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+export function isValidGrantSubjectId(
+  value: unknown,
+): value is SerializedAgentAccessTokenGrantSubjectId {
+  if (!isRecord(value) || typeof value.format !== 'string') {
+    return false;
+  }
+  const { actor } = value;
+  if (
+    !isRecord(actor) ||
+    typeof actor.id !== 'string' ||
+    typeof actor.type !== 'string'
+  ) {
+    return false;
+  }
+  const { agent } = actor;
+  if (
+    !isRecord(agent) ||
+    typeof agent.id !== 'string' ||
+    typeof agent.type !== 'string'
+  ) {
+    return false;
+  }
+  return (
+    isRecord(agent.agent_blueprint) &&
+    typeof agent.agent_blueprint.id === 'string' &&
+    isRecord(agent.organization) &&
+    typeof agent.organization.id === 'string'
+  );
+}
+
 function deserializeGrantSubjectId(
   subId: SerializedAgentAccessTokenGrantSubjectId,
 ): AgentAccessTokenGrantSubjectId {
@@ -71,13 +105,15 @@ function deserializeGrantSubjectId(
 export function deserializeAgentAccessTokenClaims(
   payload: SerializedAgentAccessTokenClaims,
 ): AgentAccessTokenClaims {
+  const validSubId = isValidGrantSubjectId(payload.sub_id)
+    ? payload.sub_id
+    : undefined;
   const organizationId =
     typeof payload.org_id === 'string'
       ? payload.org_id
-      : payload.sub_id!.actor.agent.organization.id;
+      : validSubId!.actor.agent.organization.id;
   const agentBlueprintId =
-    payload.agent_blueprint_id ??
-    payload.sub_id?.actor.agent.agent_blueprint.id;
+    payload.agent_blueprint_id ?? validSubId?.actor.agent.agent_blueprint.id;
 
   return {
     issuer: payload.iss,
@@ -94,8 +130,8 @@ export function deserializeAgentAccessTokenClaims(
     scope: payload.scope,
     actor: payload.act,
     subProfile: payload.sub_profile,
-    ...(payload.sub_id !== undefined && {
-      subId: deserializeGrantSubjectId(payload.sub_id),
+    ...(validSubId !== undefined && {
+      subId: deserializeGrantSubjectId(validSubId),
     }),
     ...(payload.grant !== undefined && { grant: payload.grant }),
     ...(payload.intent !== undefined && { intent: payload.intent }),
