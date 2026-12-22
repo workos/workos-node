@@ -1,5 +1,20 @@
 # Changelog
 
+## [12.7.0](https://github.com/workos/workos-node/compare/v12.6.0...v12.7.0) (2026-12-22)
+
+
+### Features
+
+* **agents:** add resource option to mintToken and support grant-shaped access token claims ([#1825](https://github.com/workos/workos-node/issues/1825)) ([dbd716c](https://github.com/workos/workos-node/commit/dbd716cf90de3c45906d50c3085d34c658c7194d))
+* **audit-logs:** Allow events without an occurrence timestamp ([#1751](https://github.com/workos/workos-node/issues/1751)) ([6e18bdd](https://github.com/workos/workos-node/commit/6e18bdd9b6a270be3eabf4b200df85586ab2e40b))
+
+
+### Bug Fixes
+
+* **admin-portal:** support the agent_issuer_trust link intent ([#1824](https://github.com/workos/workos-node/issues/1824)) ([7fd8b66](https://github.com/workos/workos-node/commit/7fd8b66cbc4ce915d48f05c549a3fc18e388db25))
+* **directory-sync:** Type directory organizationId as required ([#1801](https://github.com/workos/workos-node/issues/1801)) ([e118574](https://github.com/workos/workos-node/commit/e11857420c9ccf67f6c4c18ba31fa37c2847c5e0))
+* **fetch-client:** read response headers via the Headers iterator ([#1805](https://github.com/workos/workos-node/issues/1805)) ([39a7b93](https://github.com/workos/workos-node/commit/39a7b93a251ce7d4bb9d8c608d7dd7311444a672))
+
 ## [12.6.0](https://github.com/workos/workos-node/compare/v12.5.0...v12.6.0) (2026-12-14)
 
 
