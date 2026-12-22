@@ -139,8 +139,17 @@ export class CookieSession {
       };
     }
 
+    const sessionClaims = await tryDecodeJwt(session.accessToken);
+    if (!sessionClaims) {
+      return {
+        authenticated: false,
+        reason: RefreshSessionFailureReason.INVALID_SESSION_COOKIE,
+        retryable: false,
+      };
+    }
+
     const { org_id: organizationIdFromUserManagementAccessToken } =
-      decodeJwt<UserManagementAccessToken>(session.accessToken);
+      sessionClaims;
 
     try {
       const cookiePassword = options.cookiePassword ?? this.cookiePassword;
@@ -247,20 +256,38 @@ export class CookieSession {
       { password: this.cookiePassword },
     );
 
-    if (!accessToken) {
+    const tokenClaims = await tryDecodeJwt(accessToken);
+
+    if (!tokenClaims) {
       throw new Error(
         `Failed to extract session ID for logout URL: ${AuthenticateWithSessionCookieFailureReason.INVALID_SESSION_COOKIE}`,
       );
     }
 
-    const { decodeJwt } = await getJose();
-    const { sid: sessionId } =
-      decodeJwt<UserManagementAccessToken>(accessToken);
-
     return this.userManagement.getLogoutUrl({
-      sessionId,
+      sessionId: tokenClaims.sid,
       returnTo,
     });
+  }
+}
+
+/**
+ * Decodes a sealed session's access token without verifying its signature,
+ * returning `undefined` when the token is missing or malformed.
+ */
+async function tryDecodeJwt(
+  token: string | undefined,
+): Promise<UserManagementAccessToken | undefined> {
+  if (!token) {
+    return undefined;
+  }
+
+  const { decodeJwt } = await getJose();
+
+  try {
+    return decodeJwt<UserManagementAccessToken>(token);
+  } catch {
+    return undefined;
   }
 }
 
