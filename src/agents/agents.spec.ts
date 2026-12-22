@@ -352,7 +352,7 @@ describe('Agents', () => {
 
       it('reports invalid for a token missing the agent identity claims', async () => {
         // A token signed by the same JWKS with the right audience but without
-        // the agent claims (sub/jti/org_id) is not an agent credential.
+        // the agent claims (sub/jti/org_id or sub_id) is not an agent credential.
         const { sub, ...withoutSub } = ACCESS_TOKEN_PAYLOAD;
         jest
           .mocked(jose.jwtVerify)
@@ -361,6 +361,172 @@ describe('Agents', () => {
         const validation = await workos.agents.validateCredential({
           type: 'access_token',
           credential: 'eyJ.no.agent.claims',
+        });
+
+        expect(validation).toEqual({
+          valid: false,
+          registrationId: null,
+          expiresAt: null,
+          claims: null,
+        });
+      });
+
+      it('accepts flat first-party blueprint tokens with client_id and permissions', async () => {
+        jest.mocked(jose.jwtVerify).mockResolvedValue({
+          payload: {
+            iss: 'https://auth.example.com',
+            aud: 'https://api.example.com',
+            client_id: 'client_01EHZNVPK3SFK441A1RGBFSHRT',
+            sub: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+            sub_profile: 'workos:agent',
+            sid: 'agent_session_01EHZNVPK3SFK441A1RGBFSHRT',
+            jti: '01EHZNVPK3SFK441A1RGBFSHRT',
+            agent_blueprint_id: 'agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT',
+            org_id: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+            permissions: ['read:orders', 'write:orders'],
+            intent: { text: 'Fulfill order' },
+            act: {
+              sub: 'user_01EHZNVPK3SFK441A1RGBFSHRT',
+              sub_profile: 'workos:user',
+            },
+            auth_time: 1689646000,
+            exp: 4102444800,
+            iat: 1689646039,
+          },
+        } as never);
+
+        const validation = await workos.agents.validateCredential({
+          type: 'access_token',
+          credential: 'eyJ.flat.blueprint',
+          audience: 'https://api.example.com',
+        });
+
+        expect(validation).toEqual({
+          valid: true,
+          registrationId: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+          expiresAt: new Date('2100-01-01T00:00:00.000Z'),
+          claims: {
+            issuer: 'https://auth.example.com',
+            audience: 'https://api.example.com',
+            clientId: 'client_01EHZNVPK3SFK441A1RGBFSHRT',
+            registrationId: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+            jti: '01EHZNVPK3SFK441A1RGBFSHRT',
+            organizationId: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+            agentBlueprintId: 'agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT',
+            permissions: ['read:orders', 'write:orders'],
+            sessionId: 'agent_session_01EHZNVPK3SFK441A1RGBFSHRT',
+            scope: undefined,
+            actor: {
+              sub: 'user_01EHZNVPK3SFK441A1RGBFSHRT',
+              sub_profile: 'workos:user',
+            },
+            subProfile: 'workos:agent',
+            intent: { text: 'Fulfill order' },
+            authTime: 1689646000,
+            expiresAt: 4102444800,
+            issuedAt: 1689646039,
+          },
+        });
+      });
+
+      it('accepts grant-shaped tokens with sub_id, grant, and scope instead of org_id', async () => {
+        jest.mocked(jose.jwtVerify).mockResolvedValue({
+          payload: {
+            iss: 'https://auth.example.com',
+            aud: 'https://api.example.com',
+            client_id: 'client_01EHZNVPK3SFK441A1RGBFSHRT',
+            sub: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+            sub_profile: 'workos:agent',
+            sub_id: {
+              format: 'workos:agent_grant',
+              actor: {
+                id: 'application_actor_01EHZNVPK3SFK441A1RGBFSHRT',
+                type: 'agent',
+                application: {
+                  id: 'application_01EHZNVPK3SFK441A1RGBFSHRT',
+                  type: 'userland',
+                },
+                agent: {
+                  id: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+                  type: 'user_delegated',
+                  agent_blueprint: {
+                    id: 'agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT',
+                  },
+                  organization: { id: 'org_01EHZNVPK3SFK441A1RGBFSHRT' },
+                  user: { id: 'user_01EHZNVPK3SFK441A1RGBFSHRT' },
+                },
+              },
+            },
+            sid: 'agent_session_01EHZNVPK3SFK441A1RGBFSHRT',
+            grant: { id: 'application_grant_01EHZNVPK3SFK441A1RGBFSHRT' },
+            scope: 'read:orders write:orders',
+            jti: '01EHZNVPK3SFK441A1RGBFSHRT',
+            exp: 4102444800,
+            iat: 1689646039,
+          },
+        } as never);
+
+        const validation = await workos.agents.validateCredential({
+          type: 'access_token',
+          credential: 'eyJ.grant.shaped',
+          audience: 'https://api.example.com',
+        });
+
+        expect(validation).toEqual({
+          valid: true,
+          registrationId: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+          expiresAt: new Date('2100-01-01T00:00:00.000Z'),
+          claims: {
+            issuer: 'https://auth.example.com',
+            audience: 'https://api.example.com',
+            clientId: 'client_01EHZNVPK3SFK441A1RGBFSHRT',
+            registrationId: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+            jti: '01EHZNVPK3SFK441A1RGBFSHRT',
+            organizationId: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+            agentBlueprintId: 'agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT',
+            sessionId: 'agent_session_01EHZNVPK3SFK441A1RGBFSHRT',
+            scope: 'read:orders write:orders',
+            actor: undefined,
+            subProfile: 'workos:agent',
+            subId: {
+              format: 'workos:agent_grant',
+              actor: {
+                id: 'application_actor_01EHZNVPK3SFK441A1RGBFSHRT',
+                type: 'agent',
+                application: {
+                  id: 'application_01EHZNVPK3SFK441A1RGBFSHRT',
+                  type: 'userland',
+                },
+                agent: {
+                  id: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+                  type: 'user_delegated',
+                  agentBlueprint: {
+                    id: 'agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT',
+                  },
+                  organization: { id: 'org_01EHZNVPK3SFK441A1RGBFSHRT' },
+                  user: { id: 'user_01EHZNVPK3SFK441A1RGBFSHRT' },
+                },
+              },
+            },
+            grant: { id: 'application_grant_01EHZNVPK3SFK441A1RGBFSHRT' },
+            expiresAt: 4102444800,
+            issuedAt: 1689646039,
+          },
+        });
+      });
+
+      it('reports invalid for a token with neither org_id nor a valid sub_id', async () => {
+        const { org_id, ...withoutOrgId } = ACCESS_TOKEN_PAYLOAD;
+        jest.mocked(jose.jwtVerify).mockResolvedValue({
+          payload: {
+            ...withoutOrgId,
+            sub_id: { format: 'workos:agent_grant', actor: {} },
+          },
+        } as never);
+
+        const validation = await workos.agents.validateCredential({
+          type: 'access_token',
+          credential: 'eyJ.malformed.subid',
         });
 
         expect(validation).toEqual({
@@ -807,6 +973,23 @@ describe('Agents', () => {
       expect(token).toEqual(expectedToken);
     });
 
+    it('mints a user-delegated token with a resource', async () => {
+      fetchOnce(mintAgentTokenFixture);
+
+      await workos.agents.mintToken({
+        agentBlueprintId: 'agent_blueprint_01EHWNCE74X7JSDV0X3SZ3KJNY',
+        type: 'user_delegated',
+        userAccessToken: 'user_access_token_example',
+        resource: 'https://api.example.com',
+      });
+
+      expect(fetchBody()).toEqual({
+        type: 'user_delegated',
+        user_access_token: 'user_access_token_example',
+        resource: 'https://api.example.com',
+      });
+    });
+
     it('mints an autonomous token', async () => {
       fetchOnce(mintAgentTokenFixture);
 
@@ -819,6 +1002,23 @@ describe('Agents', () => {
       expect(fetchBody()).toEqual({
         type: 'autonomous',
         organization_id: 'org_01EHWNCE74X7JSDV0X3SZ3KJNY',
+      });
+    });
+
+    it('mints an autonomous token with a resource', async () => {
+      fetchOnce(mintAgentTokenFixture);
+
+      await workos.agents.mintToken({
+        agentBlueprintId: 'agent_blueprint_01EHWNCE74X7JSDV0X3SZ3KJNY',
+        type: 'autonomous',
+        organizationId: 'org_01EHWNCE74X7JSDV0X3SZ3KJNY',
+        resource: 'https://api.example.com',
+      });
+
+      expect(fetchBody()).toEqual({
+        type: 'autonomous',
+        organization_id: 'org_01EHWNCE74X7JSDV0X3SZ3KJNY',
+        resource: 'https://api.example.com',
       });
     });
 

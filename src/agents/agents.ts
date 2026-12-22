@@ -48,11 +48,44 @@ import {
   serializeValidateAgentCredentialOptions,
 } from './serializers';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function hasGrantSubjectId(value: unknown): boolean {
+  if (!isRecord(value) || typeof value.format !== 'string') {
+    return false;
+  }
+  const { actor } = value;
+  if (
+    !isRecord(actor) ||
+    typeof actor.id !== 'string' ||
+    typeof actor.type !== 'string'
+  ) {
+    return false;
+  }
+  const { agent } = actor;
+  if (
+    !isRecord(agent) ||
+    typeof agent.id !== 'string' ||
+    typeof agent.type !== 'string'
+  ) {
+    return false;
+  }
+  return (
+    isRecord(agent.agent_blueprint) &&
+    typeof agent.agent_blueprint.id === 'string' &&
+    isRecord(agent.organization) &&
+    typeof agent.organization.id === 'string'
+  );
+}
+
 /**
  * A decoded JWT payload is only an agent credential if it carries every claim
- * the SDK guarantees. A token signed by the same JWKS for another purpose
- * (e.g. a user session) lacks these and is rejected rather than reported valid
- * with empty identifiers.
+ * the SDK guarantees for either the flat shape (top-level `org_id`) or the
+ * grant shape (`sub_id.actor.agent.organization.id`). A token signed by the
+ * same JWKS for another purpose (e.g. a user session) lacks these and is
+ * rejected rather than reported valid with empty identifiers.
  */
 function hasRequiredAgentClaims(
   payload: import('jose').JWTPayload,
@@ -62,7 +95,7 @@ function hasRequiredAgentClaims(
     (typeof payload.aud === 'string' || Array.isArray(payload.aud)) &&
     typeof payload.sub === 'string' &&
     typeof payload.jti === 'string' &&
-    typeof payload.org_id === 'string' &&
+    (typeof payload.org_id === 'string' || hasGrantSubjectId(payload.sub_id)) &&
     typeof payload.exp === 'number' &&
     typeof payload.iat === 'number'
   );

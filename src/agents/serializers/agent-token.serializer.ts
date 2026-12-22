@@ -28,12 +28,18 @@ export function serializeMintAgentTokenOptions(
       return {
         type: 'user_delegated',
         user_access_token: options.userAccessToken,
+        ...(options.resource !== undefined
+          ? { resource: options.resource }
+          : {}),
         ...intent,
       };
     case 'autonomous':
       return {
         type: 'autonomous',
         organization_id: options.organizationId,
+        ...(options.resource !== undefined
+          ? { resource: options.resource }
+          : {}),
         ...intent,
       };
     case 'agent_delegated':
