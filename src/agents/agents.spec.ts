@@ -520,7 +520,20 @@ describe('Agents', () => {
         jest.mocked(jose.jwtVerify).mockResolvedValue({
           payload: {
             ...withoutOrgId,
-            sub_id: { format: 'workos:agent_grant', actor: {} },
+            sub_id: {
+              format: 'urn:workos:application:actor',
+              actor: {
+                id: 'application_actor_01EHZNVPK3SFK441A1RGBFSHRT',
+                type: 'agent',
+                agent: {
+                  id: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+                  type: 'user_delegated',
+                  agent_blueprint: {
+                    id: 'agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT',
+                  },
+                },
+              },
+            },
           },
         } as never);
 
