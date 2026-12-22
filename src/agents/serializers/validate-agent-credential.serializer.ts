@@ -52,7 +52,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function isValidGrantSubjectId(
   value: unknown,
 ): value is SerializedAgentAccessTokenGrantSubjectId {
-  if (!isRecord(value) || typeof value.format !== 'string') {
+  if (!isRecord(value) || value.format !== 'urn:workos:application:actor') {
     return false;
   }
   const { actor } = value;

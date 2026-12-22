@@ -44,7 +44,7 @@ export interface SerializedValidateAgentCredentialOptions {
 }
 
 export interface AgentAccessTokenGrantSubjectId {
-  format: string;
+  format: 'urn:workos:application:actor';
   actor: {
     id: string;
     type: string;
@@ -63,7 +63,7 @@ export interface AgentAccessTokenGrantSubjectId {
 }
 
 export interface SerializedAgentAccessTokenGrantSubjectId {
-  format: string;
+  format: 'urn:workos:application:actor';
   actor: {
     id: string;
     type: string;

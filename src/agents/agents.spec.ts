@@ -438,7 +438,7 @@ describe('Agents', () => {
             sub: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
             sub_profile: 'workos:agent',
             sub_id: {
-              format: 'workos:agent_grant',
+              format: 'urn:workos:application:actor',
               actor: {
                 id: 'application_actor_01EHZNVPK3SFK441A1RGBFSHRT',
                 type: 'agent',
@@ -489,7 +489,7 @@ describe('Agents', () => {
             actor: undefined,
             subProfile: 'workos:agent',
             subId: {
-              format: 'workos:agent_grant',
+              format: 'urn:workos:application:actor',
               actor: {
                 id: 'application_actor_01EHZNVPK3SFK441A1RGBFSHRT',
                 type: 'agent',
