@@ -36,6 +36,8 @@ export interface CreateDataIntegration {
   apiKey?: ApiKeyInstallation;
   /** The OAuth definition for a custom provider. Supply this to define a custom provider; omit it to create an integration for a built-in provider. */
   customProvider?: CustomProviderDefinition;
+  /** Creates the Data Integration for this organization only. Only the organization's users see it, in place of any of the environment's providers with the same slug. With `custom_provider`, creates the organization's own custom provider; without it, adds an integration of the other ownership to the organization's existing provider. `credentials.type` can't be `organization`. */
+  organizationId?: string;
 }
 
 export interface CreateDataIntegrationResponse {
@@ -49,4 +51,5 @@ export interface CreateDataIntegrationResponse {
   credentials?: DataIntegrationCredentialsInputResponse;
   api_key?: ApiKeyInstallationResponse;
   custom_provider?: CustomProviderDefinitionResponse;
+  organization_id?: string;
 }

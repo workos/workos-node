@@ -16,6 +16,7 @@ export const deserializeDataIntegration = (
   slug: response.slug,
   integrationType: response.integration_type,
   ownership: response.ownership,
+  organizationId: response.organization_id,
   description: response.description ?? null,
   enabled: response.enabled,
   state: response.state,
