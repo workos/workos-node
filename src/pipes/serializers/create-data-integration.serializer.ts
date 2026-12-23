@@ -30,4 +30,5 @@ export const serializeCreateDataIntegration = (
     model.customProvider != null
       ? serializeCustomProviderDefinition(model.customProvider)
       : undefined,
+  organization_id: model.organizationId,
 });

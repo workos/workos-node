@@ -7,4 +7,6 @@ import type { PipesOwnership } from './pipes-ownership.interface';
 export interface ListDataIntegrationsOptions extends PaginationOptions {
   /** Filter integrations by who owns their connected accounts. */
   ownership?: PipesOwnership;
+  /** Return this organization's own Data Integrations instead of the environment's. */
+  organizationId?: string;
 }

@@ -27,6 +27,8 @@ export interface DataIntegration {
   integrationType: string;
   /** Who owns the Data Integration: `user` when users connect their own accounts, `organization` when organizations connect. Fixed at creation. */
   ownership?: DataIntegrationOwnership;
+  /** The organization this Data Integration belongs to. Present only on a Data Integration that belongs to one organization, which only that organization sees. */
+  organizationId?: string;
   /** An optional description of the Data Integration. */
   description: string | null;
   /** Whether the Data Integration is enabled. */
@@ -59,6 +61,7 @@ export interface DataIntegrationResponse {
   slug: string;
   integration_type: string;
   ownership?: DataIntegrationOwnership;
+  organization_id?: string;
   description: string | null;
   enabled: boolean;
   state: DataIntegrationState;

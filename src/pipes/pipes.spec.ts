@@ -670,4 +670,134 @@ describe('Pipes', () => {
       expectDataIntegrationsListResponse(result);
     });
   });
+
+  describe('Data Integrations that belong to one organization', () => {
+    const organizationId = 'org_01EHZNVPK3SFK441A1RGBFSHRT';
+    const organizationDataIntegrationFixture = {
+      ...dataIntegrationFixture,
+      organization_id: organizationId,
+    };
+
+    it("lists the organization's own Data Integrations", async () => {
+      fetchOnce(listDataIntegrationFixture);
+
+      await workos.pipes.listDataIntegrations({ organizationId });
+
+      expect(fetchSearchParams()).toEqual(
+        expect.objectContaining({ organization_id: organizationId }),
+      );
+      expect(fetchSearchParams()).not.toHaveProperty('organizationId');
+    });
+
+    it("keeps the organization's filters on every page", async () => {
+      fetchOnce({
+        ...listDataIntegrationFixture,
+        list_metadata: { before: null, after: 'data_integration_cursor' },
+      });
+      fetchOnce(listDataIntegrationFixture);
+
+      const list = await workos.pipes.listDataIntegrations({
+        organizationId,
+        ownership: 'organization',
+      });
+      await list.autoPagination();
+
+      expect(list.options).toEqual({
+        organizationId,
+        ownership: 'organization',
+      });
+      const secondPage = Object.fromEntries(
+        new URL(String(fetch.mock.calls[1][0])).searchParams,
+      );
+      expect(secondPage).toEqual(
+        expect.objectContaining({
+          after: 'data_integration_cursor',
+          organization_id: organizationId,
+          ownership: 'organization',
+        }),
+      );
+      expect(secondPage).not.toHaveProperty('organizationId');
+    });
+
+    it('creates the Data Integration for the organization', async () => {
+      fetchOnce(organizationDataIntegrationFixture);
+
+      const result = await workos.pipes.createDataIntegration({
+        provider: 'acme-crm',
+        organizationId,
+      });
+
+      expect(fetchBody()).toEqual(
+        expect.objectContaining({
+          provider: 'acme-crm',
+          organization_id: organizationId,
+        }),
+      );
+      expect(result.organizationId).toBe(organizationId);
+    });
+
+    it("omits organization_id for the environment's Data Integrations", async () => {
+      fetchOnce(dataIntegrationFixture);
+
+      const result = await workos.pipes.getDataIntegration({ slug: 'github' });
+
+      expect(fetchSearchParams()).not.toHaveProperty('organization_id');
+      expect(result.organizationId).toBeUndefined();
+    });
+
+    it.each([
+      ['getDataIntegration', 'GET', '/data-integrations/github'],
+      ['deleteDataIntegration', 'DELETE', '/data-integrations/github'],
+      [
+        'getOrganizationDataIntegration',
+        'GET',
+        '/data-integrations/github/organization',
+      ],
+      [
+        'deleteOrganizationDataIntegration',
+        'DELETE',
+        '/data-integrations/github/organization',
+      ],
+    ] as const)(
+      "%s addresses the organization's Data Integration",
+      async (method, httpMethod, pathname) => {
+        fetchOnce(organizationDataIntegrationFixture);
+
+        await workos.pipes[method]({ slug: 'github', organizationId });
+
+        expect(fetchMethod()).toBe(httpMethod);
+        expect(new URL(String(fetchURL())).pathname).toBe(pathname);
+        expect(fetchSearchParams()).toEqual({
+          organization_id: organizationId,
+        });
+      },
+    );
+
+    it.each([
+      ['updateDataIntegration', '/data-integrations/github'],
+      [
+        'updateOrganizationDataIntegration',
+        '/data-integrations/github/organization',
+      ],
+    ] as const)(
+      "%s addresses the organization's Data Integration",
+      async (method, pathname) => {
+        fetchOnce(organizationDataIntegrationFixture);
+
+        const result = await workos.pipes[method]({
+          slug: 'github',
+          organizationId,
+          enabled: false,
+        });
+
+        expect(fetchMethod()).toBe('PUT');
+        expect(new URL(String(fetchURL())).pathname).toBe(pathname);
+        expect(fetchSearchParams()).toEqual({
+          organization_id: organizationId,
+        });
+        expect(fetchBody()).toEqual({ enabled: false });
+        expect(result.organizationId).toBe(organizationId);
+      },
+    );
+  });
 });

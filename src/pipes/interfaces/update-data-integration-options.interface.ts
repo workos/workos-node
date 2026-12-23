@@ -5,4 +5,6 @@ import type { UpdateDataIntegration } from './update-data-integration.interface'
 export interface UpdateDataIntegrationOptions extends UpdateDataIntegration {
   /** The slug identifier of the data integration. */
   slug: string;
+  /** The organization whose own Data Integration to address. Required for a Data Integration that belongs to one organization; omit it for the environment's. */
+  organizationId?: string;
 }
