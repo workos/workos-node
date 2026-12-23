@@ -277,14 +277,14 @@ export class Pipes {
    *
    * Lists the environment's data integrations configured with `custom` or `organization` credentials, including custom providers and API key integrations. Both user-owned and organization-owned roots are returned, each as its own row with an `ownership`; filter with `ownership` to return only one kind.
    * @param options - Pagination and filter options.
-   * @returns {Promise<AutoPaginatable<DataIntegration, PaginationOptions>>}
+   * @returns {Promise<AutoPaginatable<DataIntegration, ListDataIntegrationsOptions>>}
    * @throws {UnauthorizedException} 401
    * @throws {NotFoundException} 404
    * @throws {UnprocessableEntityException} 422
    */
   async listDataIntegrations(
     options?: ListDataIntegrationsOptions,
-  ): Promise<AutoPaginatable<DataIntegration, PaginationOptions>> {
+  ): Promise<AutoPaginatable<DataIntegration, ListDataIntegrationsOptions>> {
     return new AutoPaginatable(
       await fetchAndDeserialize<DataIntegrationResponse, DataIntegration>(
         this.workos,
@@ -292,14 +292,16 @@ export class Pipes {
         deserializeDataIntegration,
         options ? serializeListDataIntegrationsOptions(options) : undefined,
       ),
+      // Later pages receive the caller's options plus a cursor, so they are
+      // serialized here rather than once up front.
       (params) =>
         fetchAndDeserialize<DataIntegrationResponse, DataIntegration>(
           this.workos,
           '/data-integrations',
           deserializeDataIntegration,
-          params,
+          serializeListDataIntegrationsOptions(params),
         ),
-      options ? serializeListDataIntegrationsOptions(options) : undefined,
+      options,
     );
   }
 

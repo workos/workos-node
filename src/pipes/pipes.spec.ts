@@ -689,6 +689,36 @@ describe('Pipes', () => {
       expect(fetchSearchParams()).not.toHaveProperty('organizationId');
     });
 
+    it("keeps the organization's filters on every page", async () => {
+      fetchOnce({
+        ...listDataIntegrationFixture,
+        list_metadata: { before: null, after: 'data_integration_cursor' },
+      });
+      fetchOnce(listDataIntegrationFixture);
+
+      const list = await workos.pipes.listDataIntegrations({
+        organizationId,
+        ownership: 'organization',
+      });
+      await list.autoPagination();
+
+      expect(list.options).toEqual({
+        organizationId,
+        ownership: 'organization',
+      });
+      const secondPage = Object.fromEntries(
+        new URL(String(fetch.mock.calls[1][0])).searchParams,
+      );
+      expect(secondPage).toEqual(
+        expect.objectContaining({
+          after: 'data_integration_cursor',
+          organization_id: organizationId,
+          ownership: 'organization',
+        }),
+      );
+      expect(secondPage).not.toHaveProperty('organizationId');
+    });
+
     it('creates the Data Integration for the organization', async () => {
       fetchOnce(organizationDataIntegrationFixture);
 
