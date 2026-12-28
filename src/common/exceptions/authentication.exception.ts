@@ -6,6 +6,7 @@ import type { UserResponse } from '../../user-management/interfaces/user.interfa
 
 export type AuthenticationErrorCode =
   | 'email_verification_required'
+  | 'compromised_password_remediation_required'
   | 'organization_selection_required'
   | 'mfa_enrollment'
   | 'mfa_challenge'
@@ -16,6 +17,7 @@ export type AuthenticationErrorCode =
 
 interface BaseAuthenticationErrorData extends WorkOSErrorData {
   pending_authentication_token?: string;
+  can_set_password_inline?: boolean;
   radar_challenge_id?: string;
   user?: UserResponse;
   organizations?: Array<{ id: string; name: string }>;
@@ -33,6 +35,7 @@ export type AuthenticationErrorData =
 
 const AUTHENTICATION_ERROR_CODES: ReadonlySet<string> = new Set<string>([
   'email_verification_required',
+  'compromised_password_remediation_required',
   'organization_selection_required',
   'mfa_enrollment',
   'mfa_challenge',

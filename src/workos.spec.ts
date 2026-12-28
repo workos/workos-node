@@ -9,6 +9,7 @@ import {
 } from './common/utils/test-utils';
 import {
   ApiKeyRequiredException,
+  type AuthenticationErrorData,
   AuthenticationException,
   GenericServerException,
   NotFoundException,
@@ -20,6 +21,7 @@ import { WorkOS as WorkOSWorker } from './index.worker';
 import { RateLimitExceededException } from './common/exceptions/rate-limit-exceeded.exception';
 import { FetchHttpClient } from './common/net/fetch-client';
 import { SubtleCryptoProvider } from './common/crypto/subtle-crypto-provider';
+import userFixture from './user-management/fixtures/user.json';
 
 jest.mock('./common/utils/runtime-info', () => ({
   getRuntimeInfo: () => ({
@@ -554,6 +556,33 @@ describe('WorkOS', () => {
           name: 'AuthenticationException',
           rawData,
           status: 400,
+        });
+      });
+
+      it('throws an AuthenticationException for compromised_password_remediation_required', async () => {
+        const rawData = {
+          code: 'compromised_password_remediation_required',
+          message: 'The user must set a new password to finish authenticating.',
+          pending_authentication_token: 'pat_123',
+          user: { ...userFixture, object: 'user' },
+          can_set_password_inline: false,
+        } satisfies AuthenticationErrorData;
+
+        fetchOnce(rawData, {
+          status: 403,
+          headers: { 'X-Request-ID': 'a-request-id' },
+        });
+
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+        const request = workos.post('/path', {});
+
+        await expect(request).rejects.toBeInstanceOf(AuthenticationException);
+        await expect(request).rejects.toMatchObject({
+          code: 'compromised_password_remediation_required',
+          message: rawData.message,
+          pendingAuthenticationToken: rawData.pending_authentication_token,
+          rawData,
+          status: 403,
         });
       });
 
