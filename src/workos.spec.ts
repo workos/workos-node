@@ -9,6 +9,7 @@ import {
 } from './common/utils/test-utils';
 import {
   ApiKeyRequiredException,
+  type AuthenticationErrorData,
   AuthenticationException,
   GenericServerException,
   NotFoundException,
@@ -554,6 +555,27 @@ describe('WorkOS', () => {
           name: 'AuthenticationException',
           rawData,
           status: 400,
+        });
+      });
+
+      it('throws an AuthenticationException for compromised_password_remediation_required', async () => {
+        const rawData = {
+          code: 'compromised_password_remediation_required',
+        } satisfies AuthenticationErrorData;
+
+        fetchOnce(rawData, {
+          status: 403,
+          headers: { 'X-Request-ID': 'a-request-id' },
+        });
+
+        const workos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU');
+        const request = workos.post('/path', {});
+
+        await expect(request).rejects.toBeInstanceOf(AuthenticationException);
+        await expect(request).rejects.toMatchObject({
+          code: 'compromised_password_remediation_required',
+          rawData,
+          status: 403,
         });
       });
 

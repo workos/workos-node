@@ -6,6 +6,7 @@ import type { UserResponse } from '../../user-management/interfaces/user.interfa
 
 export type AuthenticationErrorCode =
   | 'email_verification_required'
+  | 'compromised_password_remediation_required'
   | 'organization_selection_required'
   | 'mfa_enrollment'
   | 'mfa_challenge'
@@ -33,6 +34,7 @@ export type AuthenticationErrorData =
 
 const AUTHENTICATION_ERROR_CODES: ReadonlySet<string> = new Set<string>([
   'email_verification_required',
+  'compromised_password_remediation_required',
   'organization_selection_required',
   'mfa_enrollment',
   'mfa_challenge',
