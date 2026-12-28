@@ -17,6 +17,7 @@ export type AuthenticationErrorCode =
 
 interface BaseAuthenticationErrorData extends WorkOSErrorData {
   pending_authentication_token?: string;
+  can_set_password_inline?: boolean;
   radar_challenge_id?: string;
   user?: UserResponse;
   organizations?: Array<{ id: string; name: string }>;

@@ -21,6 +21,7 @@ import { WorkOS as WorkOSWorker } from './index.worker';
 import { RateLimitExceededException } from './common/exceptions/rate-limit-exceeded.exception';
 import { FetchHttpClient } from './common/net/fetch-client';
 import { SubtleCryptoProvider } from './common/crypto/subtle-crypto-provider';
+import userFixture from './user-management/fixtures/user.json';
 
 jest.mock('./common/utils/runtime-info', () => ({
   getRuntimeInfo: () => ({
@@ -561,6 +562,10 @@ describe('WorkOS', () => {
       it('throws an AuthenticationException for compromised_password_remediation_required', async () => {
         const rawData = {
           code: 'compromised_password_remediation_required',
+          message: 'The user must set a new password to finish authenticating.',
+          pending_authentication_token: 'pat_123',
+          user: { ...userFixture, object: 'user' },
+          can_set_password_inline: false,
         } satisfies AuthenticationErrorData;
 
         fetchOnce(rawData, {
@@ -574,6 +579,8 @@ describe('WorkOS', () => {
         await expect(request).rejects.toBeInstanceOf(AuthenticationException);
         await expect(request).rejects.toMatchObject({
           code: 'compromised_password_remediation_required',
+          message: rawData.message,
+          pendingAuthenticationToken: rawData.pending_authentication_token,
           rawData,
           status: 403,
         });
