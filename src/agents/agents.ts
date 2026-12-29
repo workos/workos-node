@@ -1,4 +1,5 @@
-import { getJose, isJwtValidationError } from '../utils/jose';
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
+import { isJwtValidationError } from '../utils/jose';
 import { AutoPaginatable } from '../common/utils/pagination';
 import { fetchAndDeserialize } from '../common/utils/fetch-and-deserialize';
 import { WorkOS } from '../workos';
@@ -57,7 +58,7 @@ import {
  * rejected rather than reported valid with empty identifiers.
  */
 function hasRequiredAgentClaims(
-  payload: import('jose').JWTPayload,
+  payload: JWTPayload,
 ): payload is SerializedAgentAccessTokenClaims {
   const hasValidSubId = isValidGrantSubjectId(payload.sub_id);
   return (
@@ -73,7 +74,7 @@ function hasRequiredAgentClaims(
 }
 
 export class Agents {
-  private _jwks?: ReturnType<typeof import('jose').createRemoteJWKSet>;
+  private _jwks?: ReturnType<typeof createRemoteJWKSet>;
 
   constructor(private readonly workos: WorkOS) {}
 
@@ -519,10 +520,9 @@ export class Agents {
    * resource as their audience and require it to be passed explicitly.
    */
   private async verifyAccessTokenClaims(credential: string, audience?: string) {
-    const { jwtVerify } = await getJose();
     // Throws when no client ID is configured, so `this.workos.clientId` below
     // is guaranteed to be present as the default audience.
-    const jwks = await this.getJWKS();
+    const jwks = this.getJWKS();
 
     try {
       const { payload } = await jwtVerify(credential, jwks, {
@@ -548,9 +548,7 @@ export class Agents {
     }
   }
 
-  private async getJWKS(): Promise<
-    ReturnType<typeof import('jose').createRemoteJWKSet>
-  > {
+  private getJWKS(): ReturnType<typeof createRemoteJWKSet> {
     const { clientId } = this.workos;
     if (!clientId) {
       throw new Error(
@@ -558,7 +556,6 @@ export class Agents {
       );
     }
 
-    const { createRemoteJWKSet } = await getJose();
     this._jwks ??= createRemoteJWKSet(
       new URL(`${this.workos.baseURL}/sso/jwks/${clientId}`),
       { cooldownDuration: 1000 * 60 * 5 },
