@@ -285,6 +285,26 @@ describe('Agents', () => {
     });
 
     describe('access_token', () => {
+      it('invokes jwtVerify synchronously without deferring to a dynamic jose import', async () => {
+        const freshWorkos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU', {
+          clientId: 'proj_123',
+        });
+        jest
+          .mocked(jose.jwtVerify)
+          .mockResolvedValue({ payload: ACCESS_TOKEN_PAYLOAD } as never);
+
+        const pending = freshWorkos.agents.validateCredential({
+          type: 'access_token',
+          credential: 'eyJ.token.value',
+        });
+
+        // Static import ensures JWKS initialization and jwtVerify run
+        // immediately on the calling turn without a shared import promise.
+        expect(jose.jwtVerify).toHaveBeenCalledTimes(1);
+        const validation = await pending;
+        expect(validation.valid).toBe(true);
+      });
+
       it('decodes and verifies the token locally without a network request', async () => {
         jest
           .mocked(jose.jwtVerify)

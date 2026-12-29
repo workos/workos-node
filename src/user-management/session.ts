@@ -19,7 +19,7 @@ import {
   deserializeSessionCookieData,
   SealedSessionCookieData,
 } from './serializers/session-cookie-data.serializer';
-import { getJose } from '../utils/jose';
+import { decodeJwt } from 'jose';
 
 type RefreshOptions = {
   cookiePassword?: string;
@@ -124,7 +124,6 @@ export class CookieSession {
    * @returns An object indicating whether the refresh was successful or not. If successful, it will include the new sealed session data.
    */
   async refresh(options: RefreshOptions = {}): Promise<RefreshSessionResponse> {
-    const { decodeJwt } = await getJose();
     const session = deserializeSessionCookieData(
       await unsealData<SealedSessionCookieData>(this.sessionData, {
         password: this.cookiePassword,
@@ -253,7 +252,6 @@ export class CookieSession {
       );
     }
 
-    const { decodeJwt } = await getJose();
     const { sid: sessionId } =
       decodeJwt<UserManagementAccessToken>(accessToken);
 

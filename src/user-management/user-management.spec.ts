@@ -1940,6 +1940,23 @@ describe('UserManagement', () => {
         );
     });
 
+    it('initializes JWKS synchronously without deferring to a dynamic jose import', async () => {
+      const freshWorkos = new WorkOS('sk_test_Sz3IQjepeSWaI4cMS4ms4sMuU', {
+        clientId: 'proj_123',
+      });
+      const fakeJwks = {} as unknown as ReturnType<
+        typeof jose.createRemoteJWKSet
+      >;
+      jest.mocked(jose.createRemoteJWKSet).mockReturnValue(fakeJwks);
+
+      const pending = freshWorkos.userManagement.getJWKS();
+
+      // Static import ensures createRemoteJWKSet runs immediately on the
+      // calling turn rather than behind a shared cross-request import promise.
+      expect(jose.createRemoteJWKSet).toHaveBeenCalledTimes(1);
+      await expect(pending).resolves.toBe(fakeJwks);
+    });
+
     it('returns the claims of a valid access token', async () => {
       const payload = {
         iss: 'https://api.workos.com/user_management/proj_123',

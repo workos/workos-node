@@ -197,8 +197,14 @@ import { deserializeWaitlist } from './serializers/waitlist.serializer';
 import { deserializeWaitlistEntry } from './serializers/waitlist-entry.serializer';
 import { serializeCreateWaitlistEntryOptions } from './serializers/create-waitlist-entry-options.serializer';
 import { serializeListWaitlistEntriesOptions } from './serializers/list-waitlist-entries-options.serializer';
+import {
+  createRemoteJWKSet,
+  decodeJwt,
+  jwtVerify,
+  type JWTPayload,
+} from 'jose';
 import { CookieSession } from './session';
-import { getJose, isJwtValidationError } from '../utils/jose';
+import { isJwtValidationError } from '../utils/jose';
 import { AccessTokenClaims } from './interfaces/access-token-claims.interface';
 import { Group, GroupResponse } from '../groups/interfaces';
 import { deserializeGroup } from '../groups/serializers';
@@ -206,8 +212,7 @@ import { encodePathParameter } from '../common/utils/encode-path-parameter';
 
 export class UserManagement {
   // @oagen-ignore-start
-  private _jwks:
-    ReturnType<typeof import('jose').createRemoteJWKSet> | undefined;
+  private _jwks: ReturnType<typeof createRemoteJWKSet> | undefined;
   public clientId: string | undefined;
   public issuer: string | string[] | undefined;
 
@@ -245,10 +250,7 @@ export class UserManagement {
   // @oagen-ignore-end
 
   // @oagen-ignore-start
-  async getJWKS(): Promise<
-    ReturnType<typeof import('jose').createRemoteJWKSet> | undefined
-  > {
-    const { createRemoteJWKSet } = await getJose();
+  async getJWKS(): Promise<ReturnType<typeof createRemoteJWKSet> | undefined> {
     if (!this.clientId) {
       return;
     }
@@ -834,7 +836,7 @@ export class UserManagement {
    * session, which cannot be done offline here.
    */
   private static hasRequiredAccessTokenClaims(
-    payload: import('jose').JWTPayload,
+    payload: JWTPayload,
   ): payload is AccessTokenClaims {
     return (
       typeof payload.sub === 'string' &&
@@ -853,11 +855,8 @@ export class UserManagement {
    * environment's JWKS. Resolves to the payload, or `null` when jose rejects
    * the token; errors that are not JWT validation failures propagate.
    */
-  private async verifyJwt(
-    accessToken: string,
-  ): Promise<import('jose').JWTPayload | null> {
+  private async verifyJwt(accessToken: string): Promise<JWTPayload | null> {
     const jwks = await this.getJWKS();
-    const { jwtVerify } = await getJose();
     if (!jwks) {
       throw new Error('Must provide clientId to initialize JWKS');
     }
@@ -920,8 +919,6 @@ export class UserManagement {
     if (!cookiePassword) {
       throw new Error('Cookie password is required');
     }
-
-    const { decodeJwt } = await getJose();
 
     const { org_id: organizationIdFromAccessToken } =
       decodeJwt<UserManagementAccessToken>(authenticationResponse.accessToken);
