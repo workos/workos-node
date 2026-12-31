@@ -812,6 +812,263 @@ describe('Agents', () => {
           claims: null,
         });
       });
+
+      it('validates a flat blueprint token against the blueprint endpoint when checkForRevoked is set', async () => {
+        const blueprintPayload = {
+          iss: 'https://auth.example.com',
+          aud: 'https://api.example.com',
+          sub: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+          sub_profile: 'ai_agent',
+          sid: 'agent_session_01EHZNVPK3SFK441A1RGBFSHRT',
+          jti: '01EHZNVPK3SFK441A1RGBFSHRT',
+          agent_blueprint_id: 'agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT',
+          org_id: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+          permissions: ['read:orders'],
+          exp: 4102444800,
+          iat: 1689646039,
+        };
+        jest
+          .mocked(jose.jwtVerify)
+          .mockResolvedValue({ payload: blueprintPayload } as never);
+        fetchOnce({
+          valid: true,
+          agent_instance_id: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+          agent_instance_session_id: 'agent_session_01EHZNVPK3SFK441A1RGBFSHRT',
+          organization_id: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+          permissions: ['read:orders'],
+          intent: null,
+          acting_user_id: null,
+          session_expires_at: '2100-01-02T00:00:00.000Z',
+        });
+
+        const validation = await workos.agents.validateCredential({
+          type: 'access_token',
+          credential: 'eyJ.blueprint.token',
+          audience: 'https://api.example.com',
+          checkForRevoked: true,
+        });
+
+        expect(fetchURL()).toContain(
+          '/agents/blueprints/agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT/tokens/validate',
+        );
+        expect(fetchMethod()).toBe('POST');
+        expect(fetchBody()).toEqual({
+          agent_access_token: 'eyJ.blueprint.token',
+        });
+        expect(validation).toEqual({
+          valid: true,
+          registrationId: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+          expiresAt: new Date('2100-01-01T00:00:00.000Z'),
+          claims: {
+            issuer: 'https://auth.example.com',
+            audience: 'https://api.example.com',
+            registrationId: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+            jti: '01EHZNVPK3SFK441A1RGBFSHRT',
+            organizationId: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+            agentBlueprintId: 'agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT',
+            permissions: ['read:orders'],
+            sessionId: 'agent_session_01EHZNVPK3SFK441A1RGBFSHRT',
+            scope: undefined,
+            actor: undefined,
+            subProfile: 'ai_agent',
+            expiresAt: 4102444800,
+            issuedAt: 1689646039,
+          },
+        });
+      });
+
+      it('validates a grant-shaped blueprint token against the blueprint endpoint when checkForRevoked is set', async () => {
+        jest.mocked(jose.jwtVerify).mockResolvedValue({
+          payload: {
+            iss: 'https://auth.example.com',
+            aud: 'https://api.example.com',
+            sub: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+            sub_profile: 'ai_agent',
+            sub_id: {
+              format: 'urn:workos:application:actor',
+              actor: {
+                id: 'application_actor_01EHZNVPK3SFK441A1RGBFSHRT',
+                type: 'agent',
+                agent: {
+                  id: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+                  type: 'autonomous',
+                  agent_blueprint: {
+                    id: 'agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT',
+                  },
+                  organization: { id: 'org_01EHZNVPK3SFK441A1RGBFSHRT' },
+                },
+              },
+            },
+            sid: 'agent_session_01EHZNVPK3SFK441A1RGBFSHRT',
+            grant: { id: 'application_grant_01EHZNVPK3SFK441A1RGBFSHRT' },
+            scope: 'read:orders',
+            jti: '01EHZNVPK3SFK441A1RGBFSHRT',
+            exp: 4102444800,
+            iat: 1689646039,
+          },
+        } as never);
+        fetchOnce({
+          valid: true,
+          agent_instance_id: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+          agent_instance_session_id: 'agent_session_01EHZNVPK3SFK441A1RGBFSHRT',
+          application_grant_id: 'application_grant_01EHZNVPK3SFK441A1RGBFSHRT',
+          organization_id: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+          permissions: ['read:orders'],
+          intent: null,
+          acting_user_id: null,
+          session_expires_at: '2100-01-02T00:00:00.000Z',
+        });
+
+        const validation = await workos.agents.validateCredential({
+          type: 'access_token',
+          credential: 'eyJ.grant.blueprint',
+          audience: 'https://api.example.com',
+          checkForRevoked: true,
+        });
+
+        expect(fetchURL()).toContain(
+          '/agents/blueprints/agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT/tokens/validate',
+        );
+        expect(fetchBody()).toEqual({
+          agent_access_token: 'eyJ.grant.blueprint',
+        });
+        expect(validation.valid).toBe(true);
+        expect(validation.registrationId).toBe(
+          'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+        );
+      });
+
+      it.each([
+        'invalid_agent_access_token',
+        'session_revoked',
+        'session_expired',
+        'user_session_ended',
+        'grant_revoked',
+      ])(
+        'reports a blueprint token as invalid when the server rejects it with %s',
+        async (code) => {
+          jest.mocked(jose.jwtVerify).mockResolvedValue({
+            payload: {
+              iss: 'https://auth.example.com',
+              aud: 'client_123',
+              sub: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+              jti: '01EHZNVPK3SFK441A1RGBFSHRT',
+              agent_blueprint_id: 'agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT',
+              org_id: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+              exp: 4102444800,
+              iat: 1689646039,
+            },
+          } as never);
+          fetchOnce({ code, message: 'Token rejected.' }, { status: 400 });
+
+          const validation = await workos.agents.validateCredential({
+            type: 'access_token',
+            credential: 'eyJ.revoked.blueprint',
+            checkForRevoked: true,
+          });
+
+          expect(validation).toEqual({
+            valid: false,
+            registrationId: null,
+            expiresAt: null,
+            claims: null,
+          });
+        },
+      );
+
+      it('reports a blueprint token as invalid when the blueprint is not found (404)', async () => {
+        jest.mocked(jose.jwtVerify).mockResolvedValue({
+          payload: {
+            iss: 'https://auth.example.com',
+            aud: 'client_123',
+            sub: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+            jti: '01EHZNVPK3SFK441A1RGBFSHRT',
+            agent_blueprint_id: 'agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT',
+            org_id: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+            exp: 4102444800,
+            iat: 1689646039,
+          },
+        } as never);
+        fetchOnce(
+          { code: 'entity_not_found', message: 'Blueprint not found.' },
+          { status: 404 },
+        );
+
+        const validation = await workos.agents.validateCredential({
+          type: 'access_token',
+          credential: 'eyJ.deleted.blueprint',
+          checkForRevoked: true,
+        });
+
+        expect(validation).toEqual({
+          valid: false,
+          registrationId: null,
+          expiresAt: null,
+          claims: null,
+        });
+      });
+
+      it('reports a blueprint token as invalid when the server returns a different agent instance id', async () => {
+        jest.mocked(jose.jwtVerify).mockResolvedValue({
+          payload: {
+            iss: 'https://auth.example.com',
+            aud: 'client_123',
+            sub: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+            jti: '01EHZNVPK3SFK441A1RGBFSHRT',
+            agent_blueprint_id: 'agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT',
+            org_id: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+            exp: 4102444800,
+            iat: 1689646039,
+          },
+        } as never);
+        fetchOnce({
+          valid: true,
+          agent_instance_id: 'agent_instance_DIFFERENT',
+          agent_instance_session_id: 'agent_session_01EHZNVPK3SFK441A1RGBFSHRT',
+          organization_id: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+          permissions: [],
+          intent: null,
+          acting_user_id: null,
+          session_expires_at: '2100-01-02T00:00:00.000Z',
+        });
+
+        const validation = await workos.agents.validateCredential({
+          type: 'access_token',
+          credential: 'eyJ.mismatched.blueprint',
+          checkForRevoked: true,
+        });
+
+        expect(validation).toEqual({
+          valid: false,
+          registrationId: null,
+          expiresAt: null,
+          claims: null,
+        });
+      });
+
+      it('propagates unexpected server errors when validating a blueprint token', async () => {
+        jest.mocked(jose.jwtVerify).mockResolvedValue({
+          payload: {
+            iss: 'https://auth.example.com',
+            aud: 'client_123',
+            sub: 'agent_instance_01EHZNVPK3SFK441A1RGBFSHRT',
+            jti: '01EHZNVPK3SFK441A1RGBFSHRT',
+            agent_blueprint_id: 'agent_blueprint_01EHZNVPK3SFK441A1RGBFSHRT',
+            org_id: 'org_01EHZNVPK3SFK441A1RGBFSHRT',
+            exp: 4102444800,
+            iat: 1689646039,
+          },
+        } as never);
+        fetchOnce({ message: 'Internal Server Error' }, { status: 500 });
+
+        await expect(
+          workos.agents.validateCredential({
+            type: 'access_token',
+            credential: 'eyJ.blueprint.token',
+            checkForRevoked: true,
+          }),
+        ).rejects.toThrow();
+      });
     });
   });
 

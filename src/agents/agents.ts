@@ -1,8 +1,14 @@
 import { getJose, isJwtValidationError } from '../utils/jose';
+import {
+  BadRequestException,
+  GenericServerException,
+  NotFoundException,
+} from '../common/exceptions';
 import { AutoPaginatable } from '../common/utils/pagination';
 import { fetchAndDeserialize } from '../common/utils/fetch-and-deserialize';
 import { WorkOS } from '../workos';
 import {
+  AgentAccessTokenClaims,
   AgentBlueprint,
   AgentCredentialValidation,
   AgentInstance,
@@ -48,6 +54,36 @@ import {
   serializeLinkClaimAttemptToExternalUserOptions,
   serializeValidateAgentCredentialOptions,
 } from './serializers';
+
+const INVALID_BLUEPRINT_TOKEN_ERROR_CODES = new Set([
+  'invalid_agent_access_token',
+  'session_revoked',
+  'session_expired',
+  'user_session_ended',
+  'grant_revoked',
+]);
+
+interface SerializedBlueprintTokenValidation {
+  valid: boolean;
+  agent_instance_id: string;
+}
+
+function isInvalidBlueprintTokenError(error: unknown): boolean {
+  if (error instanceof NotFoundException) {
+    return true;
+  }
+
+  if (
+    (error instanceof BadRequestException ||
+      error instanceof GenericServerException) &&
+    error.status === 400 &&
+    error.code !== undefined
+  ) {
+    return INVALID_BLUEPRINT_TOKEN_ERROR_CODES.has(error.code);
+  }
+
+  return false;
+}
 
 /**
  * A decoded JWT payload is only an agent credential if it carries every claim
@@ -472,9 +508,17 @@ export class Agents {
       };
     }
 
-    // Confirm against the server that the token has not been revoked. The
-    // server is the source of truth for revocation and expiry, but the locally
-    // decoded claims are still surfaced.
+    // Confirm against the server that the token has not been revoked. Blueprint
+    // tokens are validated against the blueprint token validation endpoint;
+    // registration tokens use the agent credentials endpoint.
+    if (claims.agentBlueprintId) {
+      return this.validateBlueprintTokenRemotely(
+        claims.agentBlueprintId,
+        options.credential,
+        claims,
+      );
+    }
+
     const remote = await this.validateCredentialRemotely(options);
 
     if (!remote.valid) {
@@ -494,6 +538,46 @@ export class Agents {
     }
 
     return { ...remote, claims };
+  }
+
+  private async validateBlueprintTokenRemotely(
+    agentBlueprintId: string,
+    credential: string,
+    claims: AgentAccessTokenClaims,
+  ): Promise<AgentCredentialValidation> {
+    try {
+      const { data } =
+        await this.workos.post<SerializedBlueprintTokenValidation>(
+          `/agents/blueprints/${encodeURIComponent(agentBlueprintId)}/tokens/validate`,
+          { agent_access_token: credential },
+        );
+
+      if (!data.valid || data.agent_instance_id !== claims.registrationId) {
+        return {
+          valid: false,
+          registrationId: null,
+          expiresAt: null,
+          claims: null,
+        };
+      }
+
+      return {
+        valid: true,
+        registrationId: claims.registrationId,
+        expiresAt: new Date(claims.expiresAt * 1000),
+        claims,
+      };
+    } catch (e) {
+      if (isInvalidBlueprintTokenError(e)) {
+        return {
+          valid: false,
+          registrationId: null,
+          expiresAt: null,
+          claims: null,
+        };
+      }
+      throw e;
+    }
   }
 
   private async validateCredentialRemotely(
